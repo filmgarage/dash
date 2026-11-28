@@ -1,6 +1,6 @@
 # Contract: DASH
 
-**Version:** 10.0 (0.12.0 adds 0m: `api/screen_rename` and `sun` in the default allowed domains; 0.11.0 adds 0l: Fully Kiosk tablets in the publish window, with `api/fully_devices` and `api/fully_show`; 0.10.0 adds 0k: history and camera endpoints for the viewer; 0.9.1 adds 0j: the skin format is stored as it is, and version 3 skins are accepted until 0.10.0; 0.9.0 extends `api/settings` in 3.5 with the App panel fields; adds 0i; 0h, 0g, 0f, 3.7 and 4.3 from 8.7 to 8.9; changes 4 and 4.1 for screen tokens; section 0e and 3.6 remain from 8.6)
+**Version:** 10.0 (0.12.1 adds to 0m: `camera` in the default allowed domains, and media player and camera attributes in the states of a screen; 0.12.0 adds 0m: `api/screen_rename` and `sun` in the default allowed domains; 0.11.0 adds 0l: Fully Kiosk tablets in the publish window, with `api/fully_devices` and `api/fully_show`; 0.10.0 adds 0k: history and camera endpoints for the viewer; 0.9.1 adds 0j: the skin format is stored as it is, and version 3 skins are accepted until 0.10.0; 0.9.0 extends `api/settings` in 3.5 with the App panel fields; adds 0i; 0h, 0g, 0f, 3.7 and 4.3 from 8.7 to 8.9; changes 4 and 4.1 for screen tokens; section 0e and 3.6 remain from 8.6)
 
 This contract describes how the designer (the editor front end) works with the DASH HA App. The HA App serves the
 editor through Home Assistant Ingress and serves the screens on port 8092 of the Home Assistant host.
@@ -21,6 +21,16 @@ Everything not mentioned here is unchanged from version 7.1: the layout format (
 
 - `sun` is in the default `allowed_domains`, so dark mode in skins can follow `sun.sun`. An install that has the old default
   list in its options adds `sun` by hand. An install with its own list is not changed.
+
+### Media players and cameras (HA App 0.12.1)
+
+- `camera` is in the default allowed domains, so camera entities are listed and can be used.
+- A `media_player` sends `volume_level`, `is_volume_muted`, `media_title`, `media_artist`, `media_album_name`, `app_name`,
+  `media_position`, `media_duration`, `media_position_updated_at`, `source`, `shuffle`, `repeat` and `sound_mode`.
+- The viewer's assets are served on the screen port under `/dash/assets/` (fonts and the icon set), and on Ingress
+  under `assets/`. Fonts: `fonts/Roboto-Variable.woff2` and `fonts/Archivo-Variable.woff2` (variable, weights 100 to 900).
+- A `media_player` or `camera` does not send its `entity_picture` (the URL holds a token). It sends a marker
+  `art-<hash>` instead, which changes with the picture. The picture is loaded through `image` (section 0i).
 
 ## 0l. Changes in version 10.0 (Fully Kiosk tablets, HA App 0.11.0)
 
