@@ -23,7 +23,7 @@ async def read_internal_url(ha):
     """internal_url from the Home Assistant configuration, or None when the user has not set it."""
     try:
         config = await ha.config()
-    except Exception as exc:  # network errors must not stop the add-on
+    except Exception as exc:  # network errors must not stop the App
         log.warning("Could not read the Home Assistant configuration: %s", exc)
         return None
     url = config.get("internal_url") if isinstance(config, dict) else None
@@ -52,7 +52,7 @@ async def detect_lan_ip(ha, internal_url=None):
         return ip
     try:
         s = await ha.state(SCREEN_HOST_ENTITY)
-    except Exception as exc:  # network errors must not stop the add-on
+    except Exception as exc:  # network errors must not stop the App
         log.warning("Could not read %s: %s", SCREEN_HOST_ENTITY, exc)
         return None
     if s is None:

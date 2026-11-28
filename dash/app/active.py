@@ -1,4 +1,4 @@
-"""The entities the add-on monitors: the entities used by layouts that have a published page."""
+"""The entities the App monitors: the entities used by layouts that have a published page."""
 import json
 import logging
 from pathlib import Path

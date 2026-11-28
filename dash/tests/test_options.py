@@ -70,3 +70,14 @@ class ActiveFilterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SavedOverrideTests(unittest.TestCase):
+    def test_saved_lists_replace_the_app_options_and_other_keys_stay(self):
+        from settings import apply_saved_options
+        options = {"allow_domains": {"light"}, "allow_entities": set(), "exclude_domains": {"lock"},
+                   "exclude_entities": set(), "log_level": "info"}
+        apply_saved_options(options, {"allow_domains": ["cover"], "language": "en"})
+        self.assertEqual(options["allow_domains"], {"cover"})
+        self.assertEqual(options["exclude_domains"], {"lock"})
+        self.assertEqual(options["log_level"], "info")

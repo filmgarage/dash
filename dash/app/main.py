@@ -17,7 +17,7 @@ from forecasts import Forecasts
 from hub import Hub
 from settings import (ACTIVE_PATH, APP_VERSION, DATA_DIR, HA_WS_URL, LAYOUT_DIR, PUBLISH_DIR, SETTINGS_PATH,
                       PUBLISH_URL, PUBLISHED_DIR, S6_ENV_DIR, SCREEN_PORT, SUPERVISOR_TOKEN,
-                      SUPERVISOR_URL, UI_PORT, load_options, log_level)
+                      SUPERVISOR_URL, UI_PORT, apply_saved_options, load_options, log_level)
 from network import detect_lan_ip, load_saved, read_internal_url
 import page_sensors
 from screens import ScreenStore
@@ -98,12 +98,14 @@ async def main():
 
         active.listeners.append(on_active_changed)
 
+        saved = load_saved(SETTINGS_PATH)
+        apply_saved_options(options, saved)
         state = {OPTIONS: options, STORE: store, ACTIVE: active, BRIDGE: bridge,
                  HUB: hub, HA: ha, IMAGES: {}, PICTURE_LOCKS: {},
                  PICTURE_SLOTS: asyncio.Semaphore(MAX_CONCURRENT_DOWNLOADS),
                  DETECTED_IP: detected_ip, INTERNAL_URL: internal_url,
                  SCREENS: ScreenStore(DATA_DIR / "screens.json"),
-                 APP_SETTINGS_PATH: SETTINGS_PATH, SAVED: load_saved(SETTINGS_PATH)}
+                 APP_SETTINGS_PATH: SETTINGS_PATH, SAVED: saved}
         track(page_sensors.sync_all(ha, store, state[SCREENS], options, state[SAVED], detected_ip))
         editor = build_app(editor_api.add_routes, state, [ingress_only, security_headers])
         screens = build_app(screen_api.add_routes, state, [security_headers])

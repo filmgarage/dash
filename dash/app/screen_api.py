@@ -224,6 +224,8 @@ def add_routes(app):
     # The viewer is part of the HA App. It is registered before the static route, so an old copy in
     # the publish folder is never served.
     router.add_get(store.publish_url + "/viewer.html", viewer_page)
+    # The viewer's own assets (fonts, icon set): before the published pages, so they are not looked up there.
+    router.add_static(store.publish_url + "/assets", UI_DIR / "assets", show_index=False)
     router.add_get(store.publish_url + "/placeholder.html", placeholder_page)
     router.add_get(store.publish_url + "/favicon.png", favicon)
     router.add_static(store.publish_url, store.publish_dir, show_index=False)

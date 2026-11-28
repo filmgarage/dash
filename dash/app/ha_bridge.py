@@ -2,6 +2,8 @@
 import asyncio
 import logging
 
+import hashlib
+
 from aiohttp import ClientSession, WSMsgType
 
 from web_common import to_ms
@@ -41,6 +43,25 @@ def apply_event(states, event):
     return changed
 
 
+# Media player attributes the viewer shows: the track, the artist and the volume (0.12.1).
+MEDIA_ATTRIBUTES = ["volume_level", "is_volume_muted", "media_title", "media_artist", "media_album_name", "app_name",
+                    "media_position", "media_duration", "media_position_updated_at", "source", "shuffle", "repeat",
+                    "sound_mode"]
+PICTURE_DOMAINS = ("media_player", "camera")
+
+
+def view_attributes(entity_id, attrs):
+    """The attributes a screen receives. The picture of a media player or a camera is not sent: its URL holds a token.
+    The viewer gets a short marker that changes with the picture, and loads the picture through the App."""
+    domain = entity_id.split(".", 1)[0]
+    keys = VIEW_ATTRIBUTES + (MEDIA_ATTRIBUTES if domain == "media_player" else [])
+    out = {k: attrs[k] for k in keys if k in attrs}
+    picture = attrs.get("entity_picture")
+    if domain in PICTURE_DOMAINS and isinstance(picture, str) and picture:
+        out["entity_picture"] = "art-" + hashlib.sha256(picture.encode("utf-8")).hexdigest()[:16]
+    return out
+
+
 def rest_view(entity_id, s):
     """The same shape as public_view, for a state read once over REST (when the live table is not ready yet)."""
     attrs = s.get("attributes") or {}
@@ -54,7 +75,7 @@ def rest_view(entity_id, s):
         "icon": attrs.get("icon", "") or "",
         "device_class": attrs.get("device_class", "") or "",
         "last_changed": to_ms(s.get("last_changed")),
-        "attributes": {k: attrs[k] for k in VIEW_ATTRIBUTES if k in attrs},
+        "attributes": view_attributes(entity_id, attrs),
     }
 
 
@@ -73,7 +94,7 @@ def public_view(entity_id, st):
         "icon": attrs.get("icon", "") or "",
         "device_class": attrs.get("device_class", "") or "",
         "last_changed": int((st.get("lu") or 0) * 1000),
-        "attributes": {k: attrs[k] for k in VIEW_ATTRIBUTES if k in attrs},
+        "attributes": view_attributes(entity_id, attrs),
     }
 
 
