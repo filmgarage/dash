@@ -25,7 +25,7 @@ Home Assistant through Ingress and talks only to the HA App's editor API. The fu
 - Which domains the user may pick come from `api/status` (`allowed_domains`). Do not keep a fixed list of domains in the
   editor. The server refuses a layout with a refused entity when it is published.
 - The editor needs **no token** for its own calls. Its requests have no `token` parameter.
-- Each screen has its own token from `api/screens`. The editor uses it only to build the screen address the user copies (`#token=`).
+- Each screen has its own token from `api/screens_all`. The editor uses it only to build the screen address the user copies (`#token=`).
 
 ## Endpoints the editor uses
 

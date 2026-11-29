@@ -32,3 +32,5 @@ A custom integration next to the App. The App stays the source of truth for layo
 - Custom tiles.
 - Dropdowns in the designer for the common settings.
 - Settings saved in the App panel are not overwritten by App updates.
+- Offline screens: layouts stored on the screen, so a screen keeps showing when the App is not reachable. Not in the next release; the App publishes online only.
+- Offline pages and button actions from screens. Not in the next release.

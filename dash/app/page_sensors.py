@@ -58,9 +58,12 @@ def placeholder_url(host):
 
 
 def _screen_state(store, host, screen):
-    """The screen's sensor state: the viewer URL with its token, or the placeholder while its layout is unpublished."""
+    """The screen's sensor state: the viewer URL with its token, or the placeholder while its layout is unpublished
+    or the screen has no layout."""
     if not host:
         return "no screen address"
+    if not screen["layout"]:
+        return placeholder_url(host)
     parts = screen["layout"].split("/")
     if not store.is_published(parts):
         return placeholder_url(host)
@@ -133,21 +136,27 @@ async def _refresh_screens(app, layout):
 
 # --- screens -----------------------------------------------------------------------------------------------
 
+def app_host(app):
+    """The address the screens are reached on, or None."""
+    return _host(app[OPTIONS], app.get(SAVED), app.get(DETECTED_IP))
+
+
 async def write_screen(app, screen):
     """Writes the sensor of one screen, token included. Used after a screen is saved, rotated or deleted in the App."""
-    host = _host(app[OPTIONS], app.get(SAVED), app.get(DETECTED_IP))
-    state = _screen_state(app[STORE], host, screen)
+    state = _screen_state(app[STORE], app_host(app), screen)
     ok = await _write(app[HA], screen_sensor_id(screen["name"]), state,
                       _attributes("screen", screen["name"], False, friendly_name=f"DASH screen {screen['name']}",
                                   layout=screen["layout"]))
-    await write_page(app, screen["layout"])
+    if screen["layout"]:
+        await write_page(app, screen["layout"])
     return ok
 
 
 async def remove_screen(app, name, layout):
     ok = await _write(app[HA], screen_sensor_id(name), "removed",
                       _attributes("screen", name, True, friendly_name=f"DASH screen {name}"))
-    await write_page(app, layout)
+    if layout:
+        await write_page(app, layout)
     return ok
 
 

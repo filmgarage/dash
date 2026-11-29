@@ -1,6 +1,9 @@
-"""Screen tokens (contract 9.0): one token per screen, bound to one published layout.
+"""Screens (contract 11.0): one list for Fully Kiosk, DASH and manual screens, and the groups of screens.
 
-Every token starts with TOKEN_PREFIX. There is no master token: a request without a screen token is refused.
+A screen is identified by `id` everywhere. For Fully Kiosk and DASH screens `id` is the Home Assistant device id.
+A manual screen gets its `id` when it is created. Renaming changes `name` only.
+
+Every screen has its own token (contract 9.0). There is no master token: a request without a screen token is refused.
 """
 import json
 import os
@@ -10,10 +13,33 @@ from pathlib import Path
 
 TOKEN_PREFIX = "autotoken_"
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
+TYPES = ("fully", "dash", "manual")
+DEVICE_TYPES = ("fully", "dash")
 
 
 def new_token():
     return TOKEN_PREFIX + secrets.token_urlsafe(24)
+
+
+def new_id():
+    return secrets.token_hex(8)
+
+
+def check_name(name):
+    if not isinstance(name, str) or not NAME_RE.match(name):
+        raise ValueError("screen name: letters, digits, space, dot, dash or underscore, up to 40 characters")
+    return name
+
+
+def _write_private(path, data):
+    """Writes a JSON file that holds tokens or groups. Only the owner can read it (P11)."""
+    path = Path(path)
+    tmp = path.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, indent=2))
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
 
 
 class ScreenStore:
@@ -27,24 +53,41 @@ class ScreenStore:
         except (OSError, ValueError):
             return []
         items = raw.get("screens") if isinstance(raw, dict) else None
-        return [s for s in (items or []) if isinstance(s, dict) and isinstance(s.get("name"), str)
-                and isinstance(s.get("layout"), str) and isinstance(s.get("token"), str)]
+        screens = []
+        for s in items or []:
+            if not (isinstance(s, dict) and isinstance(s.get("name"), str) and isinstance(s.get("token"), str)):
+                continue
+            # Records from earlier releases have no id, type or start state.
+            device_id = s.get("device_id")
+            screens.append({
+                "id": s.get("id") or device_id or new_id(),
+                "name": s["name"],
+                "type": s.get("type") or ("fully" if device_id else "manual"),
+                "device_id": device_id,
+                "layout": s.get("layout") if isinstance(s.get("layout"), str) else "",
+                "skin": s.get("skin") if isinstance(s.get("skin"), str) else "",
+                "start": s.get("start") is True,
+                "placeholder_pending": s.get("placeholder_pending") is True,
+                "token": s["token"],
+            })
+        return screens
 
     def _save(self):
-        tmp = self.path.with_suffix(".tmp")
-        # Tokens are secrets: the file is readable by its owner only (P11).
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(json.dumps({"screens": self.screens}, indent=2))
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, self.path)
+        _write_private(self.path, {"screens": self.screens})
 
     def list(self):
         return [dict(s) for s in self.screens]
 
     def get(self, name):
+        """A screen by its name. Used only where the name is what the caller has (rotation, sensors)."""
         for s in self.screens:
             if s["name"] == name:
+                return dict(s)
+        return None
+
+    def get_by_id(self, screen_id):
+        for s in self.screens:
+            if s["id"] == screen_id:
                 return dict(s)
         return None
 
@@ -56,48 +99,53 @@ class ScreenStore:
                 found = s
         return dict(found) if found else None
 
-    def save_screen(self, name, layout):
-        if not NAME_RE.match(name or ""):
-            raise ValueError("screen name: letters, digits, space, dot, dash or underscore, up to 40 characters")
-        for s in self.screens:
-            if s["name"] == name:
-                s["layout"] = layout
-                self._save()
-                return dict(s)
-        screen = {"name": name, "layout": layout, "token": new_token()}
-        self.screens.append(screen)
+    def save(self, screen_id=None, *, name=None, type=None, device_id=None, layout=None, skin=None, start=None):
+        """Creates a screen (screen_id None) or changes one. Returns the record.
+        ValueError: a field is not allowed. LookupError: unknown id. FileExistsError: the name is taken."""
+        if screen_id is None:
+            if type not in TYPES:
+                raise ValueError("type is required: fully, dash or manual")
+            if type in DEVICE_TYPES and not (isinstance(device_id, str) and device_id):
+                raise ValueError("device_id is required for fully and dash screens")
+            if type == "manual" and device_id:
+                raise ValueError("device_id is not allowed for manual screens")
+            check_name(name)
+            if any(s["name"] == name for s in self.screens):
+                raise FileExistsError(name)
+            if type in DEVICE_TYPES and any(s["device_id"] == device_id for s in self.screens):
+                raise FileExistsError(device_id)
+            screen = {"id": device_id if type in DEVICE_TYPES else new_id(), "name": name, "type": type,
+                      "device_id": device_id if type in DEVICE_TYPES else None, "layout": "", "skin": "",
+                      "start": False, "placeholder_pending": False, "token": new_token()}
+            self.screens.append(screen)
+        else:
+            screen = next((s for s in self.screens if s["id"] == screen_id), None)
+            if screen is None:
+                raise LookupError(screen_id)
+            if name is not None and name != screen["name"]:
+                check_name(name)
+                if any(s["name"] == name for s in self.screens):
+                    raise FileExistsError(name)
+                screen["name"] = name
+            if device_id is not None and device_id != screen["device_id"]:
+                raise ValueError("device_id cannot be changed")
+            if type is not None and type != screen["type"]:
+                raise ValueError("type cannot be changed")
+        if layout is not None:
+            screen["layout"] = layout
+        if skin is not None:
+            screen["skin"] = skin
+        if start is not None:
+            screen["start"] = bool(start)
         self._save()
         return dict(screen)
 
-    def save_device_screen(self, device_id, name, layout):
-        """The screen of a Fully Kiosk tablet, found by its device id. Created the first time, with the device name."""
-        for s in self.screens:
-            if s.get("device_id") == device_id:
-                s["layout"] = layout
-                self._save()
-                return dict(s)
-        if not NAME_RE.match(name or ""):
-            raise ValueError("the device name cannot be used as a screen name; rename the device in Home Assistant")
-        if any(s["name"] == name for s in self.screens):
-            raise ValueError(f"a screen named {name} already exists; rename it first")
-        screen = {"name": name, "layout": layout, "token": new_token(), "device_id": device_id}
-        self.screens.append(screen)
-        self._save()
-        return dict(screen)
-
-    def rename(self, old, new):
-        """Renames a screen. Its token, layout and device link stay the same.
-        LookupError: no such screen. FileExistsError: the new name is taken. ValueError: the new name is not allowed."""
-        screen = next((s for s in self.screens if s["name"] == old), None)
+    def update(self, screen_id, **fields):
+        """Changes fields of an existing screen without the checks of save(). Used by the publish logic."""
+        screen = next((s for s in self.screens if s["id"] == screen_id), None)
         if screen is None:
-            raise LookupError(old)
-        if new == old:
-            return dict(screen)
-        if not NAME_RE.match(new or ""):
-            raise ValueError("screen name: letters, digits, space, dot, dash or underscore, up to 40 characters")
-        if any(s["name"] == new for s in self.screens):
-            raise FileExistsError(new)
-        screen["name"] = new
+            raise LookupError(screen_id)
+        screen.update(fields)
         self._save()
         return dict(screen)
 
@@ -109,10 +157,70 @@ class ScreenStore:
                 return dict(s)
         return None
 
-    def delete(self, name):
+    def delete(self, screen_id):
         before = len(self.screens)
-        self.screens = [s for s in self.screens if s["name"] != name]
+        self.screens = [s for s in self.screens if s["id"] != screen_id]
         if len(self.screens) != before:
             self._save()
             return True
         return False
+
+
+class GroupStore:
+    """Named selections of screens (groups.json). A screen can be in more than one group."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.groups = self._load()
+
+    def _load(self):
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        items = raw.get("groups") if isinstance(raw, dict) else None
+        return [g for g in items or [] if isinstance(g, dict) and isinstance(g.get("id"), str)
+                and isinstance(g.get("name"), str) and isinstance(g.get("screens"), list)]
+
+    def _save(self):
+        _write_private(self.path, {"groups": self.groups})
+
+    def list(self):
+        return [dict(g, screens=list(g["screens"])) for g in self.groups]
+
+    def get(self, group_id):
+        for g in self.groups:
+            if g["id"] == group_id:
+                return dict(g, screens=list(g["screens"]))
+        return None
+
+    def save(self, group_id, name, screens):
+        """Creates a group (group_id None) or overwrites one. Returns the record."""
+        check_name(name)
+        if not isinstance(screens, list) or not all(isinstance(x, str) for x in screens):
+            raise ValueError("screens must be a list of screen ids")
+        screens = list(dict.fromkeys(screens))
+        if group_id is None:
+            group_id = new_id()
+        record = {"id": group_id, "name": name, "screens": screens}
+        self.groups = [g for g in self.groups if g["id"] != group_id] + [record]
+        self._save()
+        return dict(record, screens=list(screens))
+
+    def delete(self, group_id):
+        before = len(self.groups)
+        self.groups = [g for g in self.groups if g["id"] != group_id]
+        if len(self.groups) != before:
+            self._save()
+            return True
+        return False
+
+    def remove_screen(self, screen_id):
+        """A deleted screen leaves every group."""
+        changed = False
+        for g in self.groups:
+            if screen_id in g["screens"]:
+                g["screens"] = [x for x in g["screens"] if x != screen_id]
+                changed = True
+        if changed:
+            self._save()

@@ -10,7 +10,7 @@ import editor_api
 import screen_api
 from active import ActiveSet
 from app_keys import (ACTIVE, APP_SETTINGS_PATH, BRIDGE, DETECTED_IP, HA, HUB, IMAGES, INTERNAL_URL, OPTIONS,
-                      PICTURE_LOCKS, PICTURE_SLOTS, SAVED, SCREENS, STORE)
+                      GROUPS, PICTURE_LOCKS, PICTURE_SLOTS, SAVED, SCREENS, STORE)
 from ha import Supervisor
 from ha_bridge import HaBridge
 from forecasts import Forecasts
@@ -20,7 +20,7 @@ from settings import (ACTIVE_PATH, APP_VERSION, DATA_DIR, HA_WS_URL, LAYOUT_DIR,
                       SUPERVISOR_URL, UI_PORT, apply_saved_options, load_options, log_level)
 from network import detect_lan_ip, load_saved, read_internal_url
 import page_sensors
-from screens import ScreenStore
+from screens import GroupStore, ScreenStore
 from store import Store
 from web_common import MAX_CONCURRENT_DOWNLOADS, build_app, ingress_only, is_allowed, security_headers
 
@@ -105,6 +105,7 @@ async def main():
                  PICTURE_SLOTS: asyncio.Semaphore(MAX_CONCURRENT_DOWNLOADS),
                  DETECTED_IP: detected_ip, INTERNAL_URL: internal_url,
                  SCREENS: ScreenStore(DATA_DIR / "screens.json"),
+                 GROUPS: GroupStore(DATA_DIR / "groups.json"),
                  APP_SETTINGS_PATH: SETTINGS_PATH, SAVED: saved}
         track(page_sensors.sync_all(ha, store, state[SCREENS], options, state[SAVED], detected_ip))
         editor = build_app(editor_api.add_routes, state, [ingress_only, security_headers])

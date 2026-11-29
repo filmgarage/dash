@@ -1,12 +1,40 @@
 # Contract: DASH
 
-**Version:** 10.0 (0.12.1 adds to 0m: `camera` in the default allowed domains, and media player and camera attributes in the states of a screen; 0.12.0 adds 0m: `api/screen_rename` and `sun` in the default allowed domains; 0.11.0 adds 0l: Fully Kiosk tablets in the publish window, with `api/fully_devices` and `api/fully_show`; 0.10.0 adds 0k: history and camera endpoints for the viewer; 0.9.1 adds 0j: the skin format is stored as it is, and version 3 skins are accepted until 0.10.0; 0.9.0 extends `api/settings` in 3.5 with the App panel fields; adds 0i; 0h, 0g, 0f, 3.7 and 4.3 from 8.7 to 8.9; changes 4 and 4.1 for screen tokens; section 0e and 3.6 remain from 8.6)
+**Version:** 11.0 (screen publishing: one list of screens, Play and Start Page, unlink with placeholder, groups; see 0n. The routes `api/fully_show`, `api/screen_rename` and `api/screens` are removed; 10.0 is the last version with them). 0.12.1 adds to 0m: `camera` in the default allowed domains, and media player and camera attributes in the states of a screen; 0.12.0 adds 0m: `api/screen_rename` and `sun` in the default allowed domains; 0.11.0 adds 0l: Fully Kiosk tablets in the publish window, with `api/fully_devices` and `api/fully_show`; 0.10.0 adds 0k: history and camera endpoints for the viewer; 0.9.1 adds 0j: the skin format is stored as it is, and version 3 skins are accepted until 0.10.0; 0.9.0 extends `api/settings` in 3.5 with the App panel fields; adds 0i; 0h, 0g, 0f, 3.7 and 4.3 from 8.7 to 8.9; changes 4 and 4.1 for screen tokens; section 0e and 3.6 remain from 8.6)
 
 This contract describes how the designer (the editor front end) works with the DASH HA App. The HA App serves the
 editor through Home Assistant Ingress and serves the screens on port 8092 of the Home Assistant host.
 
 Everything not mentioned here is unchanged from version 7.1: the layout format (sections 3 and 3a), layout paths
 (4.8), skins (11), default icons (13), image naming and limits (14, 8) and the error table (5).
+
+## 0n. Changes in version 11.0 (screen publishing)
+
+Breaking: `api/fully_show`, `api/screen_rename` and `api/screens` are removed. Use the routes below. Every screen is
+identified by `id`: the Home Assistant device id for Fully Kiosk and DASH screens, a generated id for manual screens.
+
+- `GET api/screens_all`: `{"screens": [{id, name, type, device_id, online, layout, skin, start, placeholder_pending, url}]}`.
+  `type` is `fully`, `dash` or `manual`. `online` is `null` for manual screens. Reading the list sends the placeholder to
+  unlinked screens that are online again.
+- `POST api/screen_save`: body `{id, name, type, device_id, layout, skin}`. Without `id` a screen is created: `type` is
+  required, `device_id` is required for `fully` and `dash` and not allowed for `manual`. `layout` `""` removes the link.
+  Sends nothing to the screen.
+- `GET api/fully_devices` and `GET api/dash_devices`: the tablets and frames in Home Assistant, with `online` and
+  `in_list` (dash). If Home Assistant cannot be read, every device is reported as offline.
+- `POST api/screen_show`: body `{id, layout, skin, start}` or `{group, layout, skin, start}`. `start: false` is Play,
+  `start: true` is Start Page. The layout must be published (`400`). The only publish route.
+- `POST api/screen_unlink`: body `{id}` or `{group}`. Removes the layout and skin. An online device gets the placeholder
+  (`/dash/placeholder.html`); an offline one gets it when it is online again (`placeholder_pending`).
+- `POST api/screen_delete`: body `{id, confirm}`. A screen with `placeholder_pending` needs `confirm: true` (`409`
+  otherwise). It is removed from every group.
+- `GET api/groups`, `POST api/group_save` (`{id, name, screens}`, `404` for an unknown screen), `POST api/group_delete` (`{id}`).
+- Results of `screen_show`, `screen_unlink` and `screen_delete`: `{"results": [{id, name, type, status, ok, error, url}]}`.
+  `status` is `sent`, `ready` (manual), `not_sent` (offline) or `error` (the device refused). Delete reports `ready` with `url: null`.
+- Dash frames: `dash.load_page` (`device_id`, `url`) and, for a start page, `dash.set_config` (`device_id`, `path: "url"`, `body`).
+  These services are in the `ha-dash` integration; not yet tested on a real Home Assistant.
+- Storage: `screens.json` holds `id`, `name`, `type`, `device_id`, `layout`, `skin`, `start`, `placeholder_pending`, `token`.
+  `groups.json` holds the groups. Both are owner-only files.
+- `POST api/screen_rotate` is unchanged (by `name`) and is not part of this version.
 
 ## 0m. Changes in version 10.0 (screen rename, HA App 0.12.0)
 
@@ -117,7 +145,7 @@ In this contract, "read token" means the **screen token** of that screen from th
 
   | Method | Path | Query | Purpose |
   |---|---|---|---|
-  | GET | `api/screens` | - | the screens: `name`, `layout`, `token` |
+  | GET | `api/screens` | - | removed in 11.0 (`api/screens_all`, section 0n) |
   | POST | `api/screen_save` | `name`, `layout` | create a screen, or change its layout (its token stays). The layout must be published (`400`). Names: letters, digits, space, dot, dash, underscore; up to 40 characters |
   | POST | `api/screen_rotate` | `name` | a new token. The old token stops at once, and open push channels of that screen are closed with `4401` |
   | POST | `api/screen_delete` | `name` | removes the screen and closes its push channels |
