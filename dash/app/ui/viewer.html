@@ -1,10 +1,10 @@
-<!-- DASH viewer 40, contract 10.0 -->
+<!-- DASH viewer 41, contract 10.0 -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="dash-viewer" content="40">
+<meta name="dash-viewer" content="41">
 <title>DASH</title>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
@@ -747,7 +747,7 @@ var tt = {skin: t.skin, id: t.id || 't' + i, type: type, label: t.name != null ?
 var n = {}; for (var kk in l) n[kk] = l[kk]; n.tiles = tiles; n.canvas = {w: Wd, h: Hd}; n.fmtCanvas = cv; return n;
 }
 function loadLayout(first) {
-return get(SCR ? 'layout_load' : 'published_layout', {path: LAY}).then(function (r) { var l; try { l = fromFmt(r.layout || {}); if (!l || !Array.isArray(l.tiles)) throw new Error('no tiles'); } catch (e) { if (first) { say('Layout "' + LAY + '" cannot be read (' + e.message + ')'); clearTimeout(say.t); } return; } if (first || l.saved !== saved) { var L0 = L; L = l; saved = l.saved; if (embedded()) skin = l.skinData; try { build(); } catch (e) { L = L0; root.innerHTML = ''; tiles = []; say('Layout "' + LAY + '" cannot be read (' + e.message + ')'); clearTimeout(say.t); return; } poll(); loadTileSkins().then(function (ch) { if (ch) build(); }); if (WS && WS.readyState == 1) try { WS.send(JSON.stringify({type: 'subscribe', entities: wsIds()})); } catch (e) {} } }, function (er) { if (first) { say('Layout "' + LAY + '": ' + (er.status == 404 ? 'layout is not published' : er.message)); clearTimeout(say.t); } });
+return get(SCR ? 'layout_load' : 'published_layout', {path: LAY}).then(function (r) { var l; try { l = fromFmt(r.layout || {}); if (!l || !Array.isArray(l.tiles)) throw new Error('no tiles'); } catch (e) { if (first) { say('Layout "' + LAY + '" cannot be read (' + e.message + ')'); clearTimeout(say.t); } return; } if (first || l.saved !== saved) { var L0 = L; L = l; try { var lt = (r.layout && (r.layout.title || r.layout.name)) || l.title; document.title = lt ? String(lt) : 'DASH'; } catch (e) {} saved = l.saved; if (embedded()) skin = l.skinData; try { build(); } catch (e) { L = L0; root.innerHTML = ''; tiles = []; say('Layout "' + LAY + '" cannot be read (' + e.message + ')'); clearTimeout(say.t); return; } poll(); loadTileSkins().then(function (ch) { if (ch) build(); }); if (WS && WS.readyState == 1) try { WS.send(JSON.stringify({type: 'subscribe', entities: wsIds()})); } catch (e) {} } }, function (er) { if (first) { say('Layout "' + LAY + '": ' + (er.status == 404 ? 'layout is not published' : er.message)); clearTimeout(say.t); } });
 }
 function skinFile(n) { return fetch((SCR ? P + 'skins/' + String(n).split('/').map(encodeURIComponent).join('/') + '.json?' : 'api/file?path=' + encodeURIComponent('skins/' + n + '.json') + '&') + 't=' + Date.now(), {cache: 'no-store'}).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
 function embedded() { return !!(L && L.skinData && (!SKIN || SKIN === L.skinData.name || SKIN === L.skin)); }
