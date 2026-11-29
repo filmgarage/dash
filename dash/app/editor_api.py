@@ -703,4 +703,3 @@ def add_routes(app):
     router.add_post("/api/group_save", group_save)
     router.add_post("/api/group_delete", group_delete)
     router.add_post("/api/screen_rotate", screen_rotate)
-    router.add_post("/api/screen_delete", screen_delete)
