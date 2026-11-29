@@ -1,10 +1,8 @@
-<!-- DASH viewer 41, contract 10.0 -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="dash-viewer" content="41">
 <title>DASH</title>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
@@ -538,7 +536,7 @@ if (window.DashFormat) { var pc = DashFormat.pressed({style: L.style || {}, skin
 }
 function fit(force) { if (!force && innerWidth == VW && innerHeight == VH) return; VW = innerWidth; VH = innerHeight; ST.resizes++; var z = Math.min(innerWidth / W, innerHeight / H); root.style.transform = 'scale(' + z + ')'; root.style.left = Math.round((innerWidth - W * z) / 2) + 'px'; root.style.top = Math.round((innerHeight - H * z) / 2) + 'px'; }
 function toBlob(u) { try { var m = /^data:([^;,]*)(;base64)?,/.exec(u); if (!m || !window.Blob || !window.URL || !URL.createObjectURL) return u; var s = u.slice(m[0].length), b = m[2] ? atob(s) : decodeURIComponent(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([a], {type: m[1] || 'image/png'})); } catch (e) { ST.err = 'image decode: ' + e.message; return u; } }
-function dbg() { if (!DBG) return; var d = D.getElementById('dbg'); if (!d) { d = D.createElement('div'); d.id = 'dbg'; D.body.appendChild(d); } d.textContent = 'viewer ' + ((D.querySelector('meta[name=dash-viewer]') || {}).content || '?') + ' | ' + (SCR ? 'screen' : 'ingress') + ' | ' + (WS && WS.readyState == 1 ? 'push' : 'poll') + ' | ' + innerWidth + 'x' + innerHeight + ' | builds ' + ST.builds + ' | paints ' + ST.paints + ' | resizes ' + ST.resizes + ' | dark ' + darkOn + (ST.err ? '\n' + ST.err : '') + '\n' + navigator.userAgent; }
+function dbg() { if (!DBG) return; var d = D.getElementById('dbg'); if (!d) { d = D.createElement('div'); d.id = 'dbg'; D.body.appendChild(d); } d.textContent = 'viewer' + ' | ' + (SCR ? 'screen' : 'ingress') + ' | ' + (WS && WS.readyState == 1 ? 'push' : 'poll') + ' | ' + innerWidth + 'x' + innerHeight + ' | builds ' + ST.builds + ' | paints ' + ST.paints + ' | resizes ' + ST.resizes + ' | dark ' + darkOn + (ST.err ? '\n' + ST.err : '') + '\n' + navigator.userAgent; }
 function call(x, svc, data) {
 var o = {entity_id: x.t.entity, service: svc, layout: LAY}, k; for (k in data || {}) o[k] = data[k];
 get('service', o, true).then(function () { if (!(WS && WS.readyState == 1)) [300, 1000, 2500].forEach(function (ms) { setTimeout(poll, ms); }); }, function (er) { x.pd = null; x.pt = null; x.pm = null; paint(); say((x.t.label || x.t.entity) + ': ' + (er.status == 403 ? 'not allowed on this screen' : er.status == 503 ? 'device unavailable' : er.status == 404 ? 'entity not found' : er.message)); });
