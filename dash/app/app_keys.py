@@ -17,6 +17,7 @@ IMAGES = web.AppKey("images", dict)  # picture cache, entity id -> cached pictur
 PICTURE_LOCKS = web.AppKey("picture_locks", dict)  # one lock per entity that is being downloaded
 PICTURE_SLOTS = web.AppKey("picture_slots", asyncio.Semaphore)  # limits concurrent picture downloads
 SCREENS = web.AppKey("screens", Any)  # screens.ScreenStore: screens and their tokens
+GROUPS = web.AppKey("groups", Any)  # screens.GroupStore: groups of screens
 APP_SETTINGS_PATH = web.AppKey("settings_path", str)  # where saved settings are written
 SAVED = web.AppKey("saved", dict)  # saved settings (screen address)
 DETECTED_IP = web.AppKey("detected_ip", Any)  # LAN address found at start, or None

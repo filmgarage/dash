@@ -25,7 +25,7 @@ class DefaultDomainTests(unittest.TestCase):
     def test_screen_token_file_is_owner_only(self):
         with tempfile.TemporaryDirectory() as root:
             path = os.path.join(root, "screens.json")
-            ScreenStore(path).save_screen("kitchen", "kitchen/morning")
+            ScreenStore(path).save(None, name="kitchen", type="manual", layout="kitchen/morning")
             self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
 
 

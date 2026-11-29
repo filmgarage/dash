@@ -32,10 +32,12 @@ class ViewerTests(unittest.TestCase):
         self.assertNotIn("images()", text)
         self.assertNotIn("setInterval(images", text)
 
-    def test_viewer_names_its_contract_version(self):
+    def test_viewer_has_no_version_label(self):
+        # The App version is the only version number (designer guide, PR #4). The viewer carries no version comment.
         with open(VIEWER_FILE, encoding="utf-8") as f:
-            first = f.readline()
-        self.assertIn("contract 10.0", first)
+            text = f.read()
+        self.assertNotIn("dash-viewer", text)
+        self.assertFalse(text.startswith("<!-- DASH viewer"))
 
 
 if __name__ == "__main__":

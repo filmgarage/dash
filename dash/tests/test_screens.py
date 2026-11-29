@@ -1,6 +1,7 @@
 """Screen tokens (contract 9.0): storage and what a screen token may reach. There is no master token."""
 from app_keys import ACTIVE, APP_SETTINGS_PATH, BRIDGE, DETECTED_IP, HA, HUB, IMAGES, INTERNAL_URL, OPTIONS, PICTURE_LOCKS, PICTURE_SLOTS, SAVED, SCREENS, STORE
 import asyncio
+import json
 import os
 import sys
 import tempfile
@@ -8,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
-from screens import TOKEN_PREFIX, ScreenStore  # noqa: E402
+from screens import TOKEN_PREFIX, GroupStore, ScreenStore  # noqa: E402
 import test_api as api_tests  # noqa: E402  (module import: its test classes are not collected twice)
 
 LAYOUT = api_tests.LAYOUT
@@ -25,38 +26,77 @@ class ScreenStoreTests(unittest.TestCase):
 
     def test_a_screen_gets_its_own_prefixed_token_and_keeps_it_on_change(self):
         store = ScreenStore(self.path)
-        first = store.save_screen("Kitchen", "kitchen/morning")
+        first = store.save(None, name="Kitchen", type="manual", layout="kitchen/morning")
         self.assertTrue(first["token"].startswith(TOKEN_PREFIX))
-        again = store.save_screen("Kitchen", "hall/evening")
+        again = store.save(first["id"], layout="hall/evening")
         self.assertEqual(again["token"], first["token"])
         self.assertEqual(again["layout"], "hall/evening")
 
+    def test_a_device_screen_takes_the_device_id_and_a_manual_one_a_generated_id(self):
+        store = ScreenStore(self.path)
+        tablet = store.save(None, name="Tablet", type="fully", device_id="dev1")
+        self.assertEqual(tablet["id"], "dev1")
+        manual = store.save(None, name="Lobby", type="manual")
+        self.assertNotEqual(manual["id"], "dev1")
+        self.assertIsNone(manual["device_id"])
+
+    def test_rename_keeps_the_id_and_the_token(self):
+        store = ScreenStore(self.path)
+        first = store.save(None, name="Hall", type="manual")
+        renamed = store.save(first["id"], name="Garden")
+        self.assertEqual((renamed["id"], renamed["token"], renamed["name"]), (first["id"], first["token"], "Garden"))
+
     def test_tokens_are_unique_and_found_by_token(self):
         store = ScreenStore(self.path)
-        a = store.save_screen("A", "x")
-        b = store.save_screen("B", "y")
+        a = store.save(None, name="A", type="manual")
+        b = store.save(None, name="B", type="manual")
         self.assertNotEqual(a["token"], b["token"])
         self.assertEqual(store.find_by_token(b["token"])["name"], "B")
         self.assertIsNone(store.find_by_token("nope"))
 
     def test_rotate_and_delete(self):
         store = ScreenStore(self.path)
-        old = store.save_screen("A", "x")
+        old = store.save(None, name="A", type="manual")
         new = store.rotate("A")
         self.assertNotEqual(new["token"], old["token"])
         self.assertIsNone(store.find_by_token(old["token"]))
-        self.assertTrue(store.delete("A"))
-        self.assertFalse(store.delete("A"))
+        self.assertTrue(store.delete(old["id"]))
+        self.assertFalse(store.delete(old["id"]))
 
     def test_saved_to_disk(self):
-        ScreenStore(self.path).save_screen("A", "x")
-        self.assertEqual(ScreenStore(self.path).get("A")["layout"], "x")
+        ScreenStore(self.path).save(None, name="A", type="manual", layout="x/y")
+        again = ScreenStore(self.path).list()[0]
+        self.assertEqual((again["layout"], again["type"], again["start"], again["placeholder_pending"]), ("x/y", "manual", False, False))
 
-    def test_names_are_checked(self):
+    def test_names_and_types_are_checked(self):
         store = ScreenStore(self.path)
         for bad in ("", "../x", "a" * 41, " lead", "x/y"):
             with self.assertRaises(ValueError, msg=bad):
-                store.save_screen(bad, "x")
+                store.save(None, name=bad, type="manual")
+        with self.assertRaises(ValueError):
+            store.save(None, name="A", type="fully")
+        with self.assertRaises(ValueError):
+            store.save(None, name="A", type="manual", device_id="dev1")
+
+    def test_an_old_record_without_id_or_type_is_read(self):
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({"screens": [{"name": "Old", "layout": "a/b", "token": TOKEN_PREFIX + "x"},
+                                   {"name": "Tab", "layout": "", "token": TOKEN_PREFIX + "y", "device_id": "dev7"}]}, f)
+        screens = {s["name"]: s for s in ScreenStore(self.path).list()}
+        self.assertEqual((screens["Old"]["type"], screens["Tab"]["type"], screens["Tab"]["id"]), ("manual", "fully", "dev7"))
+
+
+class GroupStoreTests(unittest.TestCase):
+    def test_groups_are_saved_and_a_deleted_screen_leaves_them(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, "groups.json")
+            groups = GroupStore(path)
+            group = groups.save(None, "Ground", ["a", "b", "a"])
+            self.assertEqual(group["screens"], ["a", "b"])
+            groups.remove_screen("a")
+            self.assertEqual(GroupStore(path).get(group["id"])["screens"], ["b"])
+            self.assertTrue(groups.delete(group["id"]))
+            self.assertFalse(groups.delete(group["id"]))
 
 
 class ScopeTests(unittest.IsolatedAsyncioTestCase):
@@ -73,7 +113,7 @@ class ScopeTests(unittest.IsolatedAsyncioTestCase):
         self.store.snapshot_layout(["hall", "evening"])
         self.active.set_page("kitchen/morning", ["light.kitchen"])
         self.active.set_page("hall/evening", ["light.hall"])
-        self.screen_record = self.screens_store().save_screen("Kitchen", "kitchen/morning")
+        self.screen_record = self.screens_store().save(None, name="Kitchen", type="manual", layout="kitchen/morning")
 
     async def asyncTearDown(self):
         await api_tests.ApiTests.asyncTearDown(self)
@@ -134,14 +174,17 @@ class ScopeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.screen.get("/states", headers={"Authorization": f"Bearer {old}"})).status, 401)
 
     async def test_screen_management_is_only_through_ingress_and_needs_a_published_layout(self):
-        self.assertEqual((await self.editor.get("/api/screens")).status, 403)
-        listed = await (await self.editor.get("/api/screens", headers=INGRESS)).json()
+        self.assertEqual((await self.editor.get("/api/screens_all")).status, 403)
+        listed = await (await self.editor.get("/api/screens_all", headers=INGRESS)).json()
         self.assertIn("Kitchen", [s["name"] for s in listed["screens"]])
-        unpublished = await self.editor.post("/api/screen_save?name=Den&layout=den/x", headers=INGRESS)
+        unpublished = await self.editor.post("/api/screen_save", headers=INGRESS,
+                                             json={"name": "Den", "type": "manual", "layout": "den/x"})
         self.assertEqual(unpublished.status, 400)
-        created = await self.editor.post("/api/screen_save?name=Den&layout=hall/evening", headers=INGRESS)
+        created = await self.editor.post("/api/screen_save", headers=INGRESS,
+                                         json={"name": "Den", "type": "manual", "layout": "hall/evening"})
         self.assertEqual(created.status, 200)
-        deleted = await self.editor.post("/api/screen_delete?name=Den", headers=INGRESS)
+        den = (await created.json())["screen"]["id"]
+        deleted = await self.editor.post("/api/screen_delete", headers=INGRESS, json={"id": den})
         self.assertEqual(deleted.status, 200)
 
 

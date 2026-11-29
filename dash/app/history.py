@@ -4,7 +4,6 @@ The viewer asks for a history graph (type entity, options.graph line) and for ca
 Both use the same rules as `states`: the screen token or Ingress, and only the entities the caller may use.
 """
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
 
 from aiohttp import web
 

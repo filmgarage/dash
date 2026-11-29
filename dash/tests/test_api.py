@@ -1,4 +1,4 @@
-from app_keys import ACTIVE, APP_SETTINGS_PATH, BRIDGE, DETECTED_IP, HA, HUB, IMAGES, INTERNAL_URL, OPTIONS, PICTURE_LOCKS, PICTURE_SLOTS, SAVED, SCREENS, STORE
+from app_keys import ACTIVE, APP_SETTINGS_PATH, BRIDGE, DETECTED_IP, GROUPS, HA, HUB, IMAGES, INTERNAL_URL, OPTIONS, PICTURE_LOCKS, PICTURE_SLOTS, SAVED, SCREENS, STORE
 from errors import ApiError
 import asyncio
 import base64
@@ -17,7 +17,7 @@ import screen_api  # noqa: E402
 from active import ActiveSet  # noqa: E402
 from ha_bridge import HaBridge  # noqa: E402
 from hub import Hub  # noqa: E402
-from screens import ScreenStore
+from screens import GroupStore, ScreenStore
 from store import Store  # noqa: E402
 from web_common import build_app, ingress_only  # noqa: E402
 
@@ -51,6 +51,10 @@ class FakeHa:
                         {"id": "dev2", "name": "Hall lamp", "config_entries": ["zigbee1"]}]
         self.entity_registry = [{"entity_id": "sensor.kitchen_tablet_battery", "device_id": "dev1"}]
         self.fully_entries = [{"entry_id": "fk1", "domain": "fully_kiosk", "data": {"host": "192.168.1.40"}}]
+        self.devices.append({"id": "dash1", "name": "Hall frame", "config_entries": ["dash1e"]})
+        self.dash_entries = [{"entry_id": "dash1e", "domain": "dash", "data": {"host": "192.168.1.50"}}]
+        self.entity_registry.append({"entity_id": "sensor.hall_frame", "device_id": "dash1"})
+        self.entities["sensor.hall_frame"] = {"entity_id": "sensor.hall_frame", "state": "on", "attributes": {}}
         self.entities["sensor.kitchen_tablet_battery"] = {"entity_id": "sensor.kitchen_tablet_battery",
                                                           "state": "87", "attributes": {}}
         self.action_error = None
@@ -89,7 +93,7 @@ class FakeHa:
             elif command["type"] == "config/entity_registry/list":
                 out.append(self.entity_registry)
             elif command["type"] == "config_entries/get":
-                out.append(self.fully_entries)
+                out.append([e for e in self.fully_entries + self.dash_entries if e["domain"] == command["domain"]])
         return out
 
     async def call_action(self, domain, service, data):
@@ -105,6 +109,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         with open(os.path.join(root, "screens.json"), "w", encoding="utf-8") as f:
             json.dump({"screens": [{"name": "Test", "layout": "kitchen/morning", "token": TOKEN}]}, f)
         self.screens = ScreenStore(os.path.join(root, "screens.json"))
+        self.groups = GroupStore(os.path.join(root, "groups.json"))
         self.store = Store(os.path.join(root, "layouts"), os.path.join(root, "www"), "/dash",
                            os.path.join(root, "published"))
         self.active = ActiveSet(os.path.join(root, "active.json"))
@@ -123,7 +128,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
                         "exclude_entities": set(),
                         "services": {"toggle", "turn_on"}, "read_services": {"toggle"}},
             STORE: self.store, ACTIVE: self.active, BRIDGE: self.bridge,
-            HUB: self.hub, HA: self.ha, IMAGES: {}, PICTURE_LOCKS: {}, PICTURE_SLOTS: asyncio.Semaphore(4), SCREENS: self.screens, SAVED: {}, DETECTED_IP: "192.168.69.248",
+            HUB: self.hub, HA: self.ha, IMAGES: {}, PICTURE_LOCKS: {}, PICTURE_SLOTS: asyncio.Semaphore(4), SCREENS: self.screens, GROUPS: self.groups, SAVED: {}, DETECTED_IP: "192.168.69.248",
             APP_SETTINGS_PATH: os.path.join(self.tmp.name, "settings.json"),
         }
         self.editor = TestClient(TestServer(build_app(editor_api.add_routes, state, [ingress_only])))
@@ -566,55 +571,149 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(tablet["admin_url"], "http://192.168.1.40:2323")
         self.assertFalse(tablet["start"])
 
-    async def test_fully_show_creates_the_screen_and_loads_the_page(self):
+    async def test_fully_devices_shows_the_linked_screen(self):
         self.publish_screen_layout()
-        resp = await self.editor.post("/api/fully_show", headers=INGRESS,
-                                      json={"device_id": "dev1", "layout": "kitchen/morning", "start": True})
-        self.assertEqual(resp.status, 200)
-        body = await resp.json()
-        self.assertEqual(body["screen"], "Kitchen tablet")
-        self.assertIn("/dash/viewer.html?layout=kitchen/morning#token=", body["url"])
-        self.assertEqual(self.actions()[0], ("fully_kiosk", "load_url", {"device_id": "dev1", "url": body["url"]}))
-        self.assertEqual(self.actions()[1][1], "set_config")
-        self.assertEqual(self.actions()[1][2], {"device_id": "dev1", "key": "startURL", "value": body["url"]})
-        token = body["url"].split("#token=")[1]
-        again = await self.editor.post("/api/fully_show", headers=INGRESS,
-                                       json={"device_id": "dev1", "layout": "kitchen/morning"})
-        self.assertEqual((await again.json())["url"].split("#token=")[1], token)
-        self.assertEqual(len(self.actions()), 3)
-        listed = (await (await self.editor.get("/api/fully_devices", headers=INGRESS)).json())["devices"][0]
-        self.assertEqual((listed["screen"], listed["layout"]), ("Kitchen tablet", "kitchen/morning"))
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        tablet = (await (await self.editor.get("/api/fully_devices", headers=INGRESS)).json())["devices"][0]
+        self.assertEqual((tablet["screen"], tablet["layout"]), ("Kitchen tablet", None))
 
-    async def test_fully_show_refusals(self):
+    async def test_screen_save_creates_and_changes_a_screen(self):
         self.publish_screen_layout()
-        unpublished = await self.editor.post("/api/fully_show", headers=INGRESS,
-                                             json={"device_id": "dev1", "layout": "kitchen/none"})
+        made = await self.editor.post("/api/screen_save", headers=INGRESS,
+                                      json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        self.assertEqual(made.status, 200)
+        screen = (await made.json())["screen"]
+        self.assertEqual((screen["id"], screen["type"], screen["layout"]), ("dev1", "fully", None))
+        self.assertEqual(self.bad(await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "X"})), 400)
+        self.assertEqual(self.bad(await self.editor.post("/api/screen_save", headers=INGRESS,
+                                                         json={"name": "X", "type": "fully"})), 400)
+        self.assertEqual(self.bad(await self.editor.post("/api/screen_save", headers=INGRESS,
+                                                         json={"name": "X", "type": "manual", "device_id": "dev1"})), 400)
+        self.assertEqual(self.bad(await self.editor.post("/api/screen_save", headers=INGRESS,
+                                                         json={"name": "Again", "type": "fully", "device_id": "dev1"})), 409)
+        self.assertEqual(self.bad(await self.editor.post("/api/screen_save", headers=INGRESS,
+                                                         json={"id": "nope", "name": "X"})), 404)
+        linked = await self.editor.post("/api/screen_save", headers=INGRESS,
+                                        json={"id": "dev1", "name": "Kitchen", "layout": "kitchen/morning"})
+        self.assertEqual(linked.status, 200)
+        self.assertEqual((await linked.json())["screen"]["skin"], "_default")
+        self.assertEqual(self.bad(await self.editor.post("/api/screen_save", headers=INGRESS,
+                                                         json={"id": "dev1", "layout": "kitchen/none"})), 400)
+        cleared = await (await self.editor.post("/api/screen_save", headers=INGRESS,
+                                                json={"id": "dev1", "layout": ""})).json()
+        self.assertIsNone(cleared["screen"]["layout"])
+        self.assertEqual(self.app_screens()["Kitchen"]["id"], "dev1")
+
+    def bad(self, resp):
+        return resp.status
+
+    async def test_screen_show_play_and_start_page_for_a_fully_screen(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        unpublished = await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/none"})
         self.assertEqual(unpublished.status, 400)
-        self.assertEqual((await unpublished.json())["error"], "layout is not published")
-        unknown = await self.editor.post("/api/fully_show", headers=INGRESS,
-                                         json={"device_id": "dev9", "layout": "kitchen/morning"})
-        self.assertEqual(unknown.status, 404)
-        self.ha.action_error = "Device is offline"
-        failed = await self.editor.post("/api/fully_show", headers=INGRESS,
-                                        json={"device_id": "dev1", "layout": "kitchen/morning"})
-        self.assertEqual(failed.status, 502)
-        self.assertIn("Device is offline", (await failed.json())["error"])
+        self.assertEqual(self.actions(), [])
+        start = await self.editor.post("/api/screen_show", headers=INGRESS,
+                                       json={"id": "dev1", "layout": "kitchen/morning", "start": True})
+        result = (await start.json())["results"][0]
+        self.assertEqual((result["status"], result["ok"], result["error"]), ("sent", True, None))
+        self.assertIn("/dash/viewer.html?layout=kitchen/morning&skin=_default#token=", result["url"])
+        self.assertEqual(self.actions()[0][1], "load_url")
+        self.assertEqual(self.actions()[1][1:], ("set_config", {"device_id": "dev1", "key": "startURL", "value": result["url"]}))
+        play = await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/morning"})
+        self.assertEqual((await play.json())["results"][0]["status"], "sent")
+        self.assertEqual(len(self.actions()), 3)
+        self.assertTrue(self.app_screens()["Kitchen tablet"]["start"])
 
-
-    async def test_screen_rename_keeps_the_token_and_refuses_bad_names(self):
+    async def test_screen_show_reports_offline_and_failed_screens_without_queuing(self):
         self.publish_screen_layout()
-        for name in ("Hall", "Kitchen"):
-            made = await self.editor.post(f"/api/screen_save?name={name}&layout=kitchen/morning", headers=INGRESS)
-            self.assertEqual(made.status, 200)
-        token = self.app_screens().get("Hall")["token"]
-        ok = await self.editor.post("/api/screen_rename?from=Hall&to=Garden", headers=INGRESS)
-        self.assertEqual(ok.status, 200)
-        self.assertEqual(self.app_screens().get("Garden")["token"], token)
-        self.assertIsNone(self.app_screens().get("Hall"))
-        self.assertTrue(any(c[0] == "set_state" and c[1] == "sensor.dash_screen_garden" for c in self.ha.calls))
-        self.assertEqual((await self.editor.post("/api/screen_rename?from=Nope&to=X", headers=INGRESS)).status, 404)
-        self.assertEqual((await self.editor.post("/api/screen_rename?from=Garden&to=Kitchen", headers=INGRESS)).status, 409)
-        self.assertEqual((await self.editor.post("/api/screen_rename?from=Garden&to=bad/name", headers=INGRESS)).status, 400)
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        self.ha.entities["sensor.kitchen_tablet_battery"]["state"] = "unavailable"
+        off = await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/morning"})
+        result = (await off.json())["results"][0]
+        self.assertEqual((result["status"], result["error"]), ("not_sent", "screen is offline"))
+        self.assertEqual(self.actions(), [])
+        self.ha.entities["sensor.kitchen_tablet_battery"]["state"] = "87"
+        self.ha.action_error = "Device is offline"
+        failed = await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/morning"})
+        self.assertEqual(failed.status, 200)
+        result = (await failed.json())["results"][0]
+        self.assertEqual(result["status"], "error")
+        self.assertIn("Device is offline", result["error"])
+
+    async def test_a_manual_screen_gets_its_url_and_nothing_is_pushed(self):
+        self.publish_screen_layout()
+        made = await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Lobby", "type": "manual"})
+        screen_id = (await made.json())["screen"]["id"]
+        shown = await self.editor.post("/api/screen_show", headers=INGRESS,
+                                       json={"id": screen_id, "layout": "kitchen/morning", "start": True})
+        result = (await shown.json())["results"][0]
+        self.assertEqual(result["status"], "ready")
+        self.assertIn("#token=", result["url"])
+        self.assertEqual(self.actions(), [])
+
+    async def test_unlink_online_sends_the_placeholder_and_offline_waits(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/morning", "start": True})
+        self.ha.entities["sensor.kitchen_tablet_battery"]["state"] = "unavailable"
+        off = await (await self.editor.post("/api/screen_unlink", headers=INGRESS, json={"id": "dev1"})).json()
+        self.assertEqual(off["results"][0]["status"], "not_sent")
+        self.assertTrue(self.app_screens()["Kitchen tablet"]["placeholder_pending"])
+        self.assertEqual(self.app_screens()["Kitchen tablet"]["layout"], "")
+        self.ha.entities["sensor.kitchen_tablet_battery"]["state"] = "87"
+        del self.ha.calls[:]
+        listed = await (await self.editor.get("/api/screens_all", headers=INGRESS)).json()
+        self.assertFalse(listed["screens"][0]["placeholder_pending"])
+        self.assertEqual(self.actions()[0][2]["url"].split("?")[0], "http://192.168.69.248:8092/dash/placeholder.html")
+        self.assertEqual(len(self.actions()), 2)
+
+    async def test_delete_of_a_pending_screen_needs_confirmation(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/morning"})
+        self.ha.entities["sensor.kitchen_tablet_battery"]["state"] = "unavailable"
+        await self.editor.post("/api/screen_unlink", headers=INGRESS, json={"id": "dev1"})
+        refused = await self.editor.post("/api/screen_delete", headers=INGRESS, json={"id": "dev1"})
+        self.assertEqual(refused.status, 409)
+        self.assertEqual((await refused.json())["error"], "Not unpublished, delete anyway?")
+        self.assertIn("Kitchen tablet", self.app_screens())
+        gone = await self.editor.post("/api/screen_delete", headers=INGRESS, json={"id": "dev1", "confirm": True})
+        self.assertEqual(gone.status, 200)
+        self.assertNotIn("Kitchen tablet", self.app_screens())
+
+    async def test_groups_publish_to_their_screens(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        made = await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Lobby", "type": "manual"})
+        lobby = (await made.json())["screen"]["id"]
+        self.assertEqual(self.bad(await self.editor.post("/api/group_save", headers=INGRESS,
+                                                         json={"name": "Ground", "screens": ["nope"]})), 404)
+        saved = await (await self.editor.post("/api/group_save", headers=INGRESS,
+                                              json={"name": "Ground", "screens": ["dev1", lobby]})).json()
+        group = saved["group"]["id"]
+        self.assertEqual(len((await (await self.editor.get("/api/groups", headers=INGRESS)).json())["groups"]), 1)
+        shown = await (await self.editor.post("/api/screen_show", headers=INGRESS,
+                                              json={"group": group, "layout": "kitchen/morning"})).json()
+        self.assertEqual([r["status"] for r in shown["results"]], ["sent", "ready"])
+        self.assertEqual(self.bad(await self.editor.post("/api/group_delete", headers=INGRESS, json={"id": "nope"})), 404)
+        await self.editor.post("/api/screen_delete", headers=INGRESS, json={"id": "dev1"})
+        self.assertEqual(self.app_groups()[0]["screens"], [lobby])
+
+    def app_groups(self):
+        return self.groups.list()
+
+    async def test_dash_frames_are_listed_and_published_with_dash_services(self):
+        self.publish_screen_layout()
+        devices = (await (await self.editor.get("/api/dash_devices", headers=INGRESS)).json())["devices"]
+        self.assertEqual([(d["device_id"], d["online"], d["in_list"]) for d in devices], [("dash1", True, False)])
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Hall frame", "type": "dash", "device_id": "dash1"})
+        shown = await (await self.editor.post("/api/screen_show", headers=INGRESS,
+                                              json={"id": "dash1", "layout": "kitchen/morning", "start": True})).json()
+        self.assertEqual(shown["results"][0]["status"], "sent")
+        dash = [c for c in self.ha.calls if c[0] == "dash"]
+        self.assertEqual(dash[0][1], "load_page")
+        self.assertEqual(dash[1][1:], ("set_config", {"device_id": "dash1", "path": "url", "body": shown["results"][0]["url"]}))
 
     def app_screens(self):
         return {s["name"]: s for s in self.screens.list()}
