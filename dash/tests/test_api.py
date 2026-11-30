@@ -744,6 +744,18 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(groups[first], [])
         self.assertEqual(groups[body["group"]["id"]], ["dev1"])
 
+    async def test_a_screen_that_joins_a_group_gets_the_group_page(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        made = await (await self.editor.post("/api/group_save", headers=INGRESS, json={"name": "Ground", "screens": []})).json()
+        group = made["group"]["id"]
+        await self.editor.post("/api/screen_show", headers=INGRESS, json={"group": group, "layout": "kitchen/morning", "start": True})
+        del self.ha.calls[:]
+        joined = await (await self.editor.post("/api/group_save", headers=INGRESS, json={"id": group, "name": "Ground", "screens": ["dev1"]})).json()
+        self.assertEqual([r["status"] for r in joined["results"]], ["sent"])
+        self.assertEqual(self.actions()[0][1], "load_url")
+        self.assertEqual(joined["results"][0]["url"].split("?")[1].split("&")[0], "layout=kitchen/morning")
+
     async def test_duplicate_group_name_is_refused(self):
         self.publish_screen_layout()
         await self.editor.post("/api/group_save", headers=INGRESS, json={"name": "Ground", "screens": []})

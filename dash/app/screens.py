@@ -16,7 +16,7 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
 TYPES = ("fully", "dash", "manual")
 # What the App supports, by name. api/status lists them; the editor switches its fallbacks off accordingly.
 FEATURES = ["screens_all", "groups", "start_layout", "start_clear", "group_layout", "group_move",
-            "group_no_manual", "group_unique_names"]
+            "group_no_manual", "group_unique_names", "group_join_show"]
 DEVICE_TYPES = ("fully", "dash")
 
 

@@ -23,9 +23,9 @@ what the App supports. A feature name is added in the pull request that adds the
 | `group_move` | `group_save` moves a screen from its old group (one group per screen). The answer has `moved: [{id, from}]` |
 | `group_no_manual` | `group_save` refuses a manual screen: `400` with `{"error": "manual screens cannot be in a group"}` |
 | `group_unique_names` | `group_save` refuses a name another group has: `409` |
+| `group_join_show` | a screen that joins a group gets the group's page at once (`group_save` answers `results`, with the rules of `screen_show`). Start page and shown layout are sent when they differ |
 
-Not in this version: a screen that joins a group does not get the group's page automatically; the editor calls
-`screen_show` itself. `screen_delete` keeps its `409` for a screen with `placeholder_pending`.
+`screen_delete` keeps its `409` for a screen with `placeholder_pending`: the editor asks again and then sends `confirm: true`.
 
 ## 0n. Changes in version 11.0 (screen publishing)
 

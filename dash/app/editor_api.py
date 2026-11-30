@@ -618,13 +618,26 @@ async def group_save(request):
     for sid in screens:
         if app[SCREENS].get_by_id(sid)["type"] == "manual":
             raise ApiError("manual screens cannot be in a group", 400)
+    existing = app[GROUPS].get(group_id) if group_id else None
+    before = set(existing["screens"]) if existing else set()
     try:
         group, moved = app[GROUPS].save(group_id, body.get("name"), screens)
     except FileExistsError:
         raise ApiError("a group with that name already exists", 409)
     except ValueError as exc:
         raise ApiError(str(exc), 400)
-    return web.json_response({"group": group, "moved": moved})
+    # A screen that joins the group gets the group's page, with the rules of screen_show (group_join_show).
+    results = []
+    page = app[GROUPS].get(group["id"])
+    if page["layout"] and page["layout"] != "" and (joined := [sid for sid in group["screens"] if sid not in before]):
+        targets = [app[SCREENS].get_by_id(sid) for sid in joined]
+        if page["start_layout"] == page["layout"]:
+            results = await publish.show(app, targets, page["layout"], page["skin"], True)
+        else:
+            if page["start_layout"]:
+                results += await publish.show(app, targets, page["start_layout"], page["skin"], True)
+            results += await publish.show(app, targets, page["layout"], page["skin"], False)
+    return web.json_response({"group": group, "moved": moved, "results": results})
 
 
 @handle_errors
