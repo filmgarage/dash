@@ -177,6 +177,16 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(resp.status, 200)
         self.assertEqual(self.active.entities, set())
 
+    async def test_screen_version_answers_without_token(self):
+        # The viewer reads its App version here; without this route the camera and history tiles
+        # report "needs App 0.10.0". /status stays closed on the screen server (see the test above).
+        resp = await self.screen.get("/version")
+        self.assertEqual(resp.status, 200)
+        body = await resp.json()
+        self.assertEqual(body["version"], APP_VERSION)
+        self.assertIn("screens_all", body["features"])
+        self.assertNotIn("ha_connected", body)
+
     async def test_screen_needs_the_read_token(self):
         self.assertEqual((await self.screen.get("/states")).status, 401)
         self.assertEqual((await self.screen.get("/states?token=wrong")).status, 401)

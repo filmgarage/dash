@@ -1,5 +1,19 @@
 # DASH changelog
 
+## Unreleased
+
+### New
+- None
+
+### Changed
+- None
+
+### Fixed
+- The camera and history tiles on a screen showed "needs App 0.10.0". The viewer never got the App version from the screen server, because it asked for `/status` there. The screen server now answers `/version` without a token.
+
+### Breaking
+- None
+
 ## 2026.11.30.2
 
 Changes since 2026.11.30.1: one fix.

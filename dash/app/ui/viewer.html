@@ -762,7 +762,7 @@ function press(e) { var c = e.target.closest && (e.target.closest('.t [data-serv
 if (window.PointerEvent) root.addEventListener('pointerdown', press); else root.addEventListener('touchstart', press, {passive: true});
 root.addEventListener('keydown', function (e) { if ((e.key == 'Enter' || e.key == ' ') && (e.target.hasAttribute('data-service') || e.target.hasAttribute('data-pop'))) { e.preventDefault(); tap(e); } });
 D.addEventListener('keydown', function (e) { if (e.key == 'Escape' && PO) popClose(); });
-Promise.all([loadSkin(), get('status', {}).then(function (r) { APPV = String((r && r.version) || ''); }, function () {})]).then(function () { return loadLayout(true); }).then(function () {
+Promise.all([loadSkin(), get(SCR ? 'version' : 'status', {}).then(function (r) { APPV = String((r && r.version) || ''); }, function () {})]).then(function () { return loadLayout(true); }).then(function () {
 setInterval(function () { tiles.forEach(function (x) { if (x.t.type == 'history') histLoad(x); }); }, 300000);
 setInterval(function () { tiles.forEach(function (x) { if (x.t.type == 'camera') camLoad(x); }); }, 10000);
 D.addEventListener('visibilitychange', function () { if (!D.hidden) tiles.forEach(function (x) { if (x.t.type == 'camera') camLoad(x); }); });
