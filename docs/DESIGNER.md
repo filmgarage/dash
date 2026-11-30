@@ -11,7 +11,8 @@ Home Assistant through Ingress and talks only to the HA App's editor API. The fu
 - **No other files,** unless you really need them. If you do, put them in `dash/app/ui/assets/` and reference them
   with relative paths (`assets/logo.png`), never with absolute paths.
 - **The whole file** on every delivery. Not a diff, not a fragment.
-- **No version label:** do not add a version or contract comment to the file. The App version is the only version number.
+- **Label on the first line:** `<!-- DASH editor N -->` in `index.html` and `<!-- DASH viewer N -->` in `viewer.html`. N counts up by one for every delivery. The App version is separate and is set by the App developer.
+- **Delivery:** the designer hands over the complete file to the App developer, who puts it on a pull request with the designer's English changelog. The designer does not write to the repository.
 - **Language:** English for all text in the file, including comments. Remove old comments and debug code before you
   deliver.
 
@@ -88,7 +89,7 @@ absolute `/api/` paths, a token, or the screen port as a fixed value.
 
 ## Checklist before you deliver
 
-- [ ] One file, `app/ui/index.html`, without a version label.
+- [ ] Editor: `app/ui/index.html`, first line `<!-- DASH editor N -->`.
 - [ ] All text in English, no old comments, no debug code.
 - [ ] Every request uses a relative `api/` path listed above.
 - [ ] No request to port 8092, no hard-coded port, no absolute URL in a request, no external host, no CDN, no Google Fonts.
