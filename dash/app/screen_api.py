@@ -8,7 +8,8 @@ from aiohttp import WSMsgType, web
 from errors import ApiError
 from ha_bridge import public_view
 from store import checked, parse_path
-from settings import UI_DIR
+from settings import APP_VERSION, UI_DIR
+from screens import FEATURES
 from history import history_answer, camera_answer
 from web_common import (ENTITY_RE, MAX_IDS, MAX_SCREENS, MAX_WS_MESSAGE, SERVICE_NAME_RE, call_params, handle_errors,
                         is_allowed, json_etag, picture_entry, picture_http, picture_response, request_token,
@@ -218,6 +219,12 @@ async def favicon(request):
     return web.FileResponse(UI_DIR / "assets" / "favicon.png")
 
 
+@handle_errors
+async def screen_status(request):
+    """Version and features for the viewer on a screen. No token: the answer holds nothing about the installation."""
+    return web.json_response({"version": APP_VERSION, "features": FEATURES})
+
+
 def add_routes(app):
     store = app[STORE]
     router = app.router
@@ -230,6 +237,7 @@ def add_routes(app):
     router.add_get(store.publish_url + "/favicon.png", favicon)
     router.add_static(store.publish_url, store.publish_dir, show_index=False)
     router.add_get("/health", health)
+    router.add_get("/version", screen_status)
     router.add_get("/states", states)
     router.add_get("/layout_load", layout_load)
     router.add_get("/history", history)
