@@ -1,3 +1,4 @@
+from settings import APP_VERSION
 from app_keys import ACTIVE, APP_SETTINGS_PATH, BRIDGE, DETECTED_IP, GROUPS, HA, HUB, IMAGES, INTERNAL_URL, OPTIONS, PICTURE_LOCKS, PICTURE_SLOTS, SAVED, SCREENS, STORE
 from errors import ApiError
 import asyncio
@@ -155,7 +156,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
     async def test_status_through_ingress(self):
         resp = await self.editor.get("/api/status", headers=INGRESS)
         self.assertEqual(resp.status, 200)
-        self.assertEqual((await resp.json())["version"], "0.12.5")
+        self.assertEqual((await resp.json())["version"], APP_VERSION)
 
     async def test_publishing_adds_and_unpublishing_removes_entities(self):
         resp = await self.editor.post("/api/layout_save?path=kitchen/morning", json=LAYOUT, headers=INGRESS)
