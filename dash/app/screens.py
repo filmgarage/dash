@@ -14,6 +14,9 @@ from pathlib import Path
 TOKEN_PREFIX = "autotoken_"
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
 TYPES = ("fully", "dash", "manual")
+# What the App supports, by name. api/status lists them; the editor switches its fallbacks off accordingly.
+FEATURES = ["screens_all", "groups", "start_layout", "start_clear", "group_layout", "group_move",
+            "group_no_manual", "group_unique_names"]
 DEVICE_TYPES = ("fully", "dash")
 
 
@@ -66,6 +69,7 @@ class ScreenStore:
                 "device_id": device_id,
                 "layout": s.get("layout") if isinstance(s.get("layout"), str) else "",
                 "skin": s.get("skin") if isinstance(s.get("skin"), str) else "",
+                "start_layout": s.get("start_layout") if isinstance(s.get("start_layout"), str) else "",
                 "start": s.get("start") is True,
                 "placeholder_pending": s.get("placeholder_pending") is True,
                 "token": s["token"],
@@ -99,7 +103,8 @@ class ScreenStore:
                 found = s
         return dict(found) if found else None
 
-    def save(self, screen_id=None, *, name=None, type=None, device_id=None, layout=None, skin=None, start=None):
+    def save(self, screen_id=None, *, name=None, type=None, device_id=None, layout=None, skin=None, start=None,
+             start_layout=None):
         """Creates a screen (screen_id None) or changes one. Returns the record.
         ValueError: a field is not allowed. LookupError: unknown id. FileExistsError: the name is taken."""
         if screen_id is None:
@@ -116,7 +121,7 @@ class ScreenStore:
                 raise FileExistsError(device_id)
             screen = {"id": device_id if type in DEVICE_TYPES else new_id(), "name": name, "type": type,
                       "device_id": device_id if type in DEVICE_TYPES else None, "layout": "", "skin": "",
-                      "start": False, "placeholder_pending": False, "token": new_token()}
+                      "start_layout": "", "start": False, "placeholder_pending": False, "token": new_token()}
             self.screens.append(screen)
         else:
             screen = next((s for s in self.screens if s["id"] == screen_id), None)
@@ -137,6 +142,8 @@ class ScreenStore:
             screen["skin"] = skin
         if start is not None:
             screen["start"] = bool(start)
+        if start_layout is not None:
+            screen["start_layout"] = start_layout
         self._save()
         return dict(screen)
 
@@ -179,8 +186,16 @@ class GroupStore:
         except (OSError, ValueError):
             return []
         items = raw.get("groups") if isinstance(raw, dict) else None
-        return [g for g in items or [] if isinstance(g, dict) and isinstance(g.get("id"), str)
-                and isinstance(g.get("name"), str) and isinstance(g.get("screens"), list)]
+        groups = []
+        for g in items or []:
+            if not (isinstance(g, dict) and isinstance(g.get("id"), str) and isinstance(g.get("name"), str)
+                    and isinstance(g.get("screens"), list)):
+                continue
+            groups.append({"id": g["id"], "name": g["name"], "screens": [x for x in g["screens"] if isinstance(x, str)],
+                           "layout": g["layout"] if isinstance(g.get("layout"), str) else "",
+                           "skin": g["skin"] if isinstance(g.get("skin"), str) else "",
+                           "start_layout": g["start_layout"] if isinstance(g.get("start_layout"), str) else ""})
+        return groups
 
     def _save(self):
         _write_private(self.path, {"groups": self.groups})
@@ -195,17 +210,45 @@ class GroupStore:
         return None
 
     def save(self, group_id, name, screens):
-        """Creates a group (group_id None) or overwrites one. Returns the record."""
+        """Creates a group (group_id None) or overwrites one. A screen that is in another group moves here.
+        Returns (record, moved). FileExistsError: another group has this name."""
         check_name(name)
         if not isinstance(screens, list) or not all(isinstance(x, str) for x in screens):
             raise ValueError("screens must be a list of screen ids")
+        if any(g["name"] == name and g["id"] != group_id for g in self.groups):
+            raise FileExistsError(name)
         screens = list(dict.fromkeys(screens))
         if group_id is None:
             group_id = new_id()
-        record = {"id": group_id, "name": name, "screens": screens}
+        current = next((g for g in self.groups if g["id"] == group_id), None)
+        moved = []
+        for other in self.groups:
+            if other["id"] == group_id:
+                continue
+            taken = [sid for sid in screens if sid in other["screens"]]
+            for sid in taken:
+                moved.append({"id": sid, "from": other["id"]})
+            other["screens"] = [x for x in other["screens"] if x not in taken]
+        record = {"id": group_id, "name": name, "screens": screens,
+                  "layout": current["layout"] if current else "", "skin": current["skin"] if current else "",
+                  "start_layout": current["start_layout"] if current else ""}
         self.groups = [g for g in self.groups if g["id"] != group_id] + [record]
         self._save()
-        return dict(record, screens=list(screens))
+        return dict(record, screens=list(screens)), moved
+
+    def set_page(self, group_id, layout=None, skin=None, start_layout=None):
+        """The layout, skin and start layout that the group was last sent (group_layout)."""
+        group = next((g for g in self.groups if g["id"] == group_id), None)
+        if group is None:
+            return None
+        if layout is not None:
+            group["layout"] = layout
+        if skin is not None:
+            group["skin"] = skin
+        if start_layout is not None:
+            group["start_layout"] = start_layout
+        self._save()
+        return dict(group, screens=list(group["screens"]))
 
     def delete(self, group_id):
         before = len(self.groups)

@@ -689,16 +689,71 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         lobby = (await made.json())["screen"]["id"]
         self.assertEqual(self.bad(await self.editor.post("/api/group_save", headers=INGRESS,
                                                          json={"name": "Ground", "screens": ["nope"]})), 404)
+        refused = await self.editor.post("/api/group_save", headers=INGRESS,
+                                         json={"name": "Ground", "screens": ["dev1", lobby]})
+        self.assertEqual(refused.status, 400)
+        self.assertEqual((await refused.json())["error"], "manual screens cannot be in a group")
         saved = await (await self.editor.post("/api/group_save", headers=INGRESS,
-                                              json={"name": "Ground", "screens": ["dev1", lobby]})).json()
+                                              json={"name": "Ground", "screens": ["dev1"]})).json()
         group = saved["group"]["id"]
+        self.assertEqual(saved["moved"], [])
         self.assertEqual(len((await (await self.editor.get("/api/groups", headers=INGRESS)).json())["groups"]), 1)
         shown = await (await self.editor.post("/api/screen_show", headers=INGRESS,
-                                              json={"group": group, "layout": "kitchen/morning"})).json()
-        self.assertEqual([r["status"] for r in shown["results"]], ["sent", "ready"])
+                                              json={"group": group, "layout": "kitchen/morning", "start": True})).json()
+        self.assertEqual([r["status"] for r in shown["results"]], ["sent"])
+        listed = (await (await self.editor.get("/api/groups", headers=INGRESS)).json())["groups"][0]
+        self.assertEqual((listed["layout"], listed["start_layout"]), ("kitchen/morning", "kitchen/morning"))
         self.assertEqual(self.bad(await self.editor.post("/api/group_delete", headers=INGRESS, json={"id": "nope"})), 404)
         await self.editor.post("/api/screen_delete", headers=INGRESS, json={"id": "dev1"})
-        self.assertEqual(self.app_groups()[0]["screens"], [lobby])
+        self.assertEqual(self.app_groups()[0]["screens"], [])
+
+    async def test_start_layout_stays_when_only_shown(self):
+        self.publish_screen_layout()
+        self.store.save_layout(["kitchen", "evening"], LAYOUT, "")
+        self.store.publish_html(["kitchen", "evening"], "<html></html>")
+        self.store.snapshot_layout(["kitchen", "evening"])
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/morning", "start": True})
+        await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/evening"})
+        listed = next(x for x in (await (await self.editor.get("/api/screens_all", headers=INGRESS)).json())["screens"]
+                      if x["name"] == "Kitchen tablet")
+        self.assertEqual((listed["layout"], listed["start_layout"]), ("kitchen/evening", "kitchen/morning"))
+
+    async def test_start_clear_keeps_what_is_shown(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        await self.editor.post("/api/screen_show", headers=INGRESS, json={"id": "dev1", "layout": "kitchen/morning", "start": True})
+        del self.ha.calls[:]
+        cleared = await (await self.editor.post("/api/screen_start_clear", headers=INGRESS, json={"id": "dev1"})).json()
+        self.assertEqual(cleared["results"][0]["status"], "sent")
+        self.assertEqual(self.actions()[0][1], "set_config")
+        self.assertEqual(self.actions()[0][2]["key"], "startURL")
+        listed = next(x for x in (await (await self.editor.get("/api/screens_all", headers=INGRESS)).json())["screens"]
+                      if x["name"] == "Kitchen tablet")
+        self.assertEqual((listed["layout"], listed["start_layout"], listed["start"]), ("kitchen/morning", "", False))
+
+    async def test_moving_a_screen_to_another_group(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/screen_save", headers=INGRESS, json={"name": "Kitchen tablet", "type": "fully", "device_id": "dev1"})
+        first = (await (await self.editor.post("/api/group_save", headers=INGRESS, json={"name": "Ground", "screens": ["dev1"]})).json())["group"]["id"]
+        second = await self.editor.post("/api/group_save", headers=INGRESS, json={"name": "First", "screens": ["dev1"]})
+        body = await second.json()
+        self.assertEqual(second.status, 200)
+        self.assertEqual(body["moved"], [{"id": "dev1", "from": first}])
+        groups = {g["id"]: g["screens"] for g in (await (await self.editor.get("/api/groups", headers=INGRESS)).json())["groups"]}
+        self.assertEqual(groups[first], [])
+        self.assertEqual(groups[body["group"]["id"]], ["dev1"])
+
+    async def test_duplicate_group_name_is_refused(self):
+        self.publish_screen_layout()
+        await self.editor.post("/api/group_save", headers=INGRESS, json={"name": "Ground", "screens": []})
+        again = await self.editor.post("/api/group_save", headers=INGRESS, json={"name": "Ground", "screens": []})
+        self.assertEqual(again.status, 409)
+
+    async def test_status_lists_the_features(self):
+        features = (await (await self.editor.get("/api/status", headers=INGRESS)).json())["features"]
+        for name in ("screens_all", "groups", "start_layout", "start_clear", "group_layout", "group_move", "group_no_manual"):
+            self.assertIn(name, features)
 
     def app_groups(self):
         return self.groups.list()

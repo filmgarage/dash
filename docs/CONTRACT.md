@@ -8,6 +8,25 @@ editor through Home Assistant Ingress and serves the screens on port 8092 of the
 Everything not mentioned here is unchanged from version 7.1: the layout format (sections 3 and 3a), layout paths
 (4.8), skins (11), default icons (13), image naming and limits (14, 8) and the error table (5).
 
+## 0o. Features (no version number)
+
+From this section on, the front end does not check a contract number. `api/status` returns `features`: the names of
+what the App supports. A feature name is added in the pull request that adds the feature. Names:
+
+| Name | Meaning |
+|---|---|
+| `screens_all` | `api/screens_all` (section 0n) |
+| `groups` | `api/groups`, `api/group_save`, `api/group_delete` |
+| `start_layout` | every screen has `start_layout`: the layout of its start page. `screen_show` with `start: true` sets it; `start: false` leaves it |
+| `start_clear` | `POST api/screen_start_clear` with `{id}` or `{group}`: clears only the start page. The shown layout stays. Online device: the placeholder becomes the start page. Offline: `not_sent`, nothing changes |
+| `group_layout` | a group has `layout`, `skin` and `start_layout`; `screen_show`, `screen_unlink` and `screen_start_clear` with `{group}` set them; `api/groups` returns them |
+| `group_move` | `group_save` moves a screen from its old group (one group per screen). The answer has `moved: [{id, from}]` |
+| `group_no_manual` | `group_save` refuses a manual screen: `400` with `{"error": "manual screens cannot be in a group"}` |
+| `group_unique_names` | `group_save` refuses a name another group has: `409` |
+
+Not in this version: a screen that joins a group does not get the group's page automatically; the editor calls
+`screen_show` itself. `screen_delete` keeps its `409` for a screen with `placeholder_pending`.
+
 ## 0n. Changes in version 11.0 (screen publishing)
 
 Breaking: `api/fully_show`, `api/screen_rename` and `api/screens` are removed. Use the routes below. Every screen is
