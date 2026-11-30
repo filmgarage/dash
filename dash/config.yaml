@@ -1,5 +1,5 @@
 name: DASH
-version: "0.12.5"
+version: "2026.11.30.1"
 slug: dash
 description: Lightweight Home Assistant dashboards
 stage: experimental
