@@ -26,6 +26,14 @@ A custom integration next to the App. The App stays the source of truth for layo
   variables.
 - The Home Assistant sensors and services are optional per platform.
 
+## Live camera streams (planned, not started)
+
+- Live video for camera tiles on screens, next to the snapshot that refreshes every 10 seconds today.
+- Options: HLS, with the App fetching the stream URL from Home Assistant and the viewer playing it; or WebRTC through
+  the Home Assistant websocket. HLS is the simpler start.
+- Needs a camera with a stream source and a Home Assistant version with go2rtc. The viewer change also needs the designer.
+- Open questions: which option, and the load on the tablet.
+
 ## Other items
 
 - Screen status sensor per screen.
