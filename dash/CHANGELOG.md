@@ -3,9 +3,11 @@
 ## Unreleased
 
 ### New
-- None
+- Editor: tile setting "Shadow" (none, sm, md, lg) in the TILE section.
 
 ### Changed
+- Editor: groups without screens can show a page and start page; empty page settings show "Not set".
+- Editor: "New screen" is on the right of the toolbar; the publish text is centred and in upper case.
 - Viewer: the brightness bar on a light tile and in its popup only shows when the light is dimmable (`supported_color_modes` has a mode other than `onoff`).
 - Viewer: `box-shadow` is a valid tile property in the shared format (none, sm, md, lg).
 
