@@ -6,7 +6,8 @@
 - None
 
 ### Changed
-- None
+- Viewer: the brightness bar on a light tile and in its popup only shows when the light is dimmable (`supported_color_modes` has a mode other than `onoff`).
+- Viewer: `box-shadow` is a valid tile property in the shared format (none, sm, md, lg).
 
 ### Fixed
 - The camera and history tiles on a screen showed "needs App 0.10.0". The viewer never got the App version from the screen server, because it asked for `/status` there. The screen server now answers `/version` without a token.
