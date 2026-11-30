@@ -100,7 +100,7 @@ async def _push_url(app, screen, url, start):
     else:
         await ha.call_action(DASH_DOMAIN, "load_page", {"device_id": device, "url": url})
         if start:
-            await ha.call_action(DASH_DOMAIN, "set_config", {"device_id": device, "path": "url", "body": url})
+            await ha.call_action(DASH_DOMAIN, "set_config", {"device_id": device, "path": "url", "body": {"url": url}})
 
 
 async def _write_sensor(app, screen):
@@ -238,7 +238,7 @@ async def _push_start_placeholder(app, screen, host):
                                                           "value": placeholder(host)})
     else:
         await ha.call_action(DASH_DOMAIN, "set_config", {"device_id": device, "path": "url",
-                                                         "body": placeholder(host)})
+                                                         "body": {"url": placeholder(host)}})
 
 
 def group_targets(app, group_id):

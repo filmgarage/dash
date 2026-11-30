@@ -781,7 +781,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(shown["results"][0]["status"], "sent")
         dash = [c for c in self.ha.calls if c[0] == "dash"]
         self.assertEqual(dash[0][1], "load_page")
-        self.assertEqual(dash[1][1:], ("set_config", {"device_id": "dash1", "path": "url", "body": shown["results"][0]["url"]}))
+        self.assertEqual(dash[1][1:], ("set_config", {"device_id": "dash1", "path": "url", "body": {"url": shown["results"][0]["url"]}}))
 
     def app_screens(self):
         return {s["name"]: s for s in self.screens.list()}
