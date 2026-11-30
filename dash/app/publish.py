@@ -128,6 +128,7 @@ async def show(app, targets, layout, skin, start):
         fields = {"layout": layout, "skin": new_skin}
         if start:
             fields["start"] = True
+            fields["start_layout"] = layout
         updated = _update(app, screen["id"], fields)
         await _close_old_channels(app, screen, updated)
         await _write_sensor(app, updated)
@@ -160,7 +161,7 @@ async def unlink(app, targets):
     results = []
     for screen in targets:
         if screen["type"] == "manual":
-            updated = _update(app, screen["id"], {"layout": "", "skin": "", "start": False})
+            updated = _update(app, screen["id"], {"layout": "", "skin": "", "start": False, "start_layout": ""})
             await _close_old_channels(app, screen, updated)
             await _write_sensor(app, updated)
             results.append(result(updated, "ready", placeholder(host)))
@@ -173,8 +174,8 @@ async def unlink(app, targets):
             continue
         try:
             await _push_placeholder(app, screen, host)
-            updated = _update(app, screen["id"], {"layout": "", "skin": "", "start": False,
-                                                         "placeholder_pending": False})
+            updated = _update(app, screen["id"], {"layout": "", "skin": "", "start": False, "start_layout": "",
+                                                  "placeholder_pending": False})
             results.append(result(updated, "sent", placeholder(host)))
         except PUSH_ERRORS as exc:
             updated = _update(app, screen["id"], {"layout": "", "skin": "", "placeholder_pending": True})
@@ -199,8 +200,45 @@ async def send_pending(app):
         except PUSH_ERRORS as exc:
             log.warning("Placeholder for %s not sent yet: %s", screen["name"], exc)
             continue
-        updated = _update(app, screen["id"], {"start": False, "placeholder_pending": False})
+        updated = _update(app, screen["id"], {"start": False, "start_layout": "", "placeholder_pending": False})
         await _write_sensor(app, updated)
+
+
+async def start_clear(app, targets):
+    """Clears only the start page: the screen keeps showing what it shows now (screen_start_clear).
+    An online device gets the placeholder as its start page. An offline device keeps its start page, so nothing
+    is half done: the editor can try again."""
+    host = screen_host(app)
+    if not host:
+        raise ApiError("no screen address: set it in the App panel first", 400)
+    online = await online_devices(app)
+    results = []
+    for screen in targets:
+        if screen["type"] == "manual":
+            updated = _update(app, screen["id"], {"start": False, "start_layout": ""})
+            await _write_sensor(app, updated)
+            results.append(result(updated, "ready", placeholder(host)))
+            continue
+        if not online.get(screen["device_id"]):
+            results.append(result(screen, "not_sent", placeholder(host), "screen is offline"))
+            continue
+        try:
+            await _push_start_placeholder(app, screen, host)
+            updated = _update(app, screen["id"], {"start": False, "start_layout": ""})
+            results.append(result(updated, "sent", placeholder(host)))
+        except PUSH_ERRORS as exc:
+            results.append(result(screen, "error", placeholder(host), str(exc) or exc.__class__.__name__))
+    return results
+
+
+async def _push_start_placeholder(app, screen, host):
+    ha, device = app[HA], screen["device_id"]
+    if screen["type"] == "fully":
+        await ha.call_action(FULLY_DOMAIN, "set_config", {"device_id": device, "key": "startURL",
+                                                          "value": placeholder(host)})
+    else:
+        await ha.call_action(DASH_DOMAIN, "set_config", {"device_id": device, "path": "url",
+                                                         "body": placeholder(host)})
 
 
 def group_targets(app, group_id):

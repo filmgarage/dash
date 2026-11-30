@@ -7,6 +7,7 @@ from errors import ApiError
 from history import history_answer, camera_answer
 import page_sensors
 import publish
+from screens import FEATURES
 from network import resolve_screen_host, save_saved, valid_ipv4
 from settings import (APP_VERSION, DATE_FORMATS, LANGUAGES, PUBLISH_URL, SAVED_LIST_KEYS, SCREEN_PORT, TIME_FORMATS, UI_DIR,
                       WARNING_KEYS, apply_saved_options)
@@ -144,6 +145,7 @@ async def status(request):
     app = request.app
     return web.json_response({
         "version": APP_VERSION,
+        "features": FEATURES,
         "state": "running",
         "ha_connected": app[BRIDGE].connected,
         "active_entities": len(app[ACTIVE].entities),
@@ -455,7 +457,8 @@ def screen_out(app, screen, online, host):
         url = publish.placeholder(host)
     return {"id": screen["id"], "name": screen["name"], "type": screen["type"], "device_id": screen["device_id"],
             "online": None if screen["type"] == "manual" else bool(online.get(screen["device_id"])),
-            "layout": screen["layout"] or None, "skin": screen["skin"] or None, "start": screen["start"],
+            "layout": screen["layout"] or None, "skin": screen["skin"] or None,
+            "start_layout": screen["start_layout"], "start": screen["start"],
             "placeholder_pending": screen["placeholder_pending"], "url": url}
 
 
@@ -542,7 +545,11 @@ async def screen_show(request):
         raise ApiError("layout is not published", 400)
     skin = body.get("skin") if isinstance(body.get("skin"), str) and body.get("skin") else None
     targets = await _targets(app, body)
-    results = await publish.show(app, targets, "/".join(parts), skin, body.get("start") is True)
+    start = body.get("start") is True
+    results = await publish.show(app, targets, "/".join(parts), skin, start)
+    if body.get("group") is not None:
+        app[GROUPS].set_page(body["group"], layout="/".join(parts),
+                             skin=(skin or publish.DEFAULT_SKIN), start_layout="/".join(parts) if start else None)
     return web.json_response({"results": results})
 
 
@@ -552,7 +559,22 @@ async def screen_unlink(request):
     app = request.app
     body = await json_body(request) or {}
     targets = await _targets(app, body)
-    return web.json_response({"results": await publish.unlink(app, targets)})
+    results = await publish.unlink(app, targets)
+    if body.get("group") is not None:
+        app[GROUPS].set_page(body["group"], layout="", skin="", start_layout="")
+    return web.json_response({"results": results})
+
+
+@handle_errors
+async def screen_start_clear(request):
+    """Clears only the start page of a screen or a group (SCREENS-spec: start_clear). What the screen shows stays."""
+    app = request.app
+    body = await json_body(request) or {}
+    targets = await _targets(app, body)
+    results = await publish.start_clear(app, targets)
+    if body.get("group") is not None and all(r["status"] != "not_sent" for r in results):
+        app[GROUPS].set_page(body["group"], start_layout="")
+    return web.json_response({"results": results})
 
 
 @handle_errors
@@ -593,11 +615,29 @@ async def group_save(request):
     known = {s["id"] for s in app[SCREENS].list()}
     if any(sid not in known for sid in screens):
         raise ApiError("no such screen", 404)
+    for sid in screens:
+        if app[SCREENS].get_by_id(sid)["type"] == "manual":
+            raise ApiError("manual screens cannot be in a group", 400)
+    existing = app[GROUPS].get(group_id) if group_id else None
+    before = set(existing["screens"]) if existing else set()
     try:
-        group = app[GROUPS].save(group_id, body.get("name"), screens)
+        group, moved = app[GROUPS].save(group_id, body.get("name"), screens)
+    except FileExistsError:
+        raise ApiError("a group with that name already exists", 409)
     except ValueError as exc:
         raise ApiError(str(exc), 400)
-    return web.json_response({"group": group})
+    # A screen that joins the group gets the group's page, with the rules of screen_show (group_join_show).
+    results = []
+    page = app[GROUPS].get(group["id"])
+    if page["layout"] and page["layout"] != "" and (joined := [sid for sid in group["screens"] if sid not in before]):
+        targets = [app[SCREENS].get_by_id(sid) for sid in joined]
+        if page["start_layout"] == page["layout"]:
+            results = await publish.show(app, targets, page["layout"], page["skin"], True)
+        else:
+            if page["start_layout"]:
+                results += await publish.show(app, targets, page["start_layout"], page["skin"], True)
+            results += await publish.show(app, targets, page["layout"], page["skin"], False)
+    return web.json_response({"group": group, "moved": moved, "results": results})
 
 
 @handle_errors
@@ -698,6 +738,7 @@ def add_routes(app):
     router.add_post("/api/screen_save", screen_save)
     router.add_post("/api/screen_show", screen_show)
     router.add_post("/api/screen_unlink", screen_unlink)
+    router.add_post("/api/screen_start_clear", screen_start_clear)
     router.add_post("/api/screen_delete", screen_delete)
     router.add_get("/api/groups", groups_list)
     router.add_post("/api/group_save", group_save)

@@ -91,7 +91,8 @@ class GroupStoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             path = os.path.join(root, "groups.json")
             groups = GroupStore(path)
-            group = groups.save(None, "Ground", ["a", "b", "a"])
+            group, moved = groups.save(None, "Ground", ["a", "b", "a"])
+            self.assertEqual(moved, [])
             self.assertEqual(group["screens"], ["a", "b"])
             groups.remove_screen("a")
             self.assertEqual(GroupStore(path).get(group["id"])["screens"], ["b"])
