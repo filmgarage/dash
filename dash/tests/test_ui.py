@@ -43,6 +43,12 @@ def find_problems(text):
 
 
 class EditorUiTests(unittest.TestCase):
+    def test_editor_first_line_names_its_label(self):
+        # Labels count up per delivery: "<!-- DASH editor 37 -->".
+        with open(UI_FILE, encoding="utf-8") as f:
+            first = f.readline()
+        self.assertRegex(first, r"^<!-- DASH editor \d+ -->$")
+
     def test_editor_page_follows_contract(self):
         with open(UI_FILE, encoding="utf-8") as f:
             text = f.read()

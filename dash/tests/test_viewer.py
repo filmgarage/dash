@@ -32,12 +32,11 @@ class ViewerTests(unittest.TestCase):
         self.assertNotIn("images()", text)
         self.assertNotIn("setInterval(images", text)
 
-    def test_viewer_has_no_version_label(self):
-        # The App version is the only version number (designer guide, PR #4). The viewer carries no version comment.
+    def test_viewer_first_line_names_its_label(self):
+        # Labels count up per delivery: "<!-- DASH viewer 41 -->" (designer, editor 37 / viewer 41).
         with open(VIEWER_FILE, encoding="utf-8") as f:
-            text = f.read()
-        self.assertNotIn("dash-viewer", text)
-        self.assertFalse(text.startswith("<!-- DASH viewer"))
+            first = f.readline()
+        self.assertRegex(first, r"^<!-- DASH viewer \d+ -->$")
 
 
 if __name__ == "__main__":
