@@ -27,6 +27,83 @@ what the App supports. A feature name is added in the pull request that adds the
 
 `screen_delete` keeps its `409` for a screen with `placeholder_pending`: the editor asks again and then sends `confirm: true`.
 
+## 0p. Draft: tile icons per state and emoji (not implemented)
+
+Status: draft for the App developer and the designer. Nothing in this section is implemented yet. The feature name
+`tile_icons` is added to `features` when it is implemented.
+
+### Icons per state
+
+A tile may have an optional `options.icons` map, from a Home Assistant state to an icon:
+
+```yaml
+tiles:
+  - id: woonkamer-rolluik
+    type: entity
+    entity: cover.woonkamer
+    options:
+      icons:
+        open: mdi:window-shutter-open
+        closed: mdi:window-shutter
+        opening: mdi:window-shutter-alert
+        closing: mdi:window-shutter-alert
+        stopped: mdi:window-shutter-settings
+```
+
+- `icons` is optional. A tile without it keeps today's behaviour.
+- Keys are Home Assistant state values. The valid keys depend on the entity's domain (table below).
+- A value is an icon name, or text (see Emoji below).
+- Lookup order in the viewer: `icons[state]`, then the existing on/off icon (`states.on.icon`, and the off icon), then the Home Assistant default for the entity.
+
+### Emoji and text as icons
+
+- A value that is not an MDI name is shown as text. This allows emoji, for example `"🌞"` or `"🔒"`, in the front end.
+- An MDI name is `mdi:` followed by lowercase letters, digits and dashes, or the same name without the prefix. Everything
+  else is text.
+- Text longer than 8 characters is shown as written, and the validator gives a warning.
+- Text icons use the icon colour and size of the tile's `icon` section, like MDI icons.
+
+### Valid state keys per domain
+
+| Domain | Valid state keys |
+|---|---|
+| light, switch, input_boolean, fan | on, off, unavailable |
+| cover | open, closed, opening, closing, stopped, unavailable |
+| media_player | playing, paused, idle, off, standby, buffering, unavailable |
+| climate | heat, cool, heat_cool, auto, dry, fan_only, off, unavailable |
+| lock | locked, unlocked, locking, unlocking, jammed, unavailable |
+| alarm_control_panel | disarmed, armed_home, armed_away, armed_night, arming, pending, triggered, unavailable |
+| binary_sensor | on, off, unavailable |
+
+### Validation
+
+- A state key that is not valid for the entity's domain: warning, the key is ignored.
+- An MDI name that is not in the icon set of the viewer (`app/ui/assets/mdi-icons.txt`): warning, the icon is not shown.
+- `icons` on a tile without an entity (text, clock, image): warning, the map is ignored.
+- Unknown keys and values never stop a layout from loading.
+
+### Existing on/off icons (phase-out)
+
+- `states.on.icon` and the off icon keep working. They are read when `icons` is missing for a state.
+- When both are set, `icons` wins for that state.
+- The designer writes `icons` for new tiles. Existing files are not rewritten.
+- Removal of `states.on.icon` is not planned until a version number is set and the changelog names it as breaking.
+
+### Other points in the change proposal
+
+- Translated state names: no format change. The file keeps the Home Assistant state name.
+- Brightness bar: no format change. It follows the light entity.
+- Corner radius with `%`: the viewer keeps `%` values as written. The validator must accept `%` for tile `border-radius`. Padding stays px only.
+- Media player title: a new key `show.title` (default `true`, media tiles only). `SHOW_KEYS` in the viewer must
+  include `title` before the designer writes it.
+- Small media and cover tiles show the icon by default; the designer writes `show.icon` explicitly. No format change.
+
+### Open questions
+
+1. Is `icons` the right name, or one key per state?
+2. Should the validator warn or refuse for unknown state keys? Proposal: warn and ignore.
+3. Icon names are checked against `mdi-icons.txt`. Is that the right icon set, or is the set extended?
+
 ## 0n. Changes in version 11.0 (screen publishing)
 
 Breaking: `api/fully_show`, `api/screen_rename` and `api/screens` are removed. Use the routes below. Every screen is
