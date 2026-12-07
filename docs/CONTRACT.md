@@ -27,7 +27,7 @@ what the App supports. A feature name is added in the pull request that adds the
 
 `screen_delete` keeps its `409` for a screen with `placeholder_pending`: the editor asks again and then sends `confirm: true`.
 
-## 0p. Draft: tile icons, emoji, icon frame and placement (not implemented)
+## 0p. Draft: tile icons, emoji, icon frame, placement and show (not implemented)
 
 Status: draft for the App developer and the designer. Nothing in this section is implemented yet. The feature name
 `tile_icons` is added to `features` when it is implemented. The viewer versions named by the designer (43, 44) are not
@@ -36,6 +36,9 @@ on main yet; main is at viewer 42.
 Principles: every setting the editor can show is stored under one key, in one unit system; nothing is applied from a
 hidden key that has no field in the editor. A value is a string with `px` or `%`. A bare number is read as `px` and
 written back as `px`. Alignment words follow CSS: `left`, `center`, `right` horizontally; `top`, `center`, `bottom` vertically.
+
+The format is general. Named variants such as the `squares`, `circles`, `classic` and `modernist` skins are combinations
+of these keys. They are stored in skins and layouts, not as keys of the format.
 
 ### Icon values per state
 
@@ -49,11 +52,26 @@ written back as `px`. Alignment words follow CSS: `left`, `center`, `right` hori
 - `icons` is the file key for the per-state map. The designer's internal names (`icons.size`, `icons.fit`,
   `icons.position`, `icons.shape`, `icons.badge`) are not file keys and must not be written to the file.
 
+### Show
+
+One block, `show`, holds every on/off switch of a tile's elements. All values are bool.
+
+| Key | Default | Notes |
+|---|---|---|
+| `show.icon` | `true` | Icon on or off. |
+| `show.text` | `true` | Name and state text on or off. The square size class of some skins sets it to off. |
+| `show.state` | `true` | State text on or off. |
+| `show.title` | `true` | Media tiles only. |
+| `show.switch` | per tile type | Switch button on or off. |
+| `show.extras` | per tile type | Extra information on or off. |
+
+- The frame's visibility is `icon.frame.show` (see Frame). Open point: move it to `show.frame`.
+- Old files with `show` values keep working; the keys are the same names.
+
 ### Icon
 
 | Key | Values | Default | Notes |
 |---|---|---|---|
-| `show.icon` | bool | `true` | Icon on or off. |
 | `icon.align.x` | `left` \| `center` \| `right` | per size class (see Placement) | Horizontal position of the icon. |
 | `icon.align.y` | `top` \| `center` \| `bottom` | per size class (see Placement) | Vertical position of the icon. |
 | `icon.size` | `<n>px` \| `<n>%` | `24px` | `px`: fixed size, used literally. `%`: percentage of the free space in the tile (see Size of the icon). |
@@ -71,16 +89,15 @@ written back as `px`. Alignment words follow CSS: `left`, `center`, `right` hori
 | Size class | Icon (x, y) | Text (x, y) |
 |---|---|---|
 | square | center, top | center, bottom |
-| landscape | left, top | left, bottom |
+| landscape | left, top | left, (follows icon) |
 | portrait | center, top | center, bottom |
 
 - The icon position has priority. The text goes to the opposite side of the icon: icon at `top`, text below; icon at
   `bottom`, text above; icon at `left`, text right; icon at `right`, text left.
-- Text above or below the icon is aligned with `text.align.x`. Text beside the icon is aligned with `text.align.y`.
-  In the landscape default (icon at `left`) the text sits in the space right of the icon, so `text.align.x` does not
-  apply there.
+- Text above or below the icon: `text.align.x` aligns it horizontally, `text.align.y` aligns it vertically in the space below or above the icon.
+- Text beside the icon (same row): `text.align.x` aligns it inside the free space beside the icon. Icon at `left` with text `left` puts the text against the left edge of that free space; the same goes for `right`. Vertically the icon wins: the text follows `icon.align.y`, and `text.align.y` does not apply.
 - The icon and the text never share a position.
-- Whether the text is shown is the switch `show.text`. The square size class of the `squares` and `circles` skins sets it to off.
+- Whether the text is shown is `show.text`.
 - The state text sits with the name and uses the same alignment. It does not change per state.
 
 ### Size of the icon
@@ -99,16 +116,14 @@ written back as `px`. Alignment words follow CSS: `left`, `center`, `right` hori
 |---|---|---|---|
 | `icon.frame.show` | bool | `false` | Frame on or off. Independent of `show.icon`. |
 | `icon.frame.shape` | `square` \| `round` \| `custom` | `square` | Derived from `corners`: `0%` or `0px` is `square`, `50%` is `round`, anything else is `custom`. |
-| `icon.frame.corners` | `<n>px` \| `<n>%`, range `0%` to `50%` | `0%` | Written by the editor when a shape is chosen: `square` writes `0%`, `round` writes `50%`. |
+| `icon.frame.corners` | `<n>px` \| `<n>%`, range `0%` to `50%` | `0%` | `square` writes `0%`, `round` writes `50%`. |
 | `icon.frame.background-color` | colour | transparent | |
 
 Corner rules:
 
 - Negative values are not valid: warning, the value is replaced by `0%` (`square`).
-- Values above 50% (or above half the smaller side in `px`) are clamped to 50%: warning. The browser would show the
-  same result, so no value above the limit is written by the editor.
-- Star and flower shapes are not part of `corners`. If they are added, they are a separate `shape` value with a
-  `clip-path`, in a later version.
+- Values above 50% (or above half the smaller side in `px`) are clamped to 50%: warning. The browser would show the same result, so no value above the limit is written by the editor.
+- Star and flower shapes are not part of `corners`. If they are added, they are a separate `shape` value with a `clip-path`, in a later version.
 
 `none` is removed. Turning the frame off is `icon.frame.show: false`.
 
@@ -119,23 +134,15 @@ Corner rules:
 | `text.align.x` | `left` \| `center` \| `right` | per size class (see Placement) |
 | `text.align.y` | `top` \| `center` \| `bottom` | per size class (see Placement) |
 
-- Alignment applies to the free space in the tile: the tile minus the icon area, if an icon is shown. Without an icon it
-  applies to the whole tile.
+- Alignment applies to the free space in the tile: the tile minus the icon area, if an icon is shown. Without an icon it applies to the whole tile.
+- `text.align.y` does not apply to text beside the icon (see Placement).
 - `text-align` is read as `text.align.x` when the new key is missing.
 
-### Skins store only deviations
+### Size classes and stored variants
 
-- `modernist` and `classic` store no position values.
-- `squares` and `circles` store only the values that differ from the App defaults, per size class:
-
-| Skin | Size class | Icon (x, y) | Text (x, y) |
-|---|---|---|---|
-| squares, circles | square | center, center | (text off, `show.text: false`) |
-| squares, circles | landscape | left, center | left, center |
-| squares, circles | portrait | (default) | (default) |
-
-- The frame of `squares` and `circles` is set in the skin's frame settings: `circles` uses `icon.frame.shape: round`
-  and `icon.frame.corners: 50%`; `squares` uses `square` with `0%`.
+- The base values apply to all size classes. A size-class entry only overrides the keys it sets.
+- A skin or a layout stores only the values that differ from the App defaults, per size class. The App defaults are the table in Placement.
+- The format does not store variant names. A skin called `squares` is a set of values in the skin, the same as any other skin.
 - Skins store no `width` or `height` for icons, and no implicit position.
 
 ### Migration and compatibility
@@ -151,9 +158,7 @@ Corner rules:
 - Translated state names: no format change. The file keeps the Home Assistant state name.
 - Brightness bar: no format change. It follows the light entity.
 - Tile `border-radius` may be a px or % value. The validator accepts `%`. Padding stays px only.
-- Media player title: `show.title` (default `true`, media tiles only). `title` is added to `SHOW_KEYS` in the viewer
-  before the designer writes it.
-- Small media and cover tiles show the icon by default. The designer writes `show.icon` explicitly.
+- Media player title: `show.title` (default `true`, media tiles only). `title` is added to `SHOW_KEYS` in the viewer before the designer writes it.
 
 ### Validation
 
@@ -178,18 +183,21 @@ Corner rules:
 ### Decisions
 
 1. Icon and text position are two keys each (`icon.align.x`/`y`, `text.align.x`/`y`), with CSS words. `auto` is not stored.
-2. Default positions per size class are built into the App. Skins store only deviations.
-3. Text is shown or hidden with `show.text`. An icon centred on both axes no longer hides the text by itself.
-4. Icon size `%` is a percentage of the free space next to the text.
-5. `none` is removed; the frame is switched with `icon.frame.show`.
-6. Old skins are converted on load.
-7. `em` is converted at 1em = 16px.
+2. Default positions per size class are built into the App. Skins and layouts store only deviations.
+3. Text beside the icon follows `text.align.x` horizontally and `icon.align.y` vertically.
+4. Element visibility is in one `show` block. An icon centred on both axes no longer hides the text by itself.
+5. Icon size `%` is a percentage of the free space next to the text.
+6. `none` is removed; the frame is switched with `icon.frame.show`.
+7. The format is general; named skin variants are not keys of the format.
+8. Old skins are converted on load.
+9. `em` is converted at 1em = 16px.
 
 ### Open for the App developer
 
 1. Is `icon.frame.*` the right nesting, or a flat `frame.*` section?
-2. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
-3. Should the `show.text` switch be a key in the tile's `show` block, next to `show.icon`?
+2. Should `icon.frame.show` move to `show.frame`?
+3. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
+4. Default `show.switch` and `show.extras` per tile type.
 
 
 ## 0n. Changes in version 11.0 (screen publishing)
