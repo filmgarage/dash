@@ -113,6 +113,8 @@ One block, `show`, holds every on/off switch of a tile's elements. All values ar
 
 ### Frame
 
+The frame belongs to the icon, so its settings are under `icon.frame.*`. Whether it is shown is the switch `show.frame`.
+
 | Key | Values | Default | Notes |
 |---|---|---|---|
 | `icon.frame.shape` | `square` \| `round` \| `custom` | `square` | Derived from `corners`: `0%` or `0px` is `square`, `50%` is `round`, anything else is `custom`. |
@@ -187,7 +189,7 @@ Corner rules:
 3. Text beside the icon follows `text.align.x` horizontally and `icon.align.y` vertically.
 4. Element visibility is in one `show` block, including the frame (`show.frame`). An icon centred on both axes no longer hides the text by itself.
 5. Icon size `%` is a percentage of the free space next to the text.
-6. `none` is removed; the frame is switched with `show.frame`.
+6. `none` is removed; the frame is switched with `show.frame`. Frame settings stay under `icon.frame.*`.
 7. The format is general; named skin variants are not keys of the format.
 8. Old skins are converted on load.
 9. `em` is converted at 1em = 16px.
@@ -195,9 +197,8 @@ Corner rules:
 
 ### Open for the App developer
 
-1. Is `icon.frame.*` (shape, corners, background) the right nesting, or a flat `frame.*` section?
-2. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
-3. Defaults per tile type and per skin for the `show` block. To be set once the format is complete.
+1. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
+2. Defaults per tile type and per skin for the `show` block. To be set once the format is complete.
 
 
 ## 0n. Changes in version 11.0 (screen publishing)
