@@ -46,9 +46,11 @@ of these keys. They are stored in skins and layouts, not as keys of the format.
   tile and both are optional.
 - Lookup order in the viewer: `icons[state]`, then `icon`, then the existing on/off icon (`states.on.icon`, and the
   off icon), then the Home Assistant default for the entity.
-- A value starting with `mdi:` is an MDI icon. Any other value is shown as text, emoji included.
+- A value is an MDI icon when it is `mdi:` followed by a name from the icon set (`app/ui/assets/mdi-icons.txt`).
+- Any other value is text or emoji. It is stored and shown in full, with as many characters as it needs. A
+  multi-character emoji (for example one with a skin-tone modifier) counts as one unit and is never cut.
 - Colour applies to MDI icons only. Text and emoji keep their own colour. Size applies to both.
-- Text longer than 8 characters is shown as written, and the validator gives a warning.
+- The editor offers only names from the icon set, so a value chosen from the picker is always a valid MDI icon.
 - `icons` is the file key for the per-state map. The designer's internal names (`icons.size`, `icons.fit`,
   `icons.position`, `icons.shape`, `icons.badge`) are not file keys and must not be written to the file.
 
@@ -165,7 +167,7 @@ Corner rules:
 ### Validation
 
 - A state key that is not valid for the entity's domain: warning, the key is ignored.
-- An MDI name that is not in the icon set (`app/ui/assets/mdi-icons.txt`): warning, the icon is not shown.
+- A value starting with `mdi:` that is not in the icon set: warning. How it is shown is open (see below).
 - `icon` or `icons` on a tile without an entity: warning, the value is ignored.
 - Unknown value for `icon.align.x`, `icon.align.y`, `text.align.x` or `text.align.y`: warning, the default is used.
 - Unknown keys and values never stop a layout from loading.
@@ -193,11 +195,13 @@ Corner rules:
 7. The format is general; named skin variants are not keys of the format.
 8. Old skins are converted on load.
 9. `em` is converted at 1em = 16px.
+10. Text and emoji are stored in full. There is no length limit and no truncation.
 10. The App's base defaults for `show.switch` and `show.extras` are `true`.
 
 ### Open for the App developer
 
-1. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
+1. A value starting with `mdi:` that is not in the icon set: show nothing, or show the typed text literally? Proposal: show nothing, with the warning.
+   The icon set `app/ui/assets/mdi-icons.txt` is the one source for both the picker and the validator.
 2. Defaults per tile type and per skin for the `show` block. To be set once the format is complete.
 
 
