@@ -27,78 +27,117 @@ what the App supports. A feature name is added in the pull request that adds the
 
 `screen_delete` keeps its `409` for a screen with `placeholder_pending`: the editor asks again and then sends `confirm: true`.
 
-## 0p. Draft: tile icons, emoji and icon style (not implemented)
+## 0p. Draft: tile icons, emoji, icon frame and element position (not implemented)
 
 Status: draft for the App developer and the designer. Nothing in this section is implemented yet. The feature name
-`tile_icons` is added to `features` when it is implemented. Viewer versions named here (43, 44) are the designer's
-numbers; the viewer on main is version 42 until they are merged.
+`tile_icons` is added to `features` when it is implemented. The viewer versions named by the designer (43, 44) are not
+on main yet; main is at viewer 42.
+
+Principles: every setting the editor can show is stored under one key, in one unit system; nothing is applied from a
+hidden key that has no field in the editor. A value is a string with `px` or `%`. A bare number is read as `px` and
+written back as `px`.
 
 ### Icon values per state
 
-An optional tile option `icon` is the default icon. An optional `icons` map gives an icon value per Home Assistant state:
-
-```yaml
-tiles:
-  - id: woonkamer-rolluik
-    type: entity
-    entity: cover.woonkamer
-    options:
-      icon: mdi:window-shutter
-      icons:
-        open: mdi:window-shutter-open
-        closed: mdi:window-shutter
-        opening: "🔼"
-        closing: "🔽"
-        stopped: mdi:window-shutter-settings
-```
-
-- Both are optional. A tile without them keeps today's behaviour.
-- Keys of `icons` are Home Assistant state values. The valid keys depend on the entity's domain (table below).
-- Lookup order in the viewer: `icons[state]`, then `icon`, then the existing on/off icon (`states.on.icon`, and the off icon), then the Home Assistant default for the entity.
+- `icon` is the default icon. `icons` is a map from Home Assistant state to an icon value. Both are under `options`
+  of a tile and both are optional.
+- Lookup order in the viewer: `icons[state]`, then `icon`, then the existing on/off icon (`states.on.icon`, and the
+  off icon), then the Home Assistant default for the entity.
 - A value starting with `mdi:` is an MDI icon. Any other value is shown as text, emoji included.
 - Colour applies to MDI icons only. Text and emoji keep their own colour. Size applies to both.
 - Text longer than 8 characters is shown as written, and the validator gives a warning.
+- Name note: `icons` is the file key for the per-state map. The designer's internal names (`icons.size`, `icons.fit`,
+  `icons.position`, `icons.shape`, `icons.badge`) are not file keys and must not be written to the file.
 
-### Icon style
+### Icon
 
-The icon style sits in the tile's `style.icon` block. The shape is the frame around the icon, not the tile.
+| Key | Values | Default | Notes |
+|---|---|---|---|
+| `show.icon` | bool | `true` | Icon on or off. |
+| `icon.position` | `auto` \| `left` \| `right` \| `top` \| `bottom` | `auto` | Where the icon sits in the tile. |
+| `icon.size` | `<n>px` \| `<n>%` | `24px` | `px`: fixed height. `%`: percentage of the smaller side of the tile. |
 
-```yaml
-style:
-  icon:
-    shape: none          # none | square | round | custom
-    radius: 25%          # only with shape: custom; px or %
-    size-mode: fill      # fill | fixed
-    size: 80%            # fill: percentage of the smaller side of the tile; fixed: px or em (e.g. 1.6em, 48px)
-    background-color: transparent
-    color: "#8e8e93"     # MDI icons only
-    padding: 0px         # frame spacing, px only
+`auto` placement:
+
+- Portrait tile: `bottom`, as a small square button.
+- Landscape tile: `left`, as a small square button.
+- Square tile: `bottom`.
+
+`em` is no longer a unit. Old values in `em` are converted at 1em = 16px when read.
+
+### Frame
+
+| Key | Values | Default | Notes |
+|---|---|---|---|
+| `icon.frame.show` | bool | `false` | Frame on or off. Independent of `show.icon`. |
+| `icon.frame.shape` | `square` \| `round` \| `custom` | `square` | Derived from `corners`: `0%` or `0px` is `square`, `50%` is `round`, anything else is `custom`. |
+| `icon.frame.corners` | `<n>px` \| `<n>%`, range `0%` to `50%` | `0%` | Written by the editor when a shape is chosen: `square` writes `0%`, `round` writes `50%`. |
+| `icon.frame.background-color` | colour | transparent | |
+
+Corner rules:
+
+- Negative values are not valid: warning, the value is replaced by `0%` (`square`).
+- Values above 50% (or above half the smaller side in `px`) are clamped to 50%: warning. The browser would show the
+  same result, so no value above the limit is written by the editor.
+- Star and flower shapes are not part of `corners`. If they are added, they are a separate `shape` value with a
+  `clip-path`, in a later version.
+
+`none` is removed. Turning the frame off is `icon.frame.show: false`.
+
+### Text alignment
+
+| Key | Values | Default |
+|---|---|---|
+| `text.align.x` | `left` \| `center` \| `right` | `left` |
+| `text.align.y` | `top` \| `middle` \| `bottom` | `top` |
+
+- Alignment applies to the free space in the tile: the tile minus the icon area, if an icon is shown. Without an icon it
+  applies to the whole tile.
+- The state text sits below the name and uses the same alignment. It does not change per state.
+- `text-align` is read as `text.align.x` when the new key is missing.
+
+### Size classes (optional)
+
+```
+sizes: {
+  square:    { icon: {...}, text: {...} },
+  landscape: { icon: {...}, text: {...} },
+  portrait:  { icon: {...}, text: {...} }
+}
 ```
 
-Rules:
+- The base values apply to all classes. A class entry only overrides the keys it sets.
+- Classes: `square` (width equals height), `landscape` (width greater than height), `portrait` (height greater than width).
+- `sizes` belongs to the skin.
 
-- `shape` defaults to `none`. A skin may set a default shape (for example `square` for the classic skin and `round` for
-  the modernist skin); a tile value overrides the skin.
-- `radius` is only read when `shape` is `custom`. A `%` radius is a percentage of the smaller side of the frame, so the frame stays round on a non-square icon. A value of 50% or more makes the frame round.
-- `size-mode: fill` uses `size` as a percentage of the smaller side of the tile. `fixed` uses `size` as an absolute length.
-- `fixed` without `size` uses `1.5em`, the medium size. This is a warning, not an error.
+### Circle skin
 
-Backward compatibility (read only, no writing by the designer):
+The circle skin uses `icon.frame.shape: round`, `icon.frame.corners: 50%` and square tiles. It does not set
+`icon.width`, `icon.height` or any implicit position: those values are rebuilt from the new keys.
 
-- `icon.border-radius` is read as an alias: `0` becomes `square`, `50%` becomes `round`, any other value becomes `custom` with that radius.
-- `icon.fit` (percentage of the smaller side) is read as `size-mode: fill` with that size.
-- `icon.font-size` and `icon.iconSize` (em factor) are read as `size-mode: fixed` with that size.
-- `width` and `height` for icons are read when the new keys are missing.
-- If both the new keys and an old key are set: warning, the new key wins.
-- Removal of the old keys is not planned until a version number is set and the changelog names it as breaking.
+### Migration and compatibility
+
+- Old skins are converted when they are loaded, not only on save. The converter writes the new keys.
+- Old keys are read for one release, so skins from viewer 42 to 44 keep working: `icon.shape`, `icon.radius`,
+  `icon.border-radius`, `icon.size-mode`, `icon.width`, `icon.height`, `icon.font-size`, `icon.fit`, `iconSize` and
+  `icon.background-color`. The fallback is named in the changelog and removed in the next release.
+- If both new and old keys are set: warning, the new key wins.
+
+### Other points
+
+- Translated state names: no format change. The file keeps the Home Assistant state name.
+- Brightness bar: no format change. It follows the light entity.
+- Tile `border-radius` may be a px or % value. The validator accepts `%`. Padding stays px only.
+- Media player title: `show.title` (default `true`, media tiles only). `title` is added to `SHOW_KEYS` in the viewer
+  before the designer writes it.
+- Small media and cover tiles show the icon by default. The designer writes `show.icon` explicitly.
 
 ### Validation
 
 - A state key that is not valid for the entity's domain: warning, the key is ignored.
 - An MDI name that is not in the icon set (`app/ui/assets/mdi-icons.txt`): warning, the icon is not shown.
-- `icon` or `icons` on a tile without an entity (text, clock, image): warning, the value is ignored.
-- Unknown `shape` value: warning, falls back to `none`.
-- `radius` with `shape` other than `custom`: warning, ignored.
+- `icon` or `icons` on a tile without an entity: warning, the value is ignored.
+- Unknown `icon.position` value: warning, falls back to `auto`.
 - Unknown keys and values never stop a layout from loading.
 
 ### Valid state keys per domain
@@ -113,29 +152,20 @@ Backward compatibility (read only, no writing by the designer):
 | alarm_control_panel | disarmed, armed_home, armed_away, armed_night, arming, pending, triggered, unavailable |
 | binary_sensor | on, off, unavailable |
 
-### Other points
+### Decisions
 
-- Translated state names: no format change. The file keeps the Home Assistant state name.
-- Brightness bar: no format change. It follows the light entity.
-- Corner radius of tiles with `%`: the viewer keeps `%` values as written. The validator must accept `%` for tile `border-radius`. Padding stays px only.
-- Media player title: `show.title` (default `true`, media tiles only). Add `title` to `SHOW_KEYS` in the viewer before the designer writes it.
-- Small media and cover tiles show the icon by default. The designer writes `show.icon` explicitly.
+1. Icon size `%` is a percentage of the smaller side of the tile.
+2. `none` is removed; the frame is switched with `icon.frame.show`.
+3. `sizes` is in the skin.
+4. Old skins are converted on load.
+5. Auto placement on square tiles is `bottom`.
+6. `em` is converted at 1em = 16px.
 
-### Decisions and open questions
+### Open for the App developer
 
-Decided in this draft:
+1. Is `icon.frame.*` the right nesting, or a flat `frame.*` section?
+2. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
 
-1. The name is `icons`, one map per tile, keyed by state.
-2. Unknown state keys and unknown values warn and are ignored; nothing stops a layout from loading.
-3. `%` is allowed for tile `border-radius` and for `icon` radius; a `%` radius is a percentage of the smaller side.
-4. `show.title` is part of the existing `show` block.
-5. `shape` defaults to `none` on the tile and can be set per skin.
-6. The old icon keys are read for backward compatibility and are not removed until a version number is set.
-
-Still open for the App developer:
-
-1. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against, or does it need extending?
-2. Is the `icon` default under `options` the right place, or should it move to `style.icon`?
 
 ## 0n. Changes in version 11.0 (screen publishing)
 
