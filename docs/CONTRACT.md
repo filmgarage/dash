@@ -54,35 +54,44 @@ written back as `px`. Alignment words follow CSS: `left`, `center`, `right` hori
 | Key | Values | Default | Notes |
 |---|---|---|---|
 | `show.icon` | bool | `true` | Icon on or off. |
-| `icon.align.x` | `left` \| `center` \| `right` | to be decided | Horizontal position of the icon. |
-| `icon.align.y` | `top` \| `center` \| `bottom` | to be decided | Vertical position of the icon. |
-| `icon.size` | `<n>px` \| `<n>%` | `24px` | `px`: fixed size, used literally. `%`: percentage of the free space in the tile (see Placement). |
+| `icon.align.x` | `left` \| `center` \| `right` | per size class (see Placement) | Horizontal position of the icon. |
+| `icon.align.y` | `top` \| `center` \| `bottom` | per size class (see Placement) | Vertical position of the icon. |
+| `icon.size` | `<n>px` \| `<n>%` | `24px` | `px`: fixed size, used literally. `%`: percentage of the free space in the tile (see Size of the icon). |
 
 - The nine positions are the combinations of `icon.align.x` and `icon.align.y`.
+- Icon size and position are stored separately.
 - `em` is no longer a unit. Old values in `em` are converted at 1em = 16px when read.
 
 ### Placement: icon and text
 
+- Position is a setting of the tile. `auto` is not stored.
+- The default position per size class is built into the App (table below). Skins do not store these defaults.
+- Size classes: `square` (width equals height), `landscape` (width greater than height), `portrait` (height greater than width).
+
+| Size class | Icon (x, y) | Text (x, y) |
+|---|---|---|
+| square | center, top | center, bottom |
+| landscape | left, top | left, bottom |
+| portrait | center, top | center, bottom |
+
 - The icon position has priority. The text goes to the opposite side of the icon: icon at `top`, text below; icon at
   `bottom`, text above; icon at `left`, text right; icon at `right`, text left.
-- Within that side, the text aligns with `text.align.x` (`left`, `center`, `right`) when it is above or below the icon,
-  and with `text.align.y` (`top`, `center`, `bottom`) when it is beside the icon.
+- Text above or below the icon is aligned with `text.align.x`. Text beside the icon is aligned with `text.align.y`.
+  In the landscape default (icon at `left`) the text sits in the space right of the icon, so `text.align.x` does not
+  apply there.
 - The icon and the text never share a position.
-- If the icon is at `center` horizontally and `center` vertically, the text is not shown. This is derived from the
-  icon position; it is not stored as its own value.
+- Whether the text is shown is the switch `show.text`. The square size class of the `squares` and `circles` skins sets it to off.
 - The state text sits with the name and uses the same alignment. It does not change per state.
 
 ### Size of the icon
 
-- `px`: a fixed size, used literally. Example: a 160px tile with a 80px icon fills half of its height.
+- `px`: a fixed size, used literally. Example: a 160px tile with an 80px icon fills half of its height.
 - `%`: a percentage of the free space left in the tile after the text has taken its share:
   - Text above or below the icon: the free space is the tile height minus the text height.
   - Text beside the icon: the free space is the tile width minus the text width.
   - Without text: the whole tile.
-- The text is measured at its own used height or width. When the text is switched on or off, the icon scales with the
-  free space.
-- Icon and frame are clipped at the edges of the tile. Values larger than the free space are allowed and clipped, not
-  rejected.
+- The text is measured at its own used height or width. When the text is switched on or off, a `%` icon scales with the free space.
+- Icon and frame are clipped at the edges of the tile. Values larger than the free space are allowed and clipped, not rejected.
 
 ### Frame
 
@@ -107,32 +116,27 @@ Corner rules:
 
 | Key | Values | Default |
 |---|---|---|
-| `text.align.x` | `left` \| `center` \| `right` | `left` |
-| `text.align.y` | `top` \| `center` \| `bottom` | `top` |
+| `text.align.x` | `left` \| `center` \| `right` | per size class (see Placement) |
+| `text.align.y` | `top` \| `center` \| `bottom` | per size class (see Placement) |
 
 - Alignment applies to the free space in the tile: the tile minus the icon area, if an icon is shown. Without an icon it
   applies to the whole tile.
 - `text-align` is read as `text.align.x` when the new key is missing.
 
-### Size classes (optional)
+### Skins store only deviations
 
-```
-sizes: {
-  square:    { icon: {...}, text: {...} },
-  landscape: { icon: {...}, text: {...} },
-  portrait:  { icon: {...}, text: {...} }
-}
-```
+- `modernist` and `classic` store no position values.
+- `squares` and `circles` store only the values that differ from the App defaults, per size class:
 
-- The base values apply to all classes. A class entry only overrides the keys it sets.
-- Classes: `square` (width equals height), `landscape` (width greater than height), `portrait` (height greater than width).
-- `sizes` belongs to the skin.
+| Skin | Size class | Icon (x, y) | Text (x, y) |
+|---|---|---|---|
+| squares, circles | square | center, center | (text off, `show.text: false`) |
+| squares, circles | landscape | left, center | left, center |
+| squares, circles | portrait | (default) | (default) |
 
-### Circle skin
-
-The circle skin uses `icon.frame.shape: round`, `icon.frame.corners: 50%` and square tiles. It must not set
-`icon.width`, `icon.height` or an implicit position. Its remaining settings are to be cleaned up with the new keys;
-not decided yet.
+- The frame of `squares` and `circles` is set in the skin's frame settings: `circles` uses `icon.frame.shape: round`
+  and `icon.frame.corners: 50%`; `squares` uses `square` with `0%`.
+- Skins store no `width` or `height` for icons, and no implicit position.
 
 ### Migration and compatibility
 
@@ -173,20 +177,19 @@ not decided yet.
 
 ### Decisions
 
-1. Icon position is two keys, `icon.align.x` and `icon.align.y`, with CSS words. The `icon.position` enum and `auto` are removed.
-2. Text alignment uses the same CSS words as the icon: `center`, not `middle`.
-3. Icon size `%` is a percentage of the free space next to the text, not of the smaller side of the tile.
-4. `none` is removed; the frame is switched with `icon.frame.show`.
-5. `sizes` is in the skin.
+1. Icon and text position are two keys each (`icon.align.x`/`y`, `text.align.x`/`y`), with CSS words. `auto` is not stored.
+2. Default positions per size class are built into the App. Skins store only deviations.
+3. Text is shown or hidden with `show.text`. An icon centred on both axes no longer hides the text by itself.
+4. Icon size `%` is a percentage of the free space next to the text.
+5. `none` is removed; the frame is switched with `icon.frame.show`.
 6. Old skins are converted on load.
 7. `em` is converted at 1em = 16px.
 
 ### Open for the App developer
 
-1. Default values of `icon.align.x` and `icon.align.y`. The previous `auto` rules (portrait and landscape defaults) are not carried over.
-2. Is `icon.frame.*` the right nesting, or a flat `frame.*` section?
-3. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
-4. The circle skin's remaining settings.
+1. Is `icon.frame.*` the right nesting, or a flat `frame.*` section?
+2. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
+3. Should the `show.text` switch be a key in the tile's `show` block, next to `show.icon`?
 
 
 ## 0n. Changes in version 11.0 (screen publishing)
