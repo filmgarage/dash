@@ -62,11 +62,12 @@ One block, `show`, holds every on/off switch of a tile's elements. All values ar
 | `show.text` | `true` | Name and state text on or off. The square size class of some skins sets it to off. |
 | `show.state` | `true` | State text on or off. |
 | `show.title` | `true` | Media tiles only. |
-| `show.switch` | per tile type | Switch button on or off. |
-| `show.extras` | per tile type | Extra information on or off. |
+| `show.frame` | `false` | Frame around the icon on or off. Independent of `show.icon`. |
+| `show.switch` | `true` | Switch button on or off. |
+| `show.extras` | `true` | Extra information on or off. |
 
-- The frame's visibility is `icon.frame.show` (see Frame). Open point: move it to `show.frame`.
-- Old files with `show` values keep working; the keys are the same names.
+- The App's base defaults are the table above. Defaults per tile type and per skin are set once the format is complete.
+- Old files with `show` values keep working; the keys are the same names. Old `icon.frame.show` is read as `show.frame` for one release.
 
 ### Icon
 
@@ -114,7 +115,6 @@ One block, `show`, holds every on/off switch of a tile's elements. All values ar
 
 | Key | Values | Default | Notes |
 |---|---|---|---|
-| `icon.frame.show` | bool | `false` | Frame on or off. Independent of `show.icon`. |
 | `icon.frame.shape` | `square` \| `round` \| `custom` | `square` | Derived from `corners`: `0%` or `0px` is `square`, `50%` is `round`, anything else is `custom`. |
 | `icon.frame.corners` | `<n>px` \| `<n>%`, range `0%` to `50%` | `0%` | `square` writes `0%`, `round` writes `50%`. |
 | `icon.frame.background-color` | colour | transparent | |
@@ -125,7 +125,7 @@ Corner rules:
 - Values above 50% (or above half the smaller side in `px`) are clamped to 50%: warning. The browser would show the same result, so no value above the limit is written by the editor.
 - Star and flower shapes are not part of `corners`. If they are added, they are a separate `shape` value with a `clip-path`, in a later version.
 
-`none` is removed. Turning the frame off is `icon.frame.show: false`.
+`none` is removed. Turning the frame off is `show.frame: false`.
 
 ### Text alignment
 
@@ -150,7 +150,7 @@ Corner rules:
 - Old skins are converted when they are loaded, not only on save. The converter writes the new keys.
 - Old keys are read for one release, so skins from viewer 42 to 44 keep working: `icon.shape`, `icon.radius`,
   `icon.border-radius`, `icon.size-mode`, `icon.width`, `icon.height`, `icon.font-size`, `icon.fit`, `iconSize`,
-  `icon.background-color` and `icon.position`. The fallback is named in the changelog and removed in the next release.
+  `icon.background-color`, `icon.position` and `icon.frame.show`. The fallback is named in the changelog and removed in the next release.
 - If both new and old keys are set: warning, the new key wins.
 
 ### Other points
@@ -185,19 +185,19 @@ Corner rules:
 1. Icon and text position are two keys each (`icon.align.x`/`y`, `text.align.x`/`y`), with CSS words. `auto` is not stored.
 2. Default positions per size class are built into the App. Skins and layouts store only deviations.
 3. Text beside the icon follows `text.align.x` horizontally and `icon.align.y` vertically.
-4. Element visibility is in one `show` block. An icon centred on both axes no longer hides the text by itself.
+4. Element visibility is in one `show` block, including the frame (`show.frame`). An icon centred on both axes no longer hides the text by itself.
 5. Icon size `%` is a percentage of the free space next to the text.
-6. `none` is removed; the frame is switched with `icon.frame.show`.
+6. `none` is removed; the frame is switched with `show.frame`.
 7. The format is general; named skin variants are not keys of the format.
 8. Old skins are converted on load.
 9. `em` is converted at 1em = 16px.
+10. The App's base defaults for `show.switch` and `show.extras` are `true`.
 
 ### Open for the App developer
 
-1. Is `icon.frame.*` the right nesting, or a flat `frame.*` section?
-2. Should `icon.frame.show` move to `show.frame`?
-3. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
-4. Default `show.switch` and `show.extras` per tile type.
+1. Is `icon.frame.*` (shape, corners, background) the right nesting, or a flat `frame.*` section?
+2. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
+3. Defaults per tile type and per skin for the `show` block. To be set once the format is complete.
 
 
 ## 0n. Changes in version 11.0 (screen publishing)
