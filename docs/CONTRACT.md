@@ -27,7 +27,7 @@ what the App supports. A feature name is added in the pull request that adds the
 
 `screen_delete` keeps its `409` for a screen with `placeholder_pending`: the editor asks again and then sends `confirm: true`.
 
-## 0p. Draft: tile icons, emoji, icon frame and element position (not implemented)
+## 0p. Draft: tile icons, emoji, icon frame and placement (not implemented)
 
 Status: draft for the App developer and the designer. Nothing in this section is implemented yet. The feature name
 `tile_icons` is added to `features` when it is implemented. The viewer versions named by the designer (43, 44) are not
@@ -35,18 +35,18 @@ on main yet; main is at viewer 42.
 
 Principles: every setting the editor can show is stored under one key, in one unit system; nothing is applied from a
 hidden key that has no field in the editor. A value is a string with `px` or `%`. A bare number is read as `px` and
-written back as `px`.
+written back as `px`. Alignment words follow CSS: `left`, `center`, `right` horizontally; `top`, `center`, `bottom` vertically.
 
 ### Icon values per state
 
-- `icon` is the default icon. `icons` is a map from Home Assistant state to an icon value. Both are under `options`
-  of a tile and both are optional.
+- `icon` is the default icon. `icons` is a map from Home Assistant state to icon value. Both are under `options` of a
+  tile and both are optional.
 - Lookup order in the viewer: `icons[state]`, then `icon`, then the existing on/off icon (`states.on.icon`, and the
   off icon), then the Home Assistant default for the entity.
 - A value starting with `mdi:` is an MDI icon. Any other value is shown as text, emoji included.
 - Colour applies to MDI icons only. Text and emoji keep their own colour. Size applies to both.
 - Text longer than 8 characters is shown as written, and the validator gives a warning.
-- Name note: `icons` is the file key for the per-state map. The designer's internal names (`icons.size`, `icons.fit`,
+- `icons` is the file key for the per-state map. The designer's internal names (`icons.size`, `icons.fit`,
   `icons.position`, `icons.shape`, `icons.badge`) are not file keys and must not be written to the file.
 
 ### Icon
@@ -54,16 +54,35 @@ written back as `px`.
 | Key | Values | Default | Notes |
 |---|---|---|---|
 | `show.icon` | bool | `true` | Icon on or off. |
-| `icon.position` | `auto` \| `left` \| `right` \| `top` \| `bottom` | `auto` | Where the icon sits in the tile. |
-| `icon.size` | `<n>px` \| `<n>%` | `24px` | `px`: fixed height. `%`: percentage of the smaller side of the tile. |
+| `icon.align.x` | `left` \| `center` \| `right` | to be decided | Horizontal position of the icon. |
+| `icon.align.y` | `top` \| `center` \| `bottom` | to be decided | Vertical position of the icon. |
+| `icon.size` | `<n>px` \| `<n>%` | `24px` | `px`: fixed size, used literally. `%`: percentage of the free space in the tile (see Placement). |
 
-`auto` placement:
+- The nine positions are the combinations of `icon.align.x` and `icon.align.y`.
+- `em` is no longer a unit. Old values in `em` are converted at 1em = 16px when read.
 
-- Portrait tile: `bottom`, as a small square button.
-- Landscape tile: `left`, as a small square button.
-- Square tile: `bottom`.
+### Placement: icon and text
 
-`em` is no longer a unit. Old values in `em` are converted at 1em = 16px when read.
+- The icon position has priority. The text goes to the opposite side of the icon: icon at `top`, text below; icon at
+  `bottom`, text above; icon at `left`, text right; icon at `right`, text left.
+- Within that side, the text aligns with `text.align.x` (`left`, `center`, `right`) when it is above or below the icon,
+  and with `text.align.y` (`top`, `center`, `bottom`) when it is beside the icon.
+- The icon and the text never share a position.
+- If the icon is at `center` horizontally and `center` vertically, the text is not shown. This is derived from the
+  icon position; it is not stored as its own value.
+- The state text sits with the name and uses the same alignment. It does not change per state.
+
+### Size of the icon
+
+- `px`: a fixed size, used literally. Example: a 160px tile with a 80px icon fills half of its height.
+- `%`: a percentage of the free space left in the tile after the text has taken its share:
+  - Text above or below the icon: the free space is the tile height minus the text height.
+  - Text beside the icon: the free space is the tile width minus the text width.
+  - Without text: the whole tile.
+- The text is measured at its own used height or width. When the text is switched on or off, the icon scales with the
+  free space.
+- Icon and frame are clipped at the edges of the tile. Values larger than the free space are allowed and clipped, not
+  rejected.
 
 ### Frame
 
@@ -89,11 +108,10 @@ Corner rules:
 | Key | Values | Default |
 |---|---|---|
 | `text.align.x` | `left` \| `center` \| `right` | `left` |
-| `text.align.y` | `top` \| `middle` \| `bottom` | `top` |
+| `text.align.y` | `top` \| `center` \| `bottom` | `top` |
 
 - Alignment applies to the free space in the tile: the tile minus the icon area, if an icon is shown. Without an icon it
   applies to the whole tile.
-- The state text sits below the name and uses the same alignment. It does not change per state.
 - `text-align` is read as `text.align.x` when the new key is missing.
 
 ### Size classes (optional)
@@ -112,15 +130,16 @@ sizes: {
 
 ### Circle skin
 
-The circle skin uses `icon.frame.shape: round`, `icon.frame.corners: 50%` and square tiles. It does not set
-`icon.width`, `icon.height` or any implicit position: those values are rebuilt from the new keys.
+The circle skin uses `icon.frame.shape: round`, `icon.frame.corners: 50%` and square tiles. It must not set
+`icon.width`, `icon.height` or an implicit position. Its remaining settings are to be cleaned up with the new keys;
+not decided yet.
 
 ### Migration and compatibility
 
 - Old skins are converted when they are loaded, not only on save. The converter writes the new keys.
 - Old keys are read for one release, so skins from viewer 42 to 44 keep working: `icon.shape`, `icon.radius`,
-  `icon.border-radius`, `icon.size-mode`, `icon.width`, `icon.height`, `icon.font-size`, `icon.fit`, `iconSize` and
-  `icon.background-color`. The fallback is named in the changelog and removed in the next release.
+  `icon.border-radius`, `icon.size-mode`, `icon.width`, `icon.height`, `icon.font-size`, `icon.fit`, `iconSize`,
+  `icon.background-color` and `icon.position`. The fallback is named in the changelog and removed in the next release.
 - If both new and old keys are set: warning, the new key wins.
 
 ### Other points
@@ -137,7 +156,7 @@ The circle skin uses `icon.frame.shape: round`, `icon.frame.corners: 50%` and sq
 - A state key that is not valid for the entity's domain: warning, the key is ignored.
 - An MDI name that is not in the icon set (`app/ui/assets/mdi-icons.txt`): warning, the icon is not shown.
 - `icon` or `icons` on a tile without an entity: warning, the value is ignored.
-- Unknown `icon.position` value: warning, falls back to `auto`.
+- Unknown value for `icon.align.x`, `icon.align.y`, `text.align.x` or `text.align.y`: warning, the default is used.
 - Unknown keys and values never stop a layout from loading.
 
 ### Valid state keys per domain
@@ -154,17 +173,20 @@ The circle skin uses `icon.frame.shape: round`, `icon.frame.corners: 50%` and sq
 
 ### Decisions
 
-1. Icon size `%` is a percentage of the smaller side of the tile.
-2. `none` is removed; the frame is switched with `icon.frame.show`.
-3. `sizes` is in the skin.
-4. Old skins are converted on load.
-5. Auto placement on square tiles is `bottom`.
-6. `em` is converted at 1em = 16px.
+1. Icon position is two keys, `icon.align.x` and `icon.align.y`, with CSS words. The `icon.position` enum and `auto` are removed.
+2. Text alignment uses the same CSS words as the icon: `center`, not `middle`.
+3. Icon size `%` is a percentage of the free space next to the text, not of the smaller side of the tile.
+4. `none` is removed; the frame is switched with `icon.frame.show`.
+5. `sizes` is in the skin.
+6. Old skins are converted on load.
+7. `em` is converted at 1em = 16px.
 
 ### Open for the App developer
 
-1. Is `icon.frame.*` the right nesting, or a flat `frame.*` section?
-2. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
+1. Default values of `icon.align.x` and `icon.align.y`. The previous `auto` rules (portrait and landscape defaults) are not carried over.
+2. Is `icon.frame.*` the right nesting, or a flat `frame.*` section?
+3. Is the icon set `app/ui/assets/mdi-icons.txt` the right set to validate against?
+4. The circle skin's remaining settings.
 
 
 ## 0n. Changes in version 11.0 (screen publishing)
