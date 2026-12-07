@@ -49,6 +49,9 @@ of these keys. They are stored in skins and layouts, not as keys of the format.
 - A value is an MDI icon when it is `mdi:` followed by a name from the icon set (`app/ui/assets/mdi-icons.txt`).
 - Any other value is text or emoji. It is stored and shown in full, with as many characters as it needs. A
   multi-character emoji (for example one with a skin-tone modifier) counts as one unit and is never cut.
+- The prefix `mdi:` is reserved for the icon set. A value that starts with `mdi:` but names no icon in the set is
+  shown as text, with the `mdi:` prefix removed. The rest of the value is shown as written. The validator warns.
+- Text may not start with `mdi:`. The editor removes the prefix when the user types it.
 - Colour applies to MDI icons only. Text and emoji keep their own colour. Size applies to both.
 - The editor offers only names from the icon set, so a value chosen from the picker is always a valid MDI icon.
 - `icons` is the file key for the per-state map. The designer's internal names (`icons.size`, `icons.fit`,
@@ -167,7 +170,7 @@ Corner rules:
 ### Validation
 
 - A state key that is not valid for the entity's domain: warning, the key is ignored.
-- A value starting with `mdi:` that is not in the icon set: warning. How it is shown is open (see below).
+- A value starting with `mdi:` that is not in the icon set: warning, shown as text without the prefix.
 - `icon` or `icons` on a tile without an entity: warning, the value is ignored.
 - Unknown value for `icon.align.x`, `icon.align.y`, `text.align.x` or `text.align.y`: warning, the default is used.
 - Unknown keys and values never stop a layout from loading.
@@ -196,12 +199,12 @@ Corner rules:
 8. Old skins are converted on load.
 9. `em` is converted at 1em = 16px.
 10. Text and emoji are stored in full. There is no length limit and no truncation.
+12. The prefix `mdi:` is reserved for the icon set. It is removed from text.
 10. The App's base defaults for `show.switch` and `show.extras` are `true`.
 
 ### Open for the App developer
 
-1. A value starting with `mdi:` that is not in the icon set: show nothing, or show the typed text literally? Proposal: show nothing, with the warning.
-   The icon set `app/ui/assets/mdi-icons.txt` is the one source for both the picker and the validator.
+1. The icon set `app/ui/assets/mdi-icons.txt` is the one source for both the picker and the validator.
 2. Defaults per tile type and per skin for the `show` block. To be set once the format is complete.
 
 
