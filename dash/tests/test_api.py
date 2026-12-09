@@ -20,7 +20,11 @@ from ha_bridge import HaBridge  # noqa: E402
 from hub import Hub  # noqa: E402
 from screens import GroupStore, ScreenStore
 from store import Store  # noqa: E402
+import web_common  # noqa: E402
 from web_common import build_app, ingress_only  # noqa: E402
+
+# The test client connects from the loopback address, not from the Supervisor's Ingress proxy.
+web_common.INGRESS_SOURCES.update({"127.0.0.1", "::1"})
 
 INGRESS = {"X-Ingress-Path": "/api/hassio_ingress/test"}
 TOKEN = "autotoken_test-screen"  # the screen "Test", on layout kitchen/morning
@@ -151,6 +155,18 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_editor_refuses_requests_outside_ingress(self):
         resp = await self.editor.get("/api/status")
+        self.assertEqual(resp.status, 403)
+
+    async def test_editor_refuses_ingress_header_from_other_addresses(self):
+        # Another App on the internal network can send the header too; only the Ingress proxy may use the editor.
+        saved = set(web_common.INGRESS_SOURCES)
+        web_common.INGRESS_SOURCES.clear()
+        web_common.INGRESS_SOURCES.add(web_common.INGRESS_PROXY)
+        try:
+            resp = await self.editor.get("/api/status", headers=INGRESS)
+        finally:
+            web_common.INGRESS_SOURCES.clear()
+            web_common.INGRESS_SOURCES.update(saved)
         self.assertEqual(resp.status, 403)
 
     async def test_status_through_ingress(self):

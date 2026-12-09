@@ -14,6 +14,7 @@ class Hub:
         self.bridge = bridge
         self.clients = {}  # websocket -> set of entity ids, or None for every active entity
         self.owners = {}  # websocket -> screen token
+        self.authenticating = 0  # channels that are open but have not sent their auth message yet
 
     def add(self, ws, token):
         self.clients[ws] = None

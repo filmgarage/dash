@@ -1,0 +1,50 @@
+configuration:
+  screen_address_mode:
+    name: Screen address mode
+    description: >-
+      ip: screens use the LAN address of Home Assistant. url: screens use the address the editor was opened with,
+      such as a DNS name.
+  screen_ip:
+    name: Screen IP address
+    description: >-
+      The LAN address screens use to reach DASH on port 8092. Leave empty to detect it, or to set it in the editor.
+  log_level:
+    name: Log level
+    description: How much DASH writes to its log.
+  allow_domains:
+    name: Allowed domains
+    description: >-
+      Domains DASH may use. Empty means the built-in list. A filled-in list replaces the built-in list.
+  allow_entities:
+    name: Allowed entities
+    description: Single entities allowed in addition to the domains.
+  exclude_domains:
+    name: Excluded domains
+    description: >-
+      Domains never used, even if allowed. Exclusion always wins. Locks and alarm panels are excluded by default.
+  exclude_entities:
+    name: Excluded entities
+    description: Single entities never used, even if allowed.
+  services:
+    name: Editor services
+    description: Services the editor preview may call. Empty means the built-in list.
+  allow_services:
+    name: Extra editor services
+    description: Services added to the editor services.
+  exclude_services:
+    name: Excluded editor services
+    description: Services removed from the editor services. Lock and alarm services by default.
+  read_services:
+    name: Screen services
+    description: >-
+      Services a screen may call through its token. Empty means the built-in list. Keep this short.
+  allow_read_services:
+    name: Extra screen services
+    description: Services added to the screen services.
+  exclude_read_services:
+    name: Excluded screen services
+    description: >-
+      Services removed from the screen services. Lock and alarm services by default, so no screen can unlock or
+      disarm.
+network:
+  8092/tcp: Screens (dashboards for frames and tablets). Do not forward this port on your router.

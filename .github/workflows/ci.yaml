@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-app:
+    name: App configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Home Assistant App linter
+        uses: frenck/action-addon-linter@v2
+        with:
+          path: "./dash"
+
+  test:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r dash/requirements.txt ruff
+      - name: Ruff
+        run: ruff check dash/app --select E9,F
+      - name: Tests
+        working-directory: dash
+        run: python -m unittest discover -s tests -p "test_*.py"

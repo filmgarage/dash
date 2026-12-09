@@ -1,6 +1,7 @@
 """DASH in Home Assistant: text sensors for published pages and for screens.
 
-- Page sensor: sensor.dash_<page path>. State is the page URL on the screen server (no token).
+- Page sensor: sensor.dash_<page path>. State is the page URL on the screen server, with the token of a screen that
+  shows that layout after # (the placeholder URL when there is no such screen).
 - Screen sensor: sensor.dash_screen_<name>. State is the complete viewer URL of the screen, token included,
   so an automation can give it to a display as its start URL.
 
@@ -36,6 +37,18 @@ def sensor_id(path):
 
 def screen_sensor_id(name):
     return f"sensor.dash_screen_{_slug(name)}"
+
+
+def sensor_taken(app, entity_id, page=None, screen_id=None):
+    """The published page or screen that already writes entity_id, other than the given page or screen, or None.
+    Names that differ only in case or punctuation give the same sensor, for example "Living Room" and "living-room"."""
+    for item in app[STORE].publish_list():
+        if item["type"] == "html" and item["path"] != page and sensor_id(item["path"]) == entity_id:
+            return f"page {item['path']}"
+    for screen in app[SCREENS].list():
+        if screen["id"] != screen_id and screen_sensor_id(screen["name"]) == entity_id:
+            return f"screen {screen['name']}"
+    return None
 
 
 def page_name(path):
@@ -88,7 +101,15 @@ def _attributes(kind, key, removed, **extra):
             "icon": ICON, **extra}
 
 
+MAX_STATE_LENGTH = 255  # Home Assistant refuses a longer state
+LONG_STATE = "url too long; see the url attribute"
+
+
 async def _write(ha, entity_id, state, attributes):
+    if len(state) > MAX_STATE_LENGTH:
+        # A long layout path gives a URL over the limit. Attributes have no such limit, so the URL goes there.
+        attributes = {**attributes, "url": state}
+        state = LONG_STATE
     try:
         await ha.set_state(entity_id, state, attributes)
     except (ApiError, OSError, aiohttp.ClientError, asyncio.TimeoutError) as e:

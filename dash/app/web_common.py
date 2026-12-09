@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import math
+import os
 import re
 import secrets
 import time
@@ -28,6 +29,11 @@ RESERVED_QUERY_KEYS = {"token", "entity_id", "service", "layout"}
 ENTITY_ATTRIBUTE_KEYS = ["min", "max", "options", "hvac_modes", "min_temp", "max_temp",
                          "target_temp_step", "supported_color_modes", "effect_list"]
 INGRESS_HEADER = "X-Ingress-Path"
+# Home Assistant's Ingress proxy (the Supervisor) connects from this address only. Other Apps on the internal network
+# can reach the editor port too, so the header alone is not enough. DASH_INGRESS_ALLOW (comma separated) adds
+# addresses for local development and tests.
+INGRESS_PROXY = "172.30.32.2"
+INGRESS_SOURCES = {INGRESS_PROXY} | {a.strip() for a in os.environ.get("DASH_INGRESS_ALLOW", "").split(",") if a.strip()}
 
 
 def error(message, status):
@@ -64,7 +70,7 @@ def handle_errors(handler):
 
 @web.middleware
 async def ingress_only(request, handler):
-    if INGRESS_HEADER not in request.headers:
+    if INGRESS_HEADER not in request.headers or request.remote not in INGRESS_SOURCES:
         return error("open DASH from the Home Assistant sidebar", 403)
     return await handler(request)
 

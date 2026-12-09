@@ -150,8 +150,17 @@ async def live(request):
             return ws
         await ws.prepare(request)
     else:
+        # A channel without a token may wait AUTH_TIMEOUT seconds for its auth message. Those waiting channels are
+        # limited too, so unauthenticated clients cannot hold an unlimited number of connections open.
         await ws.prepare(request)
-        ok, scope = await _authenticate_by_message(app, ws)
+        if hub.authenticating >= MAX_SCREENS:
+            await ws.close(code=WS_CLOSE_TOO_MANY)
+            return ws
+        hub.authenticating += 1
+        try:
+            ok, scope = await _authenticate_by_message(app, ws)
+        finally:
+            hub.authenticating -= 1
         if not ok:
             await ws.close(code=WS_CLOSE_UNAUTHORIZED)
             return ws

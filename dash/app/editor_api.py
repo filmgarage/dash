@@ -105,6 +105,7 @@ async def save_settings(request):
         raise ApiError("no settings body found", 400)
     updates = settings_updates(body)
     app = request.app
+    lists_changed = any(key in updates for key in SAVED_LIST_KEYS)
     saved = app[SAVED]  # shared with the state; the app itself is not changed
     if "default_skin" in updates:
         app[STORE].publish_skin(["skins", "_default"], {"skin": updates.pop("default_skin")})
@@ -116,7 +117,17 @@ async def save_settings(request):
         saved[key] = updates.pop(key)
     apply_saved_options(app[OPTIONS], saved)
     save_saved(app[APP_SETTINGS_PATH], saved)
+    if lists_changed:
+        refresh_active(app)
     return web.json_response(settings_view(app))
+
+
+def refresh_active(app):
+    """Applies the allow and exclude lists again to every published page. An entity that is excluded now stops at
+    once: it leaves the monitored set, so screens no longer receive it. An entity that is allowed again comes back."""
+    store, active = app[STORE], app[ACTIVE]
+    for page in list(active.pages):
+        active.set_page(page, store.published_entities(page.split("/")))
 
 
 @handle_errors
@@ -351,8 +362,11 @@ async def publish_save(request):
     html = body.get("html")
     if not isinstance(html, str):
         raise ApiError('no html in body (expected {"html": "..."})', 400)
-    url = store.publish_html(parts, html)
     key = "/".join(parts)
+    owner = page_sensors.sensor_taken(app, page_sensors.sensor_id(key), page=key)
+    if owner:
+        raise ApiError(f"this path gives the same Home Assistant sensor as {owner}; choose another name", 409)
+    url = store.publish_html(parts, html)
     await page_sensors.publish_page(app, parts)
     if store.has_layout(parts):
         saved = store.snapshot_layout(parts)
@@ -477,8 +491,8 @@ def checked_layout(app, value):
 @handle_errors
 async def screens_all(request):
     app = request.app
-    await publish.send_pending(app)
     online = await publish.online_devices(app)
+    await publish.send_pending(app, online)
     host = publish.screen_host(app)
     return web.json_response({"screens": [screen_out(app, s, online, host) for s in app[SCREENS].list()]})
 
@@ -500,6 +514,11 @@ async def screen_save(request):
         skin = skin or publish.DEFAULT_SKIN
     if layout == "":  # no layout: no skin, and no start address
         skin = ""
+    name = body.get("name")
+    if isinstance(name, str) and name:
+        owner = page_sensors.sensor_taken(app, page_sensors.screen_sensor_id(name), screen_id=screen_id)
+        if owner:
+            raise ApiError(f"this name gives the same Home Assistant sensor as {owner}; choose another name", 409)
     try:
         screen = app[SCREENS].save(
             screen_id, name=body.get("name"), type=body.get("type"), device_id=body.get("device_id"),
@@ -512,6 +531,9 @@ async def screen_save(request):
         raise ApiError(str(exc), 400)
     if before is not None and before["layout"] != screen["layout"]:
         await app[HUB].close_for_token(before["token"])
+    if before is not None and page_sensors.screen_sensor_id(before["name"]) != page_sensors.screen_sensor_id(screen["name"]):
+        # A rename gives a new sensor. The old one still holds the URL with the token, so it is marked removed.
+        await page_sensors.remove_screen(app, before["name"], None)
     await page_sensors.write_screen(app, screen)
     online = await publish.online_devices(app)
     return web.json_response({"screen": screen_out(app, screen, online, publish.screen_host(app))})
@@ -610,7 +632,7 @@ async def group_save(request):
     if group_id is not None and (not isinstance(group_id, str) or "/" in group_id or len(group_id) > 64):
         raise ApiError("id must be a short text", 400)
     screens = body.get("screens")
-    if not isinstance(screens, list):
+    if not isinstance(screens, list) or not all(isinstance(sid, str) for sid in screens):
         raise ApiError("screens must be a list of screen ids", 400)
     known = {s["id"] for s in app[SCREENS].list()}
     if any(sid not in known for sid in screens):
