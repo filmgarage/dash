@@ -1,6 +1,6 @@
 # DASH changelog
 
-## Unreleased
+## 2026.12.11.1
 
 ### Fixed
 - Editor port: only Home Assistant's Ingress proxy (172.30.32.2) is accepted. Before, any App on the internal network
