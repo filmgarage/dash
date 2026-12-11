@@ -200,7 +200,7 @@ Removed from name and state: `text-align` (Alignment), `text-transform` (Capital
 
 Content and controls use the same zone and order keys as the icon, name and state. `content` no longer contains the show switch and percentage bars as separate options; those now live in the zone the element is placed in.
 
-**Open.** For a sensor, the controls element has no meaning. The developer decides whether a `controls` entry is simply ignored for tiles without controls, or flagged as invalid.
+**Decision.** For a sensor, the controls element has no meaning. A `controls` entry is ignored for tiles without controls: it is not shown, not reported, and kept in the file (decision 39).
 
 ## 6. Zones
 
@@ -385,6 +385,7 @@ below are decided.
 36. **Gauge and history input (question on visual):** gauge and history take a sensor entity. The layout key `visual` on the tile chooses `sensor`, `gauge` or `history`. The value is only valid for sensor entities; another value, or `visual` on another domain, is reported. The visual settings of a gauge or history tile (for example min and max) are defined by the designer.
 37. **Static tiles have no background (question 12):** a static text tile and a clock tile have no background, in the same way as the skin's background is not used for them.
 38. **Basic tile content (O6):** a basic tile (`button`, `landscape`, `portrait`) shows an icon, a name and a state. Its controls section has properties per entity type: a light entity has brightness, a cover entity has position. More properties may follow later; that is not part of this version.
+39. **Controls (question on controls):** controls are disabled by default. A `controls` entry is ignored for every domain except light and cover, and also when a light or cover entity gives no usable control property. Ignored controls are not rendered, so they do not change the tile's layout.
 
 ### 14.2 Open points
 
