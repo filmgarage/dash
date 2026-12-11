@@ -294,4 +294,21 @@ t('an unknown tap action is reported', () => {
   assert.strictEqual(r.reports[0].property, 'tap-action.icon');
 });
 
+t('a layout keeps its skin name and canvas (decisions 10 and 70)', () => {
+  const r = F.load({format: 2, name: 'Woonkamer', skin: 'default', canvas: {width: 1920, height: 1080}, tiles: []}, 'layout.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.skin, 'default');
+  assert.deepStrictEqual(r.doc.canvas, {width: 1920, height: 1080});
+});
+
+t('a skin copy inside a layout is reported (decision 10)', () => {
+  const r = F.load({format: 2, skin: {tile: {padding: '8px'}}, tiles: []}, 'layout.yaml');
+  assert.strictEqual(r.reports[0].property, 'skin');
+});
+
+t('a canvas without whole px is reported', () => {
+  const r = F.load({format: 2, canvas: {width: 1920.5, height: 1080}, tiles: []}, 'layout.yaml');
+  assert.strictEqual(r.reports[0].property, 'canvas');
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

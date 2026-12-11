@@ -136,6 +136,16 @@
     }
     var out = {format: 2};
     if (doc.name != null) out.name = String(doc.name);
+    // A layout names its skin and has a canvas, the size of the screen in px (decisions 10 and 70).
+    if (doc.skin != null) {
+      if (typeof doc.skin === 'string') out.skin = doc.skin;
+      else rep('document', 'skin', doc.skin, 'A layout refers to its skin by name.');
+    }
+    if (doc.canvas != null) {
+      var cv = doc.canvas;
+      if (!isObj(cv) || !isWhole(cv.width) || !isWhole(cv.height) || cv.width <= 0 || cv.height <= 0) rep('document', 'canvas', cv, 'Use width and height in whole px, for example 1920 and 1080.');
+      else out.canvas = {width: cv.width, height: cv.height};
+    }
 
     // Zones are set in the tile, not in the skin (decision 41).
     if (doc.zones != null) rep('document', 'zones', doc.zones, 'Zones are set in the tile, not in the skin.');
