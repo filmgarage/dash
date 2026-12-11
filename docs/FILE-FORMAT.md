@@ -331,3 +331,51 @@ Removed tile types: see section 4.2.
 - `dash-format.js`: the section tables, the `zones` block, colour validation, the `format` marker check, and the reporting.
 - Viewer: standard tile rendering from the domain table, zone alignment and zone colour, icon size, the 120% shadow, invalid value reporting.
 - Editor: the matching UI changes. Tracked separately.
+
+## 14. Decisions and open points (layers, 11 December)
+
+This section supersedes earlier sections where they differ. Sections 2, 4, 5 and 6 are updated when the open points
+below are decided.
+
+### 14.1 Decided
+
+1. **Three documents.** The default skin is built in, read-only and always present; it has a value for every setting.
+   The skin is one file, with its base values, its states, its `dark` values and one block per standard tile under
+   `types` (`std_sq`, `std_ld`, `std_pt`). The layout is a file of tile instances: where each tile is, its kind, its
+   entity, its popup and its differences from the skin. The layout refers to the skin by name. It does not hold a copy.
+2. **Standard tiles are the only types.** `types` has the keys `std_sq`, `std_ld` and `std_pt`. The old type names are not
+   keys of the format.
+3. **Values come in three kinds:** base values, state values (`on`, `off`, `unavailable`, `pressed_down`) and dark values.
+   Per setting, a state value wins over a base value, at any layer. A base value is resolved from the highest layer that
+   sets it. The Home Assistant standard colour for a domain and state is a state value of the default skin.
+4. **Layers, lowest to highest:** system defaults, size preset, default skin, skin, standard tile (`types`), layout tile.
+   Dark values are set per layer, following the same layers.
+5. **Alignment is per zone** (`zones.<zone>.align-x` and `align-y`). Per-element alignment is removed.
+6. **Zones** use nested keys, `zones.primary.background-color` and `zones.secondary.background-color`. The alpha is part of
+   the colour. There is no separate zone opacity.
+7. **Icon shadow is adjustable:** `icon.frame-size` (default 120%) and `icon.frame-color`. `icon.frame-show` stays a boolean.
+8. **Content fields** (decimals, hours to show, min, max, target, sparkline hours) live in the `content` block of a tile.
+9. **Default name:** `default`. Old `modernist` files map to `default`.
+10. **Preview source:** the skin in the file. A layout never holds a copy of the skin.
+11. **Default skin must be complete** before the renderer and the preview are built.
+12. **Zone properties** on a tile that is not a standard tile are reported and kept in the file.
+
+### 14.2 Open points
+
+- **O1. Zone fills and fill directions** (`none`, `up`, …) for the primary and secondary zone: values, and at which layer they may be set.
+- **O2. Default tile size preset** (`medium` is proposed).
+- **O3. Defaults for tile gap, ratio and text scale** (`0px`, `true`, `1` are proposed).
+- **O4. Default zone alignment** per standard tile: `left` and `top` is proposed, the built-in skin uses `center` and `bottom` for text.
+- **O5. Home Assistant standard colours** per domain and state, for the default skin.
+- **O6. Content field defaults** per standard tile, and the fields per domain.
+- **O7. Dark values against state values:** which wins when both are set for the same setting.
+- **O8. Light template shadow:** the square shadow is not changed yet.
+- **O9. Portrait tile placement:** whether a skin's `zones` setting may change the name and state zone for portrait tiles.
+- **O10. Controls on tiles without controls:** ignored, or reported as invalid.
+- **O11. Gauge and history:** the setting that chooses them is not yet defined.
+- **O12. Shape blocks** (`square`, `landscape`, `portrait`) in the skin: whether they may carry zone values.
+
+### 14.3 Verification (not a format decision)
+
+- The viewer and the editor preview are not verified in a browser yet.
+- Layout export and the skin-change notice are postponed until the project is finished.
