@@ -39,7 +39,6 @@
     'content.percentage-bars': 'Use the zone of the element.',
     'content.cover-buttons': 'Use the zone of the element.'
   };
-  // Visuals a sensor entity can take. Chosen in the layout with the key `visual` (spec decision 23).
   // Entity domains that take a controls section (spec decision 39).
   var CONTROL_DOMAINS = ['light', 'cover'];
   // The control property of each domain: the Home Assistant state attribute that the control reads (spec decision 40).
