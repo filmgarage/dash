@@ -381,6 +381,7 @@ below are decided.
 32. **Special tile domains (question 6):** the domains are `climate.*`, `media_player.*`, `camera.*`, `weather.*` and `image.*` (for haimage). `text`, `image` and `clock` are static and have no domain. A static text tile has no popup.
 33. **Special tile attributes (question 7):** the designer decides which attributes and states each special tile reads, and what the tile shows when one is missing.
 34. **Content fields (questions 8 and 9):** the designer decides which content fields each special tile has (for example decimals, hours of history, minimum, maximum, target and sparkline hours), their default values and the allowed values. This extends the open point O6.
+35. **Content field storage (question 10):** the content field values of a special tile are stored in the layout, on the tile. They are not stored in the skin. The type and the entity are stored there too.
 
 ### 14.2 Open points
 
