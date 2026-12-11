@@ -376,10 +376,40 @@ below are decided.
 ### 14.2 Open points
 
 - **O4. Default zone alignment** per standard tile. Decided: square (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
-- **O5. Home Assistant standard colours** per domain and state, for the default skin.
+- **O5. Home Assistant standard colours** per domain and state, for the default skin. Draft in 14.4, not yet verified.
 - **O6. Content field defaults** per standard tile, and the fields per domain.
 
 ### 14.3 Verification (not a format decision)
 
 - The viewer and the editor preview are not verified in a browser yet.
 - Layout export and the skin-change notice are postponed until the project is finished.
+
+### 14.4 Draft: Home Assistant standard colours (O5, to verify)
+
+Status: draft, not decided. The values below come from secondhand quotes of Home Assistant's `ha-style.ts` (state colour
+variables, around the 2022.12 release). They have not been checked against the current frontend. The editor already
+uses several of the same colours. Missing domains and states are still to be filled in.
+
+| Domain | State | Colour | Note |
+|---|---|---|---|
+| light | on | `#FFC107` | amber |
+| input_boolean | on | `#FFC107` | amber |
+| fan | on | `#00BCD4` | cyan |
+| cover | open | `#9C27B0` | purple |
+| humidifier | on | `#2196F3` | blue |
+| media_player | playing | `#3F51B5` | indigo |
+| person | home | `#4CAF50` | green |
+| lock | locked | `#4CAF50` | green |
+| lock | jammed | `#F44336` | red |
+| lock | locking, unlocking | `#FF9800` | orange |
+| climate | auto | `#4CAF50` | green |
+| climate | cool | `#2196F3` | blue |
+| climate | dry | `#FF9800` | orange |
+| climate | fan_only | `#00BCD4` | cyan |
+| climate | heat | `#FF5722` | deep orange |
+| climate | heat_cool | `#FFC107` | amber |
+| climate | idle | `#BDBDBD` | light grey |
+| any | default | `#44739E` | blue-grey |
+
+Still missing: switch, sensor, binary_sensor, button, scene, script, alarm_control_panel, camera, weather, and the off or
+unavailable states of most domains.
