@@ -1,0 +1,293 @@
+# DASH file format (format 2)
+
+Status: proposal for the developer. Not yet merged into the code. This document replaces the partial format proposals
+and covers the whole format: skins, layouts, tiles, zones, standard tiles and validation. Section 0p of
+`docs/CONTRACT.md` points here.
+
+## 0. How to read this document
+
+Each section gives the rule first, then a short explanation (toelichting) of why it exists. Where a question is still open, it is marked **Open**.
+
+Decisions that shape this format:
+- Existing layouts and skins do not need to be preserved. Old values may become invalid.
+- Invalid values must not stop the viewer from loading. The viewer reports them.
+- Tile kinds are fixed per element. Shape may change freely; zones do not.
+- Skins may set a different zone split than the default. The user can adjust the split later.
+- Standard tiles replace the old per-domain tile types.
+- Popups stay. Each popup is linked to the domain of the tile's entity.
+
+## 1. Documents
+
+Three kinds of document exist. All use the same property syntax.
+
+| Document | Purpose | Lives in |
+|---|---|---|
+| Skin | Visual style for all tiles: colours, borders, text, icon, zones, dark mode | `skins/<name>/` |
+| Layout | Which tiles are on which screen, where, and which entity each one shows | `layouts/<name>/` |
+| Tile | One element in a layout, with its own kind, entity and overrides | Inside a layout |
+
+**Explanation.** A skin says how things look. A layout says what is shown and where. A tile is the unit the user places. Keeping style out of the layout means one layout can be shown with many skins.
+
+Every document carries a format marker:
+
+```
+format: 2
+```
+
+Documents without the marker are legacy. The viewer reports them as "legacy format, re-save in the editor" and does not try to render them with the new rules.
+
+**Explanation.** The marker lets the viewer tell old from new files without guessing, and gives the developer a clear point for a future change.
+
+## 2. Cascade (where a value comes from)
+
+Values resolve from the lowest level to the highest. A higher level wins.
+
+| Level | Source |
+|---|---|
+| 1 | System defaults (built into the viewer) |
+| 2 | Size preset (`small`, `medium`, `large`) |
+| 3 | Layout |
+| 4 | Skin default (and the shape-specific skin block) |
+| 5 | Skin, per state (`on`, `off`, `unavailable`, `pressed_down`) |
+| 6 | Tile default |
+| 7 | Tile, per state |
+
+Dark mode is applied on top of levels 4 and 5 when the active mode is dark.
+
+**Explanation.** The cascade lets the skin set the look for every tile, a layout set the exceptions for one screen, and a single tile override one property. The order is the same as before; only the set of properties changes.
+
+## 3. Tile kinds and shape
+
+Every tile element has a `kind`:
+
+| `kind` | Dimensions | Zones |
+|---|---|---|
+| `square` | width and height equal (ratio 1:1) | one zone: primary |
+| `landscape` | width at least 1.5 times height | two zones: primary (left), secondary (right) |
+| `portrait` | height at least 1.5 times width | two zones: primary (top), secondary (bottom) |
+
+Rules:
+- `kind` is set when the element is created and stored in the file.
+- Resizing may change the shape. It does not change the `kind`, and it does not change the zones.
+- Zones follow `kind`. The default split is 50/50. A skin may set a different split.
+- The user can change the split later (not part of this version).
+
+**Explanation.** Storing the kind keeps the layout stable. A user who resizes a tile will not see its zones jump. Shape is still computed from dimensions for the purpose of selecting the skin block (`square`, `landscape`, `portrait`).
+
+## 4. Standard tiles
+
+Standard tiles are the only tile types in the palette. They replace the old domain-specific types.
+
+| Standard tile | `kind` | Default entity | Default size |
+|---|---|---|---|
+| `std_sq` (Square) | `square` | `light.living_room_placeholder` | 160 × 160 |
+| `std_ld` (Landscape) | `landscape` | `switch.coffee_machine_placeholder` | 320 × 160 |
+| `std_pt` (Portrait) | `portrait` | `sensor.outdoor_temperature_placeholder` | 160 × 320 |
+
+Every entity of every domain can be placed in a standard tile. The tile shows the state, name and icon of the entity.
+
+The viewer chooses the visual for a standard tile from the entity's domain:
+
+| Domain | Visual (old type name) | Popup available |
+|---|---|---|
+| `light` | light | yes |
+| `switch`, `input_boolean` | switch | yes |
+| `button` | button | yes |
+| `fan` | fan | yes |
+| `scene` | scene | yes |
+| `script` | script | yes |
+| `input_number` | slider | yes |
+| `sensor` | sensor | yes |
+| `binary_sensor` | binary | yes |
+| `climate` | climate | yes |
+| `cover` | cover | yes |
+| `lock` | lock | yes |
+| `alarm_control_panel` | alarm | yes |
+| `media_player` | media | yes |
+| `camera` | camera | yes |
+| `weather` | weather | yes |
+| `image` | haimage | yes |
+| `sensor` with device class `gauge` | gauge | yes |
+| `sensor` with history enabled | history | yes |
+
+**Explanation.** The palette no longer has one tile per domain. One standard tile can show any entity; the domain only decides which visual and which popup it uses. Gauge and history are sensor visuals, chosen by the tile's settings, not by a separate type.
+
+**Open.** The mapping above uses the old type names internally during the transition. The developer decides whether the viewer keeps those names internally or switches to domain-only names. The file format stores only the domain, never the old type name.
+
+### 4.1 Popups
+
+Each standard tile may open a popup. The popup list is chosen from the domain of the tile's entity. The tile stores only the chosen popup name, not its content.
+
+**Explanation.** Popups depend on the entity type (for example, a light has brightness and colour; a lock has a code). Linking them to the domain keeps the choice valid for the entity the user placed.
+
+### 4.2 Removed tile types
+
+The following types are removed from the palette and from the skin's per-type list. Their code is removed in a later step, after standard tiles render without them.
+
+Removed: `light`, `switch`, `button`, `fan`, `scene`, `script`, `slider`, `sensor`, `binary`, `cover`, `lock`, `alarm`, `shape`.
+
+Kept (as static or domain tiles that still have their own look): `climate`, `media`, `camera`, `weather`, `haimage`, `gauge`, `history`, `text`, `image`, `clock`.
+
+**Open.** Whether `climate`, `media`, `camera`, `weather`, `haimage`, `gauge` and `history` also become part of standard tiles. The current direction is yes, through the domain table. This must be decided before the code is removed.
+
+## 5. Sections of a tile
+
+Each element has these property sections:
+
+| Section | Purpose |
+|---|---|
+| `tile` | Box: background, border, corner radius, shadow, opacity, padding (spacing inside) |
+| `text` | Name: font, size, weight, colour, line spacing, letter spacing |
+| `state` | State text: font, size, weight, colour, line spacing, letter spacing |
+| `icon` | Icon: size, colour, background, shadow (frame-shape) |
+| `content` | Extras: show switch, percentage bars, cover buttons |
+| `controls` | Controls: switch, bar, buttons |
+
+### 5.1 Tile section
+
+| Property | Type | Values | Note |
+|---|---|---|---|
+| `background-color` | colour | including alpha | |
+| `border-width` | length | px | |
+| `border-color` | colour | including alpha | |
+| `border-radius` | length | px | corner radius |
+| `padding` | length (one to four values) | px | **spacing inside**: the only spacing that keeps elements away from the tile edge |
+| `opacity` | number 0 to 1 | | for the tile as a whole |
+| `overflow` | enum | `visible`, `hidden` | |
+| `box-shadow` | enum | `none`, `sm`, `md`, `lg` | |
+
+**Explanation.** `padding` is the single source of spacing inside a tile. No other property adds margin or padding, so spacing is always predictable.
+
+### 5.2 Icon section
+
+| Property | Type | Values | Note |
+|---|---|---|---|
+| `size` | length | `<number>px` only | Percentage, em, rem and auto are invalid. |
+| `color` | colour | | |
+| `background-color` | colour | | |
+| `frame-show` | boolean | | shows the shadow or frame |
+| `frame-shape` | enum | `none`, `square`, `round`, `icon` | `icon` is a soft shadow in the shape of the glyph |
+| `frame-corners` | length | px or % | used for `square` and `round` only |
+| `zone` | enum | `primary`, `secondary`, `disabled` | |
+| `order` | integer | | order within the zone |
+
+**Explanation.** The icon size is fixed in pixels so the same tile looks the same on every screen size. The shadow frame is 120% of the icon size. That rule is applied by the viewer; there is no key for it.
+
+Removed from the icon section: `padding`, `align-x`, `align-y`, `margin`. Alignment is taken from the zone (section 6).
+
+### 5.3 Name and state sections
+
+| Property | Type | Values | Note |
+|---|---|---|---|
+| `font-family` | font | | |
+| `font-size` | length | px | |
+| `font-weight` | enum | | |
+| `color` | colour | | |
+| `line-height` | number | | |
+| `letter-spacing` | length | | |
+| `zone` | enum | `primary`, `secondary`, `disabled` | |
+| `order` | integer | | |
+
+Removed from name and state: `text-align` (Alignment), `text-transform` (Capitals), `align-x`, `align-y`. Alignment is taken from the zone.
+
+### 5.4 Content and controls
+
+Content and controls use the same zone and order keys as the icon, name and state. `content` no longer contains the show switch and percentage bars as separate options; those now live in the zone the element is placed in.
+
+**Open.** For a sensor, the controls element has no meaning. The developer decides whether a `controls` entry is simply ignored for tiles without controls, or flagged as invalid.
+
+## 6. Zones
+
+A new top-level block `zones` with exactly two keys:
+
+```
+zones:
+  primary:
+    background-color: rgba(...)
+    align-x: left | center | right
+    align-y: top | center | bottom
+  secondary:
+    background-color: rgba(...)
+    align-x: left | center | right
+    align-y: top | center | bottom
+```
+
+Rules:
+- A zone's `background-color` carries its opacity in the alpha channel. There is no separate opacity key for a zone.
+- Every element in a zone (icon, name, state, controls) is aligned by that zone's `align-x` and `align-y`.
+- The zone's alpha does not change the opacity of the elements inside it.
+- `disabled` is not a zone with settings. An element placed in `disabled` is not shown.
+- Zones apply to the whole tile. A skin sets the zones; a tile may override only its own element `zone` and `order`.
+
+**Explanation.** Alignment per zone replaces per-element alignment. It means all elements in the same zone line up, and the user changes one setting instead of several. Transparency is part of the colour, so the file needs one value per zone, not a second opacity property.
+
+**Open.** For portrait tiles, the current editor places name and state in the secondary zone (bottom) and the icon in the primary zone (top). The developer must confirm that a skin's `zones` setting does not override this for portrait tiles, or decide that it does.
+
+## 7. Colour
+
+Colours accept:
+- Named colours (existing list)
+- Hex: `#rgb`, `#rrggbb`, and 8-digit `#rrggbbaa`
+- `rgb()` and `rgba()`
+
+**Explanation.** Alpha is a property of the colour itself, so a zone colour, a tile colour and a border colour all use the same rule.
+
+## 8. Dark mode and states
+
+- States: `on`, `off`, `unavailable`, `pressed_down`.
+- Dark mode: a skin may set `dark` values. They replace the light values at level 4 and 5 when dark mode is active.
+- Dark mode trigger: `auto` (sun, time or entity), `dark` or `light`. The skin wins over a layout.
+
+**Explanation.** These parts are unchanged except that the new colour rule applies to them as well.
+
+## 9. Show flags
+
+`show` is a map of `icon`, `text`, `state`, `switch`, `extras`. Flags decide whether an element is part of the tile at all, before zones apply.
+
+**Explanation.** A flag turns an element off for the whole tile. A zone set to `disabled` does the same for one element. Keeping both avoids a second meaning for `disabled`.
+
+## 10. Validation and reporting
+
+- The viewer never stops loading a document because of an invalid value.
+- Each invalid value is ignored, and the property falls back to its default in the cascade.
+- Each invalid value is reported once, with:
+  - file name
+  - section
+  - property
+  - value
+  - a short fix, for example: `icon.size: "1.5em" is not valid. Use px.`
+- Reports appear in the same place the viewer already shows other errors.
+- A document without `format: 2` is reported as legacy and is not rendered with the new rules.
+
+**Explanation.** A broken value should not blank a whole screen. A report tells the user what to change, and the fallback keeps the screen usable until they do.
+
+## 11. Removed keys (summary)
+
+| Key | Where | Replaced by |
+|---|---|---|
+| `icon.padding` | icon | `tile.padding` |
+| `icon.align-x`, `icon.align-y` | icon | zone `align-x`, `align-y` |
+| `text.align-x`, `text.align-y` | name | zone `align-x`, `align-y` |
+| `state.align-x`, `state.align-y` | state | zone `align-x`, `align-y` |
+| `text-align` | name, state | zone `align-x` |
+| `text-transform` | name, state | removed (Capitals) |
+| `content.show-switch` | content | element zone placement |
+| `content.percentage-bars`, `content.cover-buttons` | content | element zone placement |
+| `icon.margin` | icon | removed |
+
+Removed tile types: see section 4.2.
+
+## 12. Open items
+
+1. The domain mapping for `climate`, `media`, `camera`, `weather`, `haimage`, `gauge` and `history` (section 4.2).
+2. Whether the viewer keeps old type names internally during the transition (section 4).
+3. Behaviour of `controls` for tiles that have no controls (section 5.4).
+4. Portrait tile zone placement against a skin's `zones` setting (section 6).
+5. The user-adjustable zone split (not part of this version).
+6. Migration: not required. Old files become legacy (section 1).
+
+## 13. Files to change
+
+- `dash-format.js`: the section tables, the `zones` block, colour validation, the `format` marker check, and the reporting.
+- Viewer: standard tile rendering from the domain table, zone alignment and zone colour, icon size, the 120% shadow, invalid value reporting.
+- Editor: the matching UI changes. Tracked separately.
