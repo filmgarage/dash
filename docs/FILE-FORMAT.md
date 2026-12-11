@@ -408,6 +408,7 @@ below are decided.
 59. **Alpha slider (question 4):** the editor gets an alpha slider next to the colour field for zone colours and tile colours. The file format does not change: the alpha stays part of the colour value (section 7).
 60. **Skin layer for special tiles (question 5):** the skin sets the look of special tiles: background, border, shadow and the other tile settings. A setting in the tile overrides the skin only when the tile sets it. Special tiles have no zones (decision 30), so zone settings do not apply to them.
 61. **Target module (question 6):** format 2 is validated in `dash/app/ui/dash-format-2.js`, with the special tile data in `dash/app/ui/dash-special-2.js`. `dash-format.js` stays the format 1 module and is not changed for format 2.
+62. **Gauge without range (question 7):** when the entity gives no range and no fallback is set, the viewer shows an empty scale. It shows no message.
 
 ### 14.2 Open points
 
