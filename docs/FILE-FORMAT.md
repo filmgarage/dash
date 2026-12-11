@@ -363,6 +363,33 @@ The `dark-mode` block belongs to the skin only. A layout does not contain it (de
 
 **Explanation.** A layout names a skin (decision 70), and the skin sets the dark mode, so one layout can be shown with many skins (decision 71).
 
+### 8.4 Layout
+
+A layout names its skin and its canvas. It holds the instances of its tiles. It does not hold a copy of the skin (decision 70).
+
+```
+format: 2
+skin: modernist
+canvas: { width: 1920, height: 1080 }
+tiles:
+  - tile:
+      skin: std_btn
+      x: 40
+      y: 80
+      width: 160
+      height: 160
+      entity: light.woonkamer
+      name: Woonkamer
+      tap-action: { icon: toggle, name: popup }
+```
+
+Rules:
+
+- `width` and `height` are written on the instance when it is created, taken from its tile skin (decision 88). After that, any change is written on the instance. A change to the tile skin later does not change existing instances (decision 74).
+- `x` and `y` are the position in whole px from the top left of the canvas.
+- An instance without `skin` is reported. An instance with a skin the app does not know is skipped and reported (decision 86).
+- A layout holds no `dark-mode` and no `style` (decision 71).
+
 ## 9. Show flags
 
 `show` is a map of `icon`, `text`, `state`, `switch`, `extras`, `frame`. Flags decide whether an element is part of the tile at all, before zones apply.
@@ -514,6 +541,8 @@ below are decided.
 84. **Built-in skins are editable (owner, 11 December):** the built-in skins (modernist, classic, squares, circles and others) may be edited and changed, like any skin. This restores an earlier agreement that had been lost.
 85. **Repair from the system skin (owner, 11 December):** when a tile skin is corrupt, the corrupt part is taken from the system skin where the system skin has that tile skin, as far as possible. A tile skin name that the system skin does not hold (a tile skin the user made) cannot be repaired this way, and the viewer reports it. This answers O9 in part: a missing tile skin is repaired from the system skin under the same rule.
 86. **Unknown items are reported and skipped (owner, 11 December):** a skin or tile skin that the app does not recognise is reported and skipped when the skin is built. An instance that uses an unknown tile skin is skipped; the rest of the layout loads. On (auto)save, the layout offers to remove the unknown instances.
+87. **File shape of a skin (owner, 12 December):** a skin file has a `general` block for the settings of all tiles, a `tile-skins` block with one named block per tile skin, and a `format: 2` marker. The split of a zone is written as a number in percent (`split: 38.1`, `split: 50`), without a unit. Decision 19 is definitive. Section 8.1 gives the example.
+88. **Shape of an instance (owner, 12 December):** when an instance is created, the only values written on it are `width` and `height`, taken from its tile skin. Its position `x` and `y` is placed with it. Every change made afterwards is written into the instance. Section 8.4 gives the example.
 
 ### 14.2 Open points
 
