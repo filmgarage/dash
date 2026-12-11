@@ -99,7 +99,7 @@ The viewer chooses the visual for a standard tile from the entity's domain:
 | `scene` | scene | yes |
 | `script` | script | yes |
 | `input_number` | slider | yes |
-| `sensor` | sensor, gauge or history (chosen by the layout key `visual`) | yes; gauge and history: no |
+| `sensor` | sensor, gauge or history (chosen by the layout key `visual`) | yes |
 | `binary_sensor` | binary | yes |
 | `climate` | climate | yes |
 | `cover` | cover | yes |
@@ -114,7 +114,7 @@ The viewer chooses the visual for a standard tile from the entity's domain:
 
 **Decision.** An entity whose domain is not in the table uses the generic visual `domain`.
 
-**Decision.** Gauge and history tiles have no popup. A tile with one of these visuals and a popup name is reported and the popup is ignored.
+**Decision.** Gauge and history tiles have a popup, like the other domain tiles. The popup is the tile itself, enlarged (decision 31).
 
 **Open.** The mapping above uses the old type names internally during the transition. The developer decides whether the viewer keeps those names internally or switches to domain-only names. The file format stores only the domain, never the old type name.
 
@@ -369,7 +369,7 @@ below are decided.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
 21. **Skin zones (O9):** a skin may set the zone split and the zone alignment of each standard tile (`std_btn`, `std_ld`, `std_pt`). A single tile may not override them.
 22. **Controls on tiles without controls (O10):** a `controls` block on a tile that has no controls is ignored. It is not shown and not reported. The file keeps the block.
-23. **Sensor visual (O11):** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with no popup (decision in section 4).
+23. **Sensor visual (O11):** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with a popup (decision in section 4).
 24. **Shape blocks (O12):** the shape blocks of a skin (`button`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 21).
 25. **Light template shadow (O8):** closed. The button shadow belonged to the old `light` tile type, which is removed with the standard tiles. The shadow of a standard tile follows the default skin.
 26. **Basic tile choice (question 1):** the user always chooses a basic tile (`button`, `landscape` or `portrait`) first, then an entity. The basic tile does not depend on a domain.
@@ -377,7 +377,7 @@ below are decided.
 28. **Special tile size (question 2):** each special tile type has a fixed default size in pixels. The designer proposes the sizes. The size is not derived from the basic tile the user chose.
 29. **Special tile resize (question 3):** the user may resize a special tile between a minimum and a maximum size. The designer proposes the limits per type.
 30. **Special tile zones (question 4):** special tiles have no zones. The zone settings of a skin (split and alignment) have no effect on special tiles. Those settings are ignored for domain-specific tiles.
-31. **Special tile popup (question 5):** the popup of a special tile is the tile itself, enlarged. It may grow to at most twice its normal size. It is never larger than 80% of the screen, in height or in width. Gauge and history are sensor visuals and have no popup (decision 23 and section 4).
+31. **Special tile popup (question 5):** the popup of a special tile is the tile itself, enlarged. It may grow to at most twice its normal size. It is never larger than 80% of the screen, in height or in width. Gauge and history are sensor visuals and have a popup, like the other special tiles (decision 23 and section 4).
 32. **Special tile domains (question 6):** the domains are `climate.*`, `media_player.*`, `camera.*`, `weather.*` and `image.*` (for haimage). `text`, `image` and `clock` are static and have no domain. A static text tile has no popup.
 33. **Special tile attributes (question 7):** the designer decides which attributes and states each special tile reads, and what the tile shows when one is missing.
 34. **Content fields (questions 8 and 9):** the designer decides which content fields each special tile has (for example decimals, hours of history, minimum, maximum, target and sparkline hours), their default values and the allowed values. This extends the open point O6.

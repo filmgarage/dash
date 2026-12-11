@@ -105,6 +105,12 @@ t('popup is kept on a domain visual', () => {
   assert.deepStrictEqual(r.reports, []);
 });
 
+t('popup is kept on a sensor visual (gauge and history have popups too)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', popup: 'history'}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].popup, 'history');
+  assert.deepStrictEqual(r.reports, []);
+});
+
 t('skin style: tile padding and icon size are checked', () => {
   const ok = F.load({format: 2, tile: {padding: '8px 12px'}, icon: {size: '48px'}}, 'skin.yaml');
   assert.deepStrictEqual(ok.reports, []);
