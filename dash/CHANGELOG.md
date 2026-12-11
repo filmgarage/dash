@@ -1,6 +1,6 @@
 # DASH changelog
 
-## Unreleased
+## 2026.12.11.1
 
 ### Fixed
 - Editor port: only Home Assistant's Ingress proxy (172.30.32.2) is accepted. Before, any App on the internal network
@@ -16,6 +16,10 @@
 - Push channels that have not sent their auth message yet are limited, like authenticated ones.
 - A group with screen ids that are not text gives 400 instead of an internal error.
 - Viewer: the image fit setting only accepts the valid CSS values.
+
+### Changed
+- Page sensors: the state is the page URL with the token of a screen that shows that layout after `#`. Intended: the
+  token lets a display start on the page. Anyone who can read Home Assistant states can see the token.
 
 ### New
 - Watchdog: the Supervisor restarts DASH when `/health` on port 8092 stops answering.
