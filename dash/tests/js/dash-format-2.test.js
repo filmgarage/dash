@@ -211,9 +211,10 @@ t('dark-mode unknown mode is reported', () => {
 });
 
 t('a climate tile with a climate entity and fields is kept', () => {
-  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.house', size: '280px 280px', target: 21.5, step: 0.5}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.house', x: 0, y: 0, width: 280, height: 280, target: 21.5, step: 0.5}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].type, 'climate');
   assert.deepStrictEqual(r.doc.tiles[0].size, [280, 280]);
+  assert.deepStrictEqual(r.doc.tiles[0].position, {x: 0, y: 0});
   assert.strictEqual(r.doc.tiles[0].fields.target, 21.5);
   assert.deepStrictEqual(r.reports, []);
 });
@@ -229,7 +230,7 @@ t('an unknown special type is reported', () => {
 });
 
 t('a size outside the limits is reported', () => {
-  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', size: '1000px 900px'}, {kind: 'button', entity: 'light.a', size: '700px 100px'}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', width: 1000, height: 900}, {kind: 'button', entity: 'light.a', width: 700, height: 100}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].size, undefined);
   assert.strictEqual(r.doc.tiles[1].size, undefined);
   assert.strictEqual(r.reports.length, 2);
@@ -255,6 +256,24 @@ t('split is held between 5 and 95 (decision 64)', () => {
   assert.deepStrictEqual(high.reports, []);
   const bad = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {primary: {split: 101}}}]}, 'l.yaml');
   assert.strictEqual(bad.reports[0].property, 'split');
+});
+
+t('size key is removed and reported (decision 68)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', size: '160px 160px'}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'size');
+});
+
+t('ratio-lock is a boolean on the tile (decision 67)', () => {
+  const ok = F.load({format: 2, tiles: [{type: 'camera', entity: 'camera.a', width: 480, height: 280, 'ratio-lock': true}]}, 'l.yaml');
+  assert.strictEqual(ok.doc.tiles[0].ratioLock, true);
+  assert.deepStrictEqual(ok.reports, []);
+  const bad = F.load({format: 2, tiles: [{type: 'camera', entity: 'camera.a', width: 480, height: 280, 'ratio-lock': 'yes'}]}, 'l.yaml');
+  assert.strictEqual(bad.reports[0].property, 'ratio-lock');
+});
+
+t('width and height need both values', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', width: 160}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'width');
 });
 
 console.log(`dash-format-2: ${n} tests passed`);

@@ -401,7 +401,7 @@ below are decided.
 50. **Haimage padding (designer answer, conflict):** haimage uses the tile padding of the skin. It has no own pad value. The pad field of the designer's list is removed.
 51. **Zone settings in the tile (designer answer, conflict):** this confirms decision 41. Split, alignment and zone background are set in the tile. The skin sets only the content of a zone.
 52. **History hours (designer answer):** the history tile has a field for the hours of history. Default 24 hours, range 1 to 72 hours. Only the history tile has this field.
-53. **Gauge range (designer answer):** the minimum and maximum of a gauge come from the entity. If a limit is missing, the user enters a fallback on the tile. A gauge has no default value; the tile asks for one.
+53. **Gauge range (designer answer):** the minimum and maximum of a gauge come from the entity. If a limit is missing, the user enters a fallback on the tile. A gauge has no default value. Decision 65 adds that the tile keeps a copy of the entity range.
 54. **Default state colours (O5):** the default skin uses the Home Assistant 2026.12 standard colours in section 14.4, per domain and state. This basis is not changed.
 55. **File keys for special tiles (names by Home Assistant convention):** a tile names its special type with `type` (`climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image` or `clock`). A special tile has no `kind`. Its size is `size: 280px 280px`, checked against the limits in decisions 44 and 45. Its fields are flat keys on the tile, in kebab-case, for example `target`, `step`, `min-temp`, `refresh`, `days`, `show-volume`. A field that reads a Home Assistant attribute cannot be set in the file. The history visual takes `hours`. The reason for flat keys: Home Assistant cards also use flat options on the card.
 56. **Gauge and history are tile types (question 1, handover):** gauge and history are two tile types, `type: gauge` and `type: history`. Both take a sensor entity. The key `visual` is removed; a `visual` key is reported. Gauge has the fallback fields `fallback-min` and `fallback-max`, used when the entity gives no range (decision 53). History has `hours` (decision 52). Decisions 23 and 36 are superseded.
@@ -413,6 +413,10 @@ below are decided.
 62. **Gauge without range (question 7):** when the entity gives no range and no fallback is set, the viewer shows an empty scale. It shows no message.
 63. **Zones per tile (handover, developer item 1):** the `zones` block is read per basic tile, not from the skin. A `zones` block in the skin is reported. `split` is valid on the primary zone only, from 0 to 100. A `zones` block on a special, static or sensor tile is ignored and reported (decision 30).
 64. **Split limits:** the split slider runs from 0 to 100, and a `split` value is accepted in that range. The split that is used is held between 5 and 95, so a zone never disappears.
+65. **Gauge range stored on the tile (question 2, handover):** the gauge tile stores the minimum and maximum of its entity as well as the fallback values, `fallback-min` and `fallback-max`. This changes decision 53: a copy of the entity range is kept on the tile.
+66. **Size and position are set on the tile (question 3):** the size of a tile is set on the tile in the layout, not in the skin. The skin cannot change the size of tiles globally. The position is set on the tile in the layout, as x and y in px from the top left of the canvas.
+67. **Ratio lock (question 3):** a tile has a boolean `ratio-lock`. When it is true, width and height change together while the user resizes the tile. The key name follows the file's kebab-case, the lock is a boolean.
+68. **Size keys (question 3):** the key `size` of decision 55 is replaced by the flat keys `width` and `height` (px, whole numbers, checked against the limits of decisions 44 and 45) and `x` and `y` (px from 0). A `size` key is reported as removed.
 
 ### 14.2 Open points
 

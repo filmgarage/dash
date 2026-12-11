@@ -238,6 +238,7 @@
       return zo;
     }
 
+    function isWhole(v) { return typeof v === 'number' && v % 1 === 0; }
     var tiles = doc.tiles;
     if (Array.isArray(tiles)) {
       out.tiles = [];
@@ -286,20 +287,31 @@
             rep(tn, 'type', t.type, 'Use climate, media, camera, weather, haimage, text, image or clock.');
           }
         }
-        if (t.size != null) {
-          var sz = SP.parseSize(t.size);
-          if (!sz) rep(tn, 'size', t.size, 'Use a size like 280px 280px.');
-          else if (ot.type && (SP.STATIC[ot.type] || SP.SENSOR[ot.type])) rep(tn, 'size', t.size, 'This tile type has no size limits yet.');
+        // Size and position are set on the tile, not in the skin (decision 66).
+        if (t.size != null) rep(tn, 'size', t.size, 'Removed. Use width and height (decision 68).');
+        if (t.width != null || t.height != null) {
+          var w = t.width, h = t.height;
+          if (t.width == null || t.height == null) rep(tn, 'width', w, 'Set both width and height in px.');
+          else if (!isWhole(w) || !isWhole(h)) rep(tn, 'width', w, 'Use whole px values for width and height.');
+          else if (ot.type && (SP.STATIC[ot.type] || SP.SENSOR[ot.type])) ot.size = [w, h];
           else {
-            var why = ot.type ? SP.checkSpecialSize(ot.type, sz[0], sz[1]) : SP.checkBasicSize(sz[0], sz[1]);
-            if (why) rep(tn, 'size', t.size, why);
-            else ot.size = sz;
+            var why = ot.type ? SP.checkSpecialSize(ot.type, w, h) : SP.checkBasicSize(w, h);
+            if (why) rep(tn, 'width', w, why);
+            else ot.size = [w, h];
           }
+        }
+        if (t.x != null || t.y != null) {
+          if (!isWhole(t.x) || !isWhole(t.y) || t.x < 0 || t.y < 0) rep(tn, 'x', t.x, 'Use whole px values from 0 for x and y.');
+          else ot.position = {x: t.x, y: t.y};
+        }
+        if (t['ratio-lock'] != null) {
+          if (typeof t['ratio-lock'] === 'boolean') ot.ratioLock = t['ratio-lock'];
+          else rep(tn, 'ratio-lock', t['ratio-lock'], 'Use true or false.');
         }
         out.tiles.push(ot);
         var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
         Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock'].indexOf(sec) >= 0) return;
           // Fields of a special tile type, and hours of a history visual, are flat keys on the tile (decision 55).
           var tf = ot.type ? SP.typeFields(ot.type) : null;
           if (tf && tf[sec] !== undefined) {
