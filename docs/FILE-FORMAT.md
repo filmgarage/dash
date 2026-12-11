@@ -417,6 +417,7 @@ below are decided.
 66. **Size and position are set on the tile (question 3):** the size of a tile is set on the tile in the layout, not in the skin. The skin cannot change the size of tiles globally. The position is set on the tile in the layout, as x and y in px from the top left of the canvas.
 67. **Ratio lock (question 3):** a tile has a boolean `ratio-lock`. When it is true, width and height change together while the user resizes the tile. The key name follows the file's kebab-case, the lock is a boolean.
 68. **Size keys (question 3):** the key `size` of decision 55 is replaced by the flat keys `width` and `height` (px, whole numbers, checked against the limits of decisions 44 and 45) and `x` and `y` (px from 0). A `size` key is reported as removed.
+69. **Tap actions (question 4):** a tile has a `name` (the text shown for the tile) and a `tap-action` with two parts. `icon` is the action on tapping the icon: `toggle` switches the entity directly, the default. `name` is the action on tapping the name: `popup` opens the popup, the default. The values are `toggle`, `popup` and `none`. This matches the previous format.
 
 ### 14.2 Open points
 

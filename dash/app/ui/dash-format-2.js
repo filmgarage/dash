@@ -270,6 +270,21 @@
         if (t.popup != null) {
           ot.popup = String(t.popup);
         }
+        if (t.name != null) {
+          if (typeof t.name === 'string') ot.name = t.name;
+          else rep(tn, 'name', t.name, 'Use a text.');
+        }
+        if (t['tap-action'] != null) {
+          // Tap on the icon and tap on the name are separate. Defaults: icon toggles, name opens the popup (decision 69).
+          var ta = t['tap-action'], tao = {};
+          if (!isObj(ta)) rep(tn, 'tap-action', ta, 'Use icon and name, each with toggle, popup or none.');
+          else Object.keys(ta).forEach(function (k) {
+            if (['icon', 'name'].indexOf(k) < 0) rep(tn, 'tap-action.' + k, ta[k], 'Use icon or name.');
+            else if (['toggle', 'popup', 'none'].indexOf(ta[k]) < 0) rep(tn, 'tap-action.' + k, ta[k], 'Use toggle, popup or none.');
+            else tao[k] = ta[k];
+          });
+          ot.tapAction = tao;
+        }
         if (t.zones != null) {
           if (ot.kind && !ot.type) ot.zones = checkZones(tn, t.zones);
           else rep(tn, 'zones', t.zones, 'This tile type has no zones (decision 30).');
@@ -311,7 +326,7 @@
         out.tiles.push(ot);
         var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
         Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'tap-action'].indexOf(sec) >= 0) return;
           // Fields of a special tile type, and hours of a history visual, are flat keys on the tile (decision 55).
           var tf = ot.type ? SP.typeFields(ot.type) : null;
           if (tf && tf[sec] !== undefined) {

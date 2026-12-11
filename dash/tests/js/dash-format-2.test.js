@@ -282,4 +282,16 @@ t('a gauge keeps the entity range and the fallback (decision 65)', () => {
   assert.strictEqual(r.doc.tiles[0].fields.max, 100);
 });
 
+t('name and tap-action per tile are kept (decision 69)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', name: 'Woonkamer', 'tap-action': {icon: 'toggle', name: 'popup'}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.tiles[0].name, 'Woonkamer');
+  assert.deepStrictEqual(r.doc.tiles[0].tapAction, {icon: 'toggle', name: 'popup'});
+});
+
+t('an unknown tap action is reported', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', 'tap-action': {icon: 'jump'}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'tap-action.icon');
+});
+
 console.log(`dash-format-2: ${n} tests passed`);
