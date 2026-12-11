@@ -47,8 +47,8 @@ t('climate step is 0.5 or 1.0 only', () => {
 });
 
 t('camera refresh is 5, 10, 30 or 60 seconds', () => {
-  assert.strictEqual(S.checkFieldValue('camera', 'refreshSec', 30), null);
-  assert.notStrictEqual(S.checkFieldValue('camera', 'refreshSec', 15), null);
+  assert.strictEqual(S.checkFieldValue('camera', 'refresh', 30), null);
+  assert.notStrictEqual(S.checkFieldValue('camera', 'refresh', 15), null);
 });
 
 t('weather days are 1 to 5', () => {
@@ -90,6 +90,25 @@ t('state colours follow Home Assistant 2026.12 (section 14.4)', () => {
   assert.strictEqual(S.stateColour('media_player', 'on'), '#03a9f4');
   assert.strictEqual(S.stateColour('climate', 'heat'), '#ff6f22');
   assert.strictEqual(S.stateColour('lock', 'locked'), '#4caf50');
+});
+
+t('a field read from an entity attribute cannot be set in the file', () => {
+  assert.notStrictEqual(S.checkFieldValue('climate', 'current', 20.8), null);
+});
+
+t('boolean fields take true or false only', () => {
+  assert.strictEqual(S.checkFieldValue('media', 'show-volume', true), null);
+  assert.notStrictEqual(S.checkFieldValue('media', 'show-volume', 'yes'), null);
+});
+
+t('size parses from 280px 280px', () => {
+  assert.deepStrictEqual(S.parseSize('280px 280px'), [280, 280]);
+  assert.strictEqual(S.parseSize('280 280'), null);
+});
+
+t('history hours are 1 to 72 (decision 52)', () => {
+  assert.strictEqual(S.checkHistoryHours(24), null);
+  assert.notStrictEqual(S.checkHistoryHours(73), null);
 });
 
 t('a state the table does not list uses the generic colours', () => {

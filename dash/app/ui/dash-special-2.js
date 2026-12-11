@@ -4,46 +4,51 @@
 (function (root) {
   'use strict';
 
-  // Special tiles (decisions 27, 28, 29, 31, 32, 44, 47, 48).
-  // size is the default in px; min and max are the limits. fields: value ranges and defaults, or
-  // the Home Assistant attribute the field reads (decision 47).
+  // Special tiles (decisions 27, 28, 29, 31, 32, 44, 47, 48, 55). The file names a special tile with `type`,
+  // its size with `size` ("280px 280px"), and its fields as flat keys on the tile, in kebab-case.
+  // A field with `attr` is read from that Home Assistant attribute and cannot be set in the file.
+  // A field with `options`, `min` and `max` takes a value from the file within that range.
   var SPECIAL = {
     climate: {
       domain: 'climate', size: [280, 280], min: [80, 80], max: [960, 960],
       fields: {
-        target: {attr: 'temperature', editable: true, def: 21.5, min: 7, max: 30},
-        current: {attr: 'current_temperature', editable: false},
+        target: {min: 7, max: 30, def: 21.5, attr: null},
+        current: {attr: 'current_temperature'},
         hvac: {attr: 'hvac_mode'},
-        step: {attr: 'target_temp_step', editable: true, def: 0.5, options: [0.5, 1.0]},
-        minTemp: {attr: 'min_temp', fallback: 7},
-        maxTemp: {attr: 'max_temp', fallback: 30},
-        showModes: {}, focus: {}
+        step: {options: [0.5, 1.0], def: 0.5},
+        'min-temp': {attr: 'min_temp', fallback: 7},
+        'max-temp': {attr: 'max_temp', fallback: 30},
+        'show-modes': {type: 'boolean'},
+        focus: {type: 'boolean'}
       }
     },
     media: {
       domain: 'media_player', size: [480, 140], min: [80, 80], max: [960, 960],
       fields: {
         on: {attr: 'state'},
-        volume: {attr: 'volume_level', scale: 100, editable: false},
+        volume: {attr: 'volume_level', scale: 100},
         artwork: {attr: 'entity_picture'},
-        showArtwork: {}, showControls: {}, showVolume: {}
+        'show-artwork': {type: 'boolean'},
+        'show-controls': {type: 'boolean'},
+        'show-volume': {type: 'boolean'}
       }
     },
     camera: {
       domain: 'camera', size: [480, 280], min: [80, 80], max: [960, 960],
       fields: {
-        refreshSec: {editable: true, def: 10, options: [5, 10, 30, 60]},
+        refresh: {options: [5, 10, 30, 60], def: 10},
         image: {attr: 'entity_picture'},
-        viewMode: {}
+        'view-mode': {}
       }
     },
     weather: {
       domain: 'weather', size: [400, 280], min: [80, 80], max: [960, 960],
       fields: {
-        days: {editable: true, def: 5, min: 1, max: 5},
+        days: {min: 1, max: 5, def: 5},
         humidity: {attr: 'humidity'},
-        forecastType: {}, showForecast: {}, secondaryInfo: {},
-        forecast: {service: true}
+        'forecast-type': {},
+        'show-forecast': {type: 'boolean'},
+        'secondary-info': {}
       }
     },
     haimage: {
@@ -51,7 +56,11 @@
       // haimage has no own pad: it uses the tile padding of the skin (decision 50).
       fields: {
         image: {attr: 'entity_picture'},
-        fit: {}, grayscale: {}, darkInvert: {}, alt: {}, bg: {}
+        fit: {},
+        grayscale: {type: 'boolean'},
+        'dark-invert': {type: 'boolean'},
+        alt: {},
+        bg: {}
       }
     }
   };
@@ -63,7 +72,7 @@
   var SENSOR = {
     sensor: {},
     gauge: {min: {source: 'entity', fallback: 'tile'}, max: {source: 'entity', fallback: 'tile'}, defaultValue: null},
-    history: {hours: {editable: true, def: 24, min: 1, max: 72}}
+    history: {hours: {def: 24, min: 1, max: 72}}
   };
 
   // Default state colours, Home Assistant 2026.12 (section 14.4). 'on' is the state 'active' in Home Assistant.
@@ -109,14 +118,37 @@
     return GENERIC.fallback;
   }
 
-  // A field value is valid when it fits the field's range or options. Returns null when valid, else a reason.
-  function checkFieldValue(tile, field, value) {
-    var spec = SPECIAL[tile] && SPECIAL[tile].fields[field];
-    if (!spec) return 'Not a field of ' + tile + '.';
-    if (spec.options && spec.options.indexOf(value) < 0) return 'Use one of ' + spec.options.join(', ') + '.';
-    if (spec.min != null && (typeof value !== 'number' || value < spec.min)) return 'Use a number from ' + spec.min + '.';
-    if (spec.max != null && (typeof value !== 'number' || value > spec.max)) return 'Use a number up to ' + spec.max + '.';
+  // Parses a size such as "280px 280px" into [280, 280]. Returns null when it does not match.
+  function parseSize(v) {
+    var m = typeof v === 'string' && /^(\d{1,4})px\s+(\d{1,4})px$/.exec(v.trim());
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  }
+
+  // A field value is valid when it fits the field's type, range or options. Returns null when valid, else a reason.
+  function checkField(spec, value) {
+    if (spec.attr) return 'Comes from the entity. Do not set it in the file.';
+    if (spec.type === 'boolean') return typeof value === 'boolean' ? null : 'Use true or false.';
+    if (spec.options) return spec.options.indexOf(value) < 0 ? 'Use one of ' + spec.options.join(', ') + '.' : null;
+    if (spec.min != null || spec.max != null) {
+      if (typeof value !== 'number') return 'Use a number.';
+      if (spec.min != null && value < spec.min) return 'Use a number from ' + spec.min + '.';
+      if (spec.max != null && value > spec.max) return 'Use a number up to ' + spec.max + '.';
+    }
     return null;
+  }
+
+  // Checks a field of a special tile type, for example checkFieldValue('climate', 'target', 21.5).
+  function checkFieldValue(tile, field, value) {
+    var s = SPECIAL[tile];
+    if (!s) return 'Not a special tile.';
+    var spec = s.fields[field];
+    if (!spec) return 'Not a field of ' + tile + '.';
+    return checkField(spec, value);
+  }
+
+  // Checks the hours of a sensor history visual.
+  function checkHistoryHours(value) {
+    return checkField(SENSOR.history.hours, value);
   }
 
   // A size is valid when both sides are within the special tile's limits (decision 44).
@@ -136,7 +168,8 @@
   }
 
   var api = {SPECIAL: SPECIAL, STATIC: STATIC, SENSOR: SENSOR, GENERIC: GENERIC, DOMAIN_STATE: DOMAIN_STATE,
-    stateColour: stateColour, checkFieldValue: checkFieldValue, checkSpecialSize: checkSpecialSize, checkBasicSize: checkBasicSize};
+    stateColour: stateColour, parseSize: parseSize, checkFieldValue: checkFieldValue, checkHistoryHours: checkHistoryHours,
+    checkSpecialSize: checkSpecialSize, checkBasicSize: checkBasicSize};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashSpecial2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

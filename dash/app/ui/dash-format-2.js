@@ -4,6 +4,8 @@
 // The viewer never stops loading because of a value: each invalid value is reported and ignored.
 (function (root) {
   'use strict';
+  // Special tiles, sensor visuals and state colours (spec decisions 44 to 54).
+  var SP = typeof require === 'function' ? require('./dash-special-2.js') : root.DashSpecial2;
 
   var KINDS = ['button', 'landscape', 'portrait'];
   var ZONE_NAMES = ['primary', 'secondary'];
@@ -232,9 +234,15 @@
         var ot = {};
         var std = t.standard != null ? STANDARD[t.standard] : null;
         if (t.standard != null && !std) rep(tn, 'standard', t.standard, 'Use std_btn, std_ld or std_pt.');
-        var kind = t.kind != null ? t.kind : (std ? std.kind : null);
-        if (kind == null || KINDS.indexOf(kind) < 0) rep(tn, 'kind', kind, 'Use button, landscape or portrait.');
-        else ot.kind = kind;
+        // Special and static tiles have no kind: the kind is for basic tiles (button, landscape, portrait).
+        var isSpecial = t.type != null && (SP.SPECIAL[t.type] != null || SP.STATIC[t.type] != null);
+        if (isSpecial) {
+          if (t.kind != null) rep(tn, 'kind', t.kind, 'A ' + t.type + ' tile has no kind.');
+        } else {
+          var kind = t.kind != null ? t.kind : (std ? std.kind : null);
+          if (kind == null || KINDS.indexOf(kind) < 0) rep(tn, 'kind', kind, 'Use button, landscape or portrait.');
+          else ot.kind = kind;
+        }
         if (t.standard != null && std) ot.standard = t.standard;
         if (t.entity != null) {
           if (typeof t.entity === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(t.entity)) ot.entity = t.entity;
@@ -252,10 +260,46 @@
         if (t.popup != null) {
           ot.popup = String(t.popup);
         }
+        if (t.type != null) {
+          if (SP.SPECIAL[t.type]) {
+            var need = SP.SPECIAL[t.type].domain;
+            ot.type = t.type;
+            if (!ot.entity) rep(tn, 'entity', null, 'A ' + t.type + ' tile needs an entity of domain ' + need + '.');
+            else if (ot.entity.split('.')[0] !== need) rep(tn, 'entity', ot.entity, 'A ' + t.type + ' tile needs a ' + need + ' entity.');
+          } else if (SP.STATIC[t.type]) {
+            ot.type = t.type;
+            if (ot.entity) rep(tn, 'entity', ot.entity, 'A ' + t.type + ' tile is static and takes no entity.');
+          } else {
+            rep(tn, 'type', t.type, 'Use climate, media, camera, weather, haimage, text, image or clock.');
+          }
+        }
+        if (t.size != null) {
+          var sz = SP.parseSize(t.size);
+          if (!sz) rep(tn, 'size', t.size, 'Use a size like 280px 280px.');
+          else if (ot.type && SP.STATIC[ot.type]) rep(tn, 'size', t.size, 'A static tile takes no size limits here.');
+          else {
+            var why = ot.type ? SP.checkSpecialSize(ot.type, sz[0], sz[1]) : SP.checkBasicSize(sz[0], sz[1]);
+            if (why) rep(tn, 'size', t.size, why);
+            else ot.size = sz;
+          }
+        }
         out.tiles.push(ot);
         var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
         Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size'].indexOf(sec) >= 0) return;
+          // Fields of a special tile type, and hours of a history visual, are flat keys on the tile (decision 55).
+          if (ot.type && SP.SPECIAL[ot.type] && SP.SPECIAL[ot.type].fields[sec] !== undefined) {
+            var fr = SP.checkFieldValue(ot.type, sec, t[sec]);
+            if (fr) rep(tn, sec, t[sec], fr);
+            else { ot.fields = ot.fields || {}; ot.fields[sec] = t[sec]; }
+            return;
+          }
+          if (sec === 'hours' && ot.visual === 'history') {
+            var hr = SP.checkHistoryHours(t[sec]);
+            if (hr) rep(tn, sec, t[sec], hr);
+            else { ot.fields = ot.fields || {}; ot.fields[sec] = t[sec]; }
+            return;
+          }
           // Controls only apply to light and cover entities (spec decision 39). Other tiles ignore them silently.
           if (sec === 'controls' && CONTROL_DOMAINS.indexOf(ot.entity ? ot.entity.split('.')[0] : '') < 0) return;
           if (!STYLE[sec]) { rep(tn, sec, t[sec], 'Not a section in format 2.'); return; }

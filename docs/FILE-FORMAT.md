@@ -400,6 +400,7 @@ below are decided.
 52. **History hours (designer answer):** the history tile has a field for the hours of history. Default 24 hours, range 1 to 72 hours. Only the history tile has this field.
 53. **Gauge range (designer answer):** the minimum and maximum of a gauge come from the entity. If a limit is missing, the user enters a fallback on the tile. A gauge has no default value; the tile asks for one.
 54. **Default state colours (O5):** the default skin uses the Home Assistant 2026.12 standard colours in section 14.4, per domain and state. This basis is not changed.
+55. **File keys for special tiles (names by Home Assistant convention):** a tile names its special type with `type` (`climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image` or `clock`). A special tile has no `kind`. Its size is `size: 280px 280px`, checked against the limits in decisions 44 and 45. Its fields are flat keys on the tile, in kebab-case, for example `target`, `step`, `min-temp`, `refresh`, `days`, `show-volume`. A field that reads a Home Assistant attribute cannot be set in the file. The history visual takes `hours`. The reason for flat keys: Home Assistant cards also use flat options on the card.
 
 ### 14.2 Open points
 

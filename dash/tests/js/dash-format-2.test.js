@@ -190,4 +190,41 @@ t('dark-mode unknown mode is reported', () => {
   assert.strictEqual(r.reports[0].property, 'dark-mode.mode');
 });
 
+t('a climate tile with a climate entity and fields is kept', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.house', size: '280px 280px', target: 21.5, step: 0.5}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].type, 'climate');
+  assert.deepStrictEqual(r.doc.tiles[0].size, [280, 280]);
+  assert.strictEqual(r.doc.tiles[0].fields.target, 21.5);
+  assert.deepStrictEqual(r.reports, []);
+});
+
+t('a special tile with the wrong domain is reported', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'light.a'}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'entity');
+});
+
+t('an unknown special type is reported', () => {
+  const r = F.load({format: 2, tiles: [{type: 'pie', entity: 'light.a'}]}, 'l.yaml');
+  assert.ok(r.reports.some((x) => x.property === 'type'));
+});
+
+t('a size outside the limits is reported', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', size: '1000px 900px'}, {kind: 'button', entity: 'light.a', size: '700px 100px'}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].size, undefined);
+  assert.strictEqual(r.doc.tiles[1].size, undefined);
+  assert.strictEqual(r.reports.length, 2);
+});
+
+t('a field outside its range is reported', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', target: 40}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'target');
+});
+
+t('hours on a history visual are checked; on another visual they are unknown', () => {
+  const ok = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', visual: 'history', hours: 24}]}, 'l.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  const bad = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', hours: 24}]}, 'l.yaml');
+  assert.strictEqual(bad.reports[0].property, 'hours');
+});
+
 console.log(`dash-format-2: ${n} tests passed`);
