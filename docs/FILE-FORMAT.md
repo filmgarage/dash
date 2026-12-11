@@ -399,12 +399,12 @@ below are decided.
 51. **Zone settings in the tile (designer answer, conflict):** this confirms decision 41. Split, alignment and zone background are set in the tile. The skin sets only the content of a zone.
 52. **History hours (designer answer):** the history tile has a field for the hours of history. Default 24 hours, range 1 to 72 hours. Only the history tile has this field.
 53. **Gauge range (designer answer):** the minimum and maximum of a gauge come from the entity. If a limit is missing, the user enters a fallback on the tile. A gauge has no default value; the tile asks for one.
-54. **Default state colours (O5):** the default skin uses the Home Assistant standard colours in section 14.4, per domain and state. Verified against the uploaded frontend colour file.
+54. **Default state colours (O5):** the default skin uses the Home Assistant 2026.12 standard colours in section 14.4, per domain and state. This basis is not changed.
 
 ### 14.2 Open points
 
 - **O4. Default zone alignment** per standard tile. Decided: button (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
-- **O5. Home Assistant standard colours** per domain and state, for the default skin. Decided in 14.4 and decision 54; the Home Assistant version of the source file is to be confirmed.
+- **O5. Home Assistant standard colours** per domain and state, for the default skin. Closed: version 2026.12, see 14.4 and decision 54.
 - **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
 ### 14.3 Verification (not a format decision)
@@ -414,7 +414,7 @@ below are decided.
 
 ### 14.4 Home Assistant standard colours (O5, verified)
 
-Source: the Home Assistant frontend colour file (`colorStyles`, uploaded by Rob on 11 December). The Home Assistant version of that file is not stated; Rob confirms it before release. The file names colours by domain and state: `--state-<domain>-<state>-color`. The state `active` is the on state, and the format's `on` maps to it.
+Source: the Home Assistant frontend colour file (`colorStyles`, uploaded by Rob on 11 December), Home Assistant version 2026.12. This is the basis for the default skin and is not changed. The file names colours by domain and state: `--state-<domain>-<state>-color`. The state `active` is the on state, and the format's `on` maps to it.
 
 Generic states:
 
