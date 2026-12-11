@@ -12,7 +12,7 @@ Decisions that shape this format:
 - Existing layouts and skins do not need to be preserved. Old values may become invalid.
 - Invalid values must not stop the viewer from loading. The viewer reports them.
 - Tile kinds are fixed per element. Shape may change freely; zones do not.
-- Zone settings (split, alignment and background) are set in the tile, not in the skin. The user can adjust the split later.
+- Zone settings (split, alignment and background) are set in the tile, not in the skin. The user adjusts the split per tile.
 - Standard tiles replace the old per-domain tile types.
 - Popups stay. Each popup is linked to the domain of the tile's entity.
 
@@ -70,7 +70,7 @@ Rules:
 - `kind` is set when the element is created and stored in the file.
 - Resizing may change the shape. It does not change the `kind`, and it does not change the zones.
 - Zones follow `kind`. The default split is 50/50. The tile sets a different split.
-- The user can change the split later (not part of this version).
+- The user can change the split per tile in this version.
 
 **Name.** The name `button` describes the aspect ratio only. A button tile may have rounded corners through the corner radius.
 
@@ -324,7 +324,6 @@ Removed tile types: see section 4.2.
 1. The domain mapping for `climate`, `media`, `camera`, `weather` and `haimage` (section 4.2).
 2. Whether the viewer keeps old type names internally during the transition (section 4).
 3. Behaviour of `controls` for tiles that have no controls (section 5.4).
-5. The user-adjustable zone split (not part of this version).
 6. Migration: not required. Old files become legacy (section 1).
 
 ## 13. Files to change
@@ -405,6 +404,7 @@ below are decided.
 55. **File keys for special tiles (names by Home Assistant convention):** a tile names its special type with `type` (`climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image` or `clock`). A special tile has no `kind`. Its size is `size: 280px 280px`, checked against the limits in decisions 44 and 45. Its fields are flat keys on the tile, in kebab-case, for example `target`, `step`, `min-temp`, `refresh`, `days`, `show-volume`. A field that reads a Home Assistant attribute cannot be set in the file. The history visual takes `hours`. The reason for flat keys: Home Assistant cards also use flat options on the card.
 56. **Gauge and history are tile types (question 1, handover):** gauge and history are two tile types, `type: gauge` and `type: history`. Both take a sensor entity. The key `visual` is removed; a `visual` key is reported. Gauge has the fallback fields `fallback-min` and `fallback-max`, used when the entity gives no range (decision 53). History has `hours` (decision 52). Decisions 23 and 36 are superseded.
 57. **Icon shadow (question 2):** the shadow of the icon is adjustable. `icon.frame-size` is a whole percentage, default 120%. `icon.frame-color` is a colour. The allowed range of `frame-size` is not yet decided.
+58. **Zone split per tile (question 3):** the user adjusts the zone split per tile in this version, with a slider in the tile settings. The default split stays 38.1% for landscape and 50% for portrait (decision 19).
 
 ### 14.2 Open points
 
