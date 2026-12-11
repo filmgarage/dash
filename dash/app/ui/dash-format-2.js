@@ -15,7 +15,7 @@
   var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame'];
   var TILE_KEYS = ['background-color', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
   var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing', 'zone', 'order'];
-  var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'zone', 'order'];
+  var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color', 'zone', 'order'];
   var CONTENT_KEYS = ['zone', 'order'];
   var CONTROLS_KEYS = ['zone', 'order'];
   var STANDARD = {
@@ -180,6 +180,7 @@
       if (rm) { rep(where, path, v, rm); return; }
       if (STYLE[sec].indexOf(p) < 0) { rep(where, path, v, 'Not a property of ' + sec + ' in format 2.'); return; }
       if (p === 'size' && sec === 'icon' && !isPx(v)) { rep(where, path, v, 'icon.size: use px only, for example 48px.'); return; }
+      if (p === 'frame-size' && !(/^\d{1,3}%$/.test(String(v)))) { rep(where, path, v, 'Use a whole percentage, for example 120%.'); return; }
       if (p === 'padding' && !isPadding(v)) { rep(where, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
       if (/colou?r$/.test(p) && !isColour(v)) { rep(where, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
       if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(where, path, v, 'Use primary, secondary or disabled.'); return; }

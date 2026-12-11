@@ -179,7 +179,7 @@ Each element has these property sections:
 | `zone` | enum | `primary`, `secondary`, `disabled` | |
 | `order` | integer | | order within the zone |
 
-**Explanation.** The icon size is fixed in pixels so the same tile looks the same on every screen size. The shadow frame is 120% of the icon size. That rule is applied by the viewer; there is no key for it.
+**Explanation.** The icon size is fixed in pixels so the same tile looks the same on every screen size. The shadow frame is 120% of the icon size by default. The key `icon.frame-size` changes it, and `icon.frame-color` sets its colour (decision 57).
 
 Removed from the icon section: `padding`, `align-x`, `align-y`, `margin`. Alignment is taken from the zone (section 6).
 
@@ -404,6 +404,7 @@ below are decided.
 54. **Default state colours (O5):** the default skin uses the Home Assistant 2026.12 standard colours in section 14.4, per domain and state. This basis is not changed.
 55. **File keys for special tiles (names by Home Assistant convention):** a tile names its special type with `type` (`climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image` or `clock`). A special tile has no `kind`. Its size is `size: 280px 280px`, checked against the limits in decisions 44 and 45. Its fields are flat keys on the tile, in kebab-case, for example `target`, `step`, `min-temp`, `refresh`, `days`, `show-volume`. A field that reads a Home Assistant attribute cannot be set in the file. The history visual takes `hours`. The reason for flat keys: Home Assistant cards also use flat options on the card.
 56. **Gauge and history are tile types (question 1, handover):** gauge and history are two tile types, `type: gauge` and `type: history`. Both take a sensor entity. The key `visual` is removed; a `visual` key is reported. Gauge has the fallback fields `fallback-min` and `fallback-max`, used when the entity gives no range (decision 53). History has `hours` (decision 52). Decisions 23 and 36 are superseded.
+57. **Icon shadow (question 2):** the shadow of the icon is adjustable. `icon.frame-size` is a whole percentage, default 120%. `icon.frame-color` is a colour. The allowed range of `frame-size` is not yet decided.
 
 ### 14.2 Open points
 
