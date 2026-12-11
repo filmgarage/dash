@@ -78,7 +78,7 @@ Rules:
 
 ## 4. Standard tiles
 
-Standard tiles are the only tile types in the palette. They replace the old domain-specific types.
+The palette has two kinds of tile. **Basic tiles** (`button`, `landscape`, `portrait`) are the standard tiles. **Special tiles** (`climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image`, `clock`) keep their own look and are bound to a domain (section 4.2).
 
 | Standard tile | `kind` | Default entity | Default size |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Standard tiles are the only tile types in the palette. They replace the old doma
 | `std_ld` (Landscape) | `landscape` | `switch.coffee_machine_placeholder` | 420 × 160 |
 | `std_pt` (Portrait) | `portrait` | `sensor.outdoor_temperature_placeholder` | 160 × 320 |
 
-Every entity of every domain can be placed in a standard tile. The tile shows the state, name and icon of the entity.
+The user always places a basic tile first, then chooses an entity. A basic tile is not tied to a domain. Every entity of every domain can be placed in a basic tile. The tile shows the state, name and icon of the entity.
 
 The viewer chooses the visual for a standard tile from the entity's domain:
 
@@ -132,7 +132,9 @@ Removed: `light`, `switch`, `button`, `fan`, `scene`, `script`, `slider`, `senso
 
 Kept (as static or domain tiles that still have their own look): `climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image`, `clock`.
 
-**Open.** Whether `climate`, `media`, `camera`, `weather` and `haimage` also become part of standard tiles. The current direction is yes, through the domain table. This must be decided before the code is removed.
+**Decision.** Special tiles are chosen by the user as a type, after the basic tile. Each special tile is bound to a domain: the user picks a `climate` tile and then a `climate.*` entity. `text`, `image` and `clock` have no entity domain.
+
+**Open.** `text`, `image` and `clock` have no domain. Which entity or input they take is not yet defined.
 
 ## 5. Sections of a tile
 
@@ -370,6 +372,8 @@ below are decided.
 23. **Sensor visual (O11):** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with no popup (decision in section 4).
 24. **Shape blocks (O12):** the shape blocks of a skin (`button`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 21).
 25. **Light template shadow (O8):** closed. The button shadow belonged to the old `light` tile type, which is removed with the standard tiles. The shadow of a standard tile follows the default skin.
+26. **Basic tile choice (designer Q1):** the user always chooses a basic tile (`button`, `landscape` or `portrait`) first, then an entity. The basic tile does not depend on a domain.
+27. **Special tile choice (designer Q2):** the user chooses a special tile type (`climate`, `media`, `camera`, `weather`, `haimage`), and then an entity of the bound domain. The type is stored in the layout tile.
 
 ### 14.2 Open points
 
