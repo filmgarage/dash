@@ -369,6 +369,7 @@ below are decided.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
 21. **Skin zones (O9):** a skin may set the zone split and the zone alignment of each standard tile (`std_sq`, `std_ld`, `std_pt`). A single tile may not override them.
 22. **Controls on tiles without controls (O10):** a `controls` block on a tile that has no controls is ignored. It is not shown and not reported. The file keeps the block.
+23. **Sensor visual (O11):** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with no popup (decision in section 4).
 
 ### 14.2 Open points
 
@@ -376,7 +377,6 @@ below are decided.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin.
 - **O6. Content field defaults** per standard tile, and the fields per domain.
 - **O8. Light template shadow:** the square shadow is not changed yet.
-- **O11. Gauge and history:** the setting that chooses them is not yet defined.
 - **O12. Shape blocks** (`square`, `landscape`, `portrait`) in the skin: whether they may carry zone values.
 
 ### 14.3 Verification (not a format decision)
