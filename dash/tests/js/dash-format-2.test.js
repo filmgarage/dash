@@ -276,4 +276,10 @@ t('width and height need both values', () => {
   assert.strictEqual(r.reports[0].property, 'width');
 });
 
+t('a gauge keeps the entity range and the fallback (decision 65)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', min: 0, max: 100, 'fallback-min': 0, 'fallback-max': 50}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.tiles[0].fields.max, 100);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

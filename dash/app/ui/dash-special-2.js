@@ -71,7 +71,7 @@
   // Sensor tile types (decisions 23 and 36 are superseded: gauge and history are two tile types, 56).
   // They take a sensor entity. Their fields are flat keys on the tile, as for special tiles.
   var SENSOR = {
-    gauge: {domain: 'sensor', fields: {'fallback-min': {}, 'fallback-max': {}}},
+    gauge: {domain: 'sensor', fields: {min: {}, max: {}, 'fallback-min': {}, 'fallback-max': {}}},
     history: {domain: 'sensor', fields: {hours: {def: 24, min: 1, max: 72}}}
   };
 
