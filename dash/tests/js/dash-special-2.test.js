@@ -1,0 +1,102 @@
+// Run with: node dash/tests/js/dash-special-2.test.js
+'use strict';
+const assert = require('assert');
+const S = require('../../app/ui/dash-special-2.js');
+
+let n = 0;
+function t(name, fn) { fn(); n++; }
+
+t('every special tile has a default size inside its limits', () => {
+  Object.keys(S.SPECIAL).forEach((k) => {
+    const s = S.SPECIAL[k];
+    assert.strictEqual(S.checkSpecialSize(k, s.size[0], s.size[1]), null, k);
+  });
+});
+
+t('special tile sizes match the designer answers (decision 44)', () => {
+  assert.deepStrictEqual(S.SPECIAL.climate.size, [280, 280]);
+  assert.deepStrictEqual(S.SPECIAL.media.size, [480, 140]);
+  assert.deepStrictEqual(S.SPECIAL.camera.size, [480, 280]);
+  assert.deepStrictEqual(S.SPECIAL.weather.size, [400, 280]);
+  assert.deepStrictEqual(S.SPECIAL.haimage.size, [200, 200]);
+});
+
+t('special tile size below 80 or above 960 is reported', () => {
+  assert.notStrictEqual(S.checkSpecialSize('climate', 79, 280), null);
+  assert.notStrictEqual(S.checkSpecialSize('climate', 280, 961), null);
+  assert.strictEqual(S.checkSpecialSize('climate', 80, 960), null);
+});
+
+t('basic tile size between 20 and 640 is valid (decision 45)', () => {
+  assert.strictEqual(S.checkBasicSize(20, 20), null);
+  assert.strictEqual(S.checkBasicSize(640, 640), null);
+  assert.notStrictEqual(S.checkBasicSize(19, 160), null);
+  assert.notStrictEqual(S.checkBasicSize(160, 641), null);
+});
+
+t('climate target is 7 to 30 degrees', () => {
+  assert.strictEqual(S.checkFieldValue('climate', 'target', 21.5), null);
+  assert.notStrictEqual(S.checkFieldValue('climate', 'target', 6.5), null);
+  assert.notStrictEqual(S.checkFieldValue('climate', 'target', 31), null);
+});
+
+t('climate step is 0.5 or 1.0 only', () => {
+  assert.strictEqual(S.checkFieldValue('climate', 'step', 0.5), null);
+  assert.strictEqual(S.checkFieldValue('climate', 'step', 1.0), null);
+  assert.notStrictEqual(S.checkFieldValue('climate', 'step', 0.25), null);
+});
+
+t('camera refresh is 5, 10, 30 or 60 seconds', () => {
+  assert.strictEqual(S.checkFieldValue('camera', 'refreshSec', 30), null);
+  assert.notStrictEqual(S.checkFieldValue('camera', 'refreshSec', 15), null);
+});
+
+t('weather days are 1 to 5', () => {
+  assert.strictEqual(S.checkFieldValue('weather', 'days', 5), null);
+  assert.notStrictEqual(S.checkFieldValue('weather', 'days', 6), null);
+});
+
+t('unknown field is reported', () => {
+  assert.notStrictEqual(S.checkFieldValue('climate', 'sparkline', 1), null);
+});
+
+t('haimage has no own pad field (decision 50)', () => {
+  assert.strictEqual(S.SPECIAL.haimage.fields.pad, undefined);
+});
+
+t('volume is read from volume_level and scaled to 0 to 100', () => {
+  assert.strictEqual(S.SPECIAL.media.fields.volume.attr, 'volume_level');
+  assert.strictEqual(S.SPECIAL.media.fields.volume.scale, 100);
+});
+
+t('history hours default to 24, range 1 to 72 (decision 52)', () => {
+  assert.strictEqual(S.SENSOR.history.hours.def, 24);
+  assert.strictEqual(S.SENSOR.history.hours.min, 1);
+  assert.strictEqual(S.SENSOR.history.hours.max, 72);
+});
+
+t('gauge limits come from the entity with a tile fallback and no default (decision 53)', () => {
+  assert.strictEqual(S.SENSOR.gauge.min.source, 'entity');
+  assert.strictEqual(S.SENSOR.gauge.defaultValue, null);
+});
+
+t('static text, image and clock tiles have no background (decision 37)', () => {
+  assert.strictEqual(S.STATIC.text.background, false);
+  assert.strictEqual(S.STATIC.clock.background, false);
+});
+
+t('state colours follow Home Assistant 2026.12 (section 14.4)', () => {
+  assert.strictEqual(S.stateColour('cover', 'open'), '#2196f3');
+  assert.strictEqual(S.stateColour('media_player', 'on'), '#03a9f4');
+  assert.strictEqual(S.stateColour('climate', 'heat'), '#ff6f22');
+  assert.strictEqual(S.stateColour('lock', 'locked'), '#4caf50');
+});
+
+t('a state the table does not list uses the generic colours', () => {
+  assert.strictEqual(S.stateColour('switch', 'on'), '#ffc107');
+  assert.strictEqual(S.stateColour('switch', 'off'), '#9e9e9e');
+  assert.strictEqual(S.stateColour('switch', 'unavailable'), '#bdbdbd');
+  assert.strictEqual(S.stateColour('scene', 'scening'), '#44739e');
+});
+
+console.log(`dash-special-2: ${n} tests passed`);
