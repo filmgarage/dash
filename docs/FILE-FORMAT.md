@@ -406,6 +406,7 @@ below are decided.
 57. **Icon shadow (question 2):** the shadow of the icon is adjustable. `icon.frame-size` is a whole percentage, default 120%. `icon.frame-color` is a colour. The allowed range of `frame-size` is not yet decided.
 58. **Zone split per tile (question 3):** the user adjusts the zone split per tile in this version, with a slider in the tile settings. The default split stays 38.1% for landscape and 50% for portrait (decision 19).
 59. **Alpha slider (question 4):** the editor gets an alpha slider next to the colour field for zone colours and tile colours. The file format does not change: the alpha stays part of the colour value (section 7).
+60. **Skin layer for special tiles (question 5):** the skin sets the look of special tiles: background, border, shadow and the other tile settings. A setting in the tile overrides the skin only when the tile sets it. Special tiles have no zones (decision 30), so zone settings do not apply to them.
 
 ### 14.2 Open points
 
