@@ -434,7 +434,7 @@ below are decided.
 83. **Basic skin (owner, 11 December):** the basic skin is a copy of the system skin that the user can edit and delete. It is an ordinary skin, not a fallback layer.
 84. **Built-in skins are editable (owner, 11 December):** the built-in skins (modernist, classic, squares, circles and others) may be edited and changed, like any skin. This restores an earlier agreement that had been lost.
 85. **Repair from the system skin (owner, 11 December):** when a tile skin is corrupt, the corrupt part is taken from the system skin where the system skin has that tile skin, as far as possible. A tile skin name that the system skin does not hold (a tile skin the user made) cannot be repaired this way, and the viewer reports it. This answers O9 in part: a missing tile skin is repaired from the system skin under the same rule.
-86. **Unknown items are reported and skipped (owner, 11 December):** a skin or tile skin that the app does not recognise is reported and skipped when the skin is built. A layout that uses such a skin is reported and skipped too. The owner's answer covers both cases in one sentence; open point O11 asks whether a layout is skipped as a whole or only the instances that use the unknown tile skin.
+86. **Unknown items are reported and skipped (owner, 11 December):** a skin or tile skin that the app does not recognise is reported and skipped when the skin is built. An instance that uses an unknown tile skin is skipped; the rest of the layout loads. On (auto)save, the layout offers to remove the unknown instances.
 
 ### 14.2 Open points
 
