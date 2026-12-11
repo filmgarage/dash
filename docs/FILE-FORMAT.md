@@ -399,11 +399,12 @@ below are decided.
 51. **Zone settings in the tile (designer answer, conflict):** this confirms decision 41. Split, alignment and zone background are set in the tile. The skin sets only the content of a zone.
 52. **History hours (designer answer):** the history tile has a field for the hours of history. Default 24 hours, range 1 to 72 hours. Only the history tile has this field.
 53. **Gauge range (designer answer):** the minimum and maximum of a gauge come from the entity. If a limit is missing, the user enters a fallback on the tile. A gauge has no default value; the tile asks for one.
+54. **Default state colours (O5):** the default skin uses the Home Assistant standard colours in section 14.4, per domain and state. Verified against the uploaded frontend colour file.
 
 ### 14.2 Open points
 
 - **O4. Default zone alignment** per standard tile. Decided: button (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
-- **O5. Home Assistant standard colours** per domain and state, for the default skin. Draft in 14.4, not yet verified.
+- **O5. Home Assistant standard colours** per domain and state, for the default skin. Decided in 14.4 and decision 54; the Home Assistant version of the source file is to be confirmed.
 - **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
 ### 14.3 Verification (not a format decision)
@@ -411,32 +412,73 @@ below are decided.
 - The viewer and the editor preview are not verified in a browser yet.
 - Layout export and the skin-change notice are postponed until the project is finished.
 
-### 14.4 Draft: Home Assistant standard colours (O5, to verify)
+### 14.4 Home Assistant standard colours (O5, verified)
 
-Status: draft, not decided. The values below come from secondhand quotes of Home Assistant's `ha-style.ts` (state colour
-variables, around the 2022.12 release). They have not been checked against the current frontend. The editor already
-uses several of the same colours. Missing domains and states are still to be filled in.
+Source: the Home Assistant frontend colour file (`colorStyles`, uploaded by Rob on 11 December). The Home Assistant version of that file is not stated; Rob confirms it before release. The file names colours by domain and state: `--state-<domain>-<state>-color`. The state `active` is the on state, and the format's `on` maps to it.
 
-| Domain | State | Colour | Note |
-|---|---|---|---|
-| light | on | `#FFC107` | amber |
-| input_boolean | on | `#FFC107` | amber |
-| fan | on | `#00BCD4` | cyan |
-| cover | open | `#9C27B0` | purple |
-| humidifier | on | `#2196F3` | blue |
-| media_player | playing | `#3F51B5` | indigo |
-| person | home | `#4CAF50` | green |
-| lock | locked | `#4CAF50` | green |
-| lock | jammed | `#F44336` | red |
-| lock | locking, unlocking | `#FF9800` | orange |
-| climate | auto | `#4CAF50` | green |
-| climate | cool | `#2196F3` | blue |
-| climate | dry | `#FF9800` | orange |
-| climate | fan_only | `#00BCD4` | cyan |
-| climate | heat | `#FF5722` | deep orange |
-| climate | heat_cool | `#FFC107` | amber |
-| climate | idle | `#BDBDBD` | light grey |
-| any | default | `#44739E` | blue-grey |
+Generic states:
 
-Still missing: switch, sensor, binary_sensor, button, scene, script, alarm_control_panel, camera, weather, and the off or
-unavailable states of most domains.
+| State | Colour | Variable |
+|---|---|---|
+| on (active) | `#ffc107` amber | `--state-active-color` |
+| off (inactive) | `#9e9e9e` grey | `--state-inactive-color` |
+| unavailable | `#bdbdbd` light grey | `--state-unavailable-color` |
+| any domain without its own colour | `#44739e` blue-grey | `--state-icon-color` |
+| error | `#db4437` | `--state-icon-error-color` |
+
+Per domain (only states that differ from the generic colours are listed):
+
+| Domain | State | Colour |
+|---|---|---|
+| alarm_control_panel | armed_* | `#4caf50` green |
+| alarm_control_panel | arming, disarming, pending | `#ff9800` orange |
+| alarm_control_panel | triggered | `#f44336` red |
+| alert | off / on | `#ff9800` orange / `#f44336` red |
+| binary_sensor | active | `#ffc107` amber |
+| binary_sensor | on for battery, carbon_monoxide, gas, glass_break, heat, lock, moisture, problem, safety, smoke, sound, tamper | `#f44336` red |
+| climate | auto | `#4caf50` green |
+| climate | cool | `#2196f3` blue |
+| climate | dry | `#ff9800` orange |
+| climate | fan_only | `#00bcd4` cyan |
+| climate | heat | `#ff6f22` deep orange |
+| climate | heat_cool | `#ffc107` amber |
+| cover | active (open) | `#2196f3` blue |
+| device_tracker | active / home | `#2196f3` blue / `#4caf50` green |
+| fan | active | `#00bcd4` cyan |
+| humidifier | on | `#2196f3` blue |
+| lawn_mower | active / error | `#009688` teal / `#f44336` red |
+| light | active (on) | `#ffc107` amber |
+| lock | locked | `#4caf50` green |
+| lock | unlocked, jammed, open | `#f44336` red |
+| lock | locking, unlocking, opening | `#ff9800` orange |
+| media_player | active | `#03a9f4` light blue |
+| person | active / home | `#2196f3` blue / `#4caf50` green |
+| plant | active | `#f44336` red |
+| siren | active | `#f44336` red |
+| sun | above_horizon / below_horizon | `#ffc107` amber / `#3f51b5` indigo |
+| switch | active (on) | `#ffc107` amber |
+| update | active | `#ff9800` orange |
+| vacuum | active / error | `#009688` teal / `#f44336` red |
+| valve | active | `#2196f3` blue |
+| sensor (battery) | high / medium / low | `#4caf50` green / `#ff9800` orange / `#f44336` red |
+| water_heater | eco | `#4caf50` green |
+| water_heater | electric, gas, heat_pump | `#ff9800` orange |
+| water_heater | high_demand, performance | `#ff6f22` deep orange |
+| weather | clear_night | `#6e41ab` deep purple |
+| weather | cloudy | `#bdbdbd` light grey |
+| weather | exceptional, lightning (yellow) | `#f44336` red / `#ffeb3b` yellow |
+| weather | fog, sunny | `#9e9e9e` grey / `#ffc107` amber |
+| weather | hail | `#00bcd4` cyan |
+| weather | lightning_rainy | `#cddc39` lime |
+| weather | partlycloudy | `#607d8b` blue-grey |
+| weather | pouring | `#3f51b5` indigo |
+| weather | rainy | `#2196f3` blue |
+| weather | snowy_rainy | `#03a9f4` light blue |
+| weather | snowy | `#c0e0ff` |
+| weather | windy, windy_variant | `#4caf50` green |
+
+Not in the file: `climate idle`, and the colours of domains such as scene, script and camera. Those use the generic colours above.
+
+Corrections against the earlier draft: cover is blue (`#2196f3`), not purple; media_player active is light blue (`#03a9f4`), not indigo; climate heat is `#ff6f22`, not `#FF5722`; the climate idle colour is not in the file.
+
+**Decision.** The default skin uses these colours for the matching domain and state (decision 54).
