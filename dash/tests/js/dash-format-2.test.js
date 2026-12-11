@@ -124,4 +124,36 @@ t('background accepts color, fit and opacity from 0 to 1', () => {
   assert.strictEqual(F.load({format: 2, background: {opacity: 2}}, 'b.yaml').reports.length, 1);
 });
 
+t('dark-mode sun: offset in minutes, default 0', () => {
+  const r = F.load({format: 2, 'dark-mode': {mode: 'auto', source: 'sun', offset: -30}}, 's.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc['dark-mode'].offset, -30);
+  assert.deepStrictEqual(F.load({format: 2, 'dark-mode': {mode: 'auto', source: 'sun'}}, 's.yaml').doc['dark-mode'], {mode: 'auto', source: 'sun', offset: 0});
+});
+
+t('dark-mode time: from and until as HH:MM', () => {
+  const ok = F.load({format: 2, 'dark-mode': {mode: 'auto', source: 'time', from: '22:00', until: '07:00'}}, 's.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  const bad = F.load({format: 2, 'dark-mode': {mode: 'auto', source: 'time', from: '25:00', until: '07:00'}}, 's.yaml');
+  assert.strictEqual(bad.reports[0].property, 'dark-mode.from');
+});
+
+t('dark-mode entity: needs an entity id', () => {
+  const ok = F.load({format: 2, 'dark-mode': {mode: 'auto', source: 'entity', entity: 'input_boolean.night'}}, 's.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  const bad = F.load({format: 2, 'dark-mode': {mode: 'auto', source: 'entity', entity: 'night'}}, 's.yaml');
+  assert.strictEqual(bad.reports[0].property, 'dark-mode.entity');
+});
+
+t('dark-mode dark or light takes no source', () => {
+  const r = F.load({format: 2, 'dark-mode': {mode: 'dark', source: 'sun'}}, 's.yaml');
+  assert.strictEqual(r.reports[0].property, 'dark-mode.source');
+  assert.deepStrictEqual(F.load({format: 2, 'dark-mode': {mode: 'light'}}, 's.yaml').doc['dark-mode'], {mode: 'light'});
+});
+
+t('dark-mode unknown mode is reported', () => {
+  const r = F.load({format: 2, 'dark-mode': {mode: 'night'}}, 's.yaml');
+  assert.strictEqual(r.reports[0].property, 'dark-mode.mode');
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

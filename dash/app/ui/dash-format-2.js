@@ -76,6 +76,47 @@
 
   function isBool(v) { return typeof v === 'boolean'; }
 
+  var DARK_KEYS = ['mode', 'source', 'offset', 'from', 'until', 'entity'];
+  var HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  var ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
+
+  // dark-mode block (spec section 8). Returns {value, reports}; value is null when the block is not usable.
+  function checkDarkMode(where, block, rep) {
+    if (!isObj(block)) { rep(where, 'dark-mode', block, 'dark-mode must be a mapping.'); return null; }
+    Object.keys(block).forEach(function (k) {
+      if (DARK_KEYS.indexOf(k) < 0) rep(where, 'dark-mode.' + k, block[k], 'Not a dark-mode property in format 2.');
+    });
+    var mode = block.mode;
+    if (['auto', 'dark', 'light'].indexOf(mode) < 0) { rep(where, 'dark-mode.mode', mode, 'Use auto, dark or light.'); return null; }
+    var out = {mode: mode};
+    var auto = mode === 'auto';
+    if (!auto) {
+      ['source', 'offset', 'from', 'until', 'entity'].forEach(function (k) {
+        if (block[k] != null) rep(where, 'dark-mode.' + k, block[k], 'Only used with mode auto.');
+      });
+      return out;
+    }
+    var src = block.source;
+    if (['sun', 'time', 'entity'].indexOf(src) < 0) { rep(where, 'dark-mode.source', src, 'Use sun, time or entity.'); return null; }
+    out.source = src;
+    if (src === 'sun') {
+      if (block.from != null || block.until != null || block.entity != null) rep(where, 'dark-mode', block, 'sun takes only offset.');
+      var off = block.offset == null ? 0 : block.offset;
+      if (typeof off === 'number' && Math.floor(off) === off) out.offset = off;
+      else rep(where, 'dark-mode.offset', off, 'Use a whole number of minutes, for example -30 or 15.');
+    } else if (src === 'time') {
+      if (block.offset != null || block.entity != null) rep(where, 'dark-mode', block, 'time takes only from and until.');
+      if (typeof block.from === 'string' && HHMM.test(block.from) && typeof block.until === 'string' && HHMM.test(block.until)) {
+        out.from = block.from; out.until = block.until;
+      } else rep(where, 'dark-mode.from', block.from, 'from and until are both needed as HH:MM, for example 22:00 and 07:00.');
+    } else {
+      if (block.offset != null || block.from != null || block.until != null) rep(where, 'dark-mode', block, 'entity takes only entity.');
+      if (typeof block.entity === 'string' && ENTITY_ID.test(block.entity)) out.entity = block.entity;
+      else rep(where, 'dark-mode.entity', block.entity, 'Use an entity id, for example input_boolean.night.');
+    }
+    return out;
+  }
+
   // Returns {doc, reports}. doc holds only the valid values, or null when the file is legacy.
   function load(doc, file) {
     var reports = [];
@@ -164,6 +205,10 @@
       });
     }
     if (doc.dark != null) checkStyle('dark', doc.dark);
+    if (doc['dark-mode'] != null) {
+      var dm = checkDarkMode('document', doc['dark-mode'], rep);
+      if (dm) out['dark-mode'] = dm;
+    }
     if (doc.background != null) {
       if (!isObj(doc.background)) rep('document', 'background', doc.background, 'background must be a mapping.');
       else Object.keys(doc.background).forEach(function (k) {
@@ -213,7 +258,7 @@
     return {doc: out, reports: reports};
   }
 
-  var api = {load: load, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
+  var api = {checkDarkMode: checkDarkMode, load: load, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashFormat2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

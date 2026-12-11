@@ -270,7 +270,13 @@ rules check every level.
 
 - States: `on`, `off`, `unavailable`, `pressed_down`.
 - Dark mode: a skin may set `dark` values. They replace the light values at level 4 and 5 when dark mode is active.
-- Dark mode trigger: `auto` (sun, time or entity), `dark` or `light`. The skin wins over a layout.
+- Dark mode trigger: a `dark-mode` block, allowed in a skin and in a layout, with this shape:
+  - `mode`: `auto`, `dark` or `light`.
+  - With `mode: auto`: `source` is `sun`, `time` or `entity`.
+    - `sun`: `offset` in minutes after (+) or before (−) sunset and sunrise.
+    - `time`: `from` (dark from, HH:MM) and `until` (light from, HH:MM).
+    - `entity`: `entity`, an entity id that is dark while its state is on.
+- Precedence: a layout's `dark-mode` wins over the skin's. The skin sets the default. A layout that has no `dark-mode` block uses the skin's.
 
 **Explanation.** These parts are unchanged except that the new colour rule applies to them as well.
 
