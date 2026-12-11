@@ -240,6 +240,34 @@ Colours accept:
 
 ## 8. Dark mode and states
 
+### 8.1 Skin document
+
+A skin holds the style of all tiles at the top level, using the sections of section 5, and optional blocks for states,
+dark mode and background:
+
+```
+format: 2
+tile:  { background-color: "#ffffff", border-radius: 12px, padding: 8px 12px }
+text:  { font-size: 16px, color: "#212121" }
+icon:  { size: 48px, color: "#ff9800" }
+states:
+  on:          { icon: { color: "#ffc107" } }
+  off:         { tile: { background-color: "#fafafa" } }
+  unavailable: { text: { color: "#9e9e9e" } }
+  pressed_down: { tile: { opacity: 0.8 } }
+dark:          { tile: { background-color: "#1c1c1e" } }
+background:    { color: "#fafafa", fit: cover, opacity: 1 }
+```
+
+Rules:
+- Only the section names of section 5 are allowed at the top level, in `states` and in `dark`. Any other name is reported.
+- `states` keys are `on`, `off`, `unavailable` and `pressed_down`. Any other key is reported.
+- `background` has `color` (a colour), `image` (a file name), `fit` (`cover`, `contain`, `fill`) and `opacity` (a number from 0 to 1). Any other key is reported; `opacity` outside 0 to 1 is reported.
+- The property rules of section 5 apply everywhere: `icon.size` in px only, `padding` as in section 5.1, colours as in section 7, `zone` as in section 5.3.
+
+**Explanation.** One skin document covers the whole look; states and dark mode only override what changes, so the same
+rules check every level.
+
 - States: `on`, `off`, `unavailable`, `pressed_down`.
 - Dark mode: a skin may set `dark` values. They replace the light values at level 4 and 5 when dark mode is active.
 - Dark mode trigger: `auto` (sun, time or entity), `dark` or `light`. The skin wins over a layout.
