@@ -137,31 +137,8 @@
     var out = {format: 2};
     if (doc.name != null) out.name = String(doc.name);
 
-    if (isObj(doc.zones)) {
-      out.zones = {};
-      Object.keys(doc.zones).forEach(function (z) {
-        if (ZONE_NAMES.indexOf(z) < 0) { rep('zones', z, doc.zones[z], 'Only primary and secondary exist.'); return; }
-        var zv = doc.zones[z] || {}, zo = {};
-        if (zv['background-color'] != null) {
-          if (isColour(zv['background-color'])) zo['background-color'] = zv['background-color'];
-          else rep('zones.' + z, 'background-color', zv['background-color'], 'Use #rrggbbaa, rgba() or a named colour.');
-        }
-        if (zv['align-x'] != null) {
-          if (ALIGN_X.indexOf(zv['align-x']) >= 0) zo['align-x'] = zv['align-x'];
-          else rep('zones.' + z, 'align-x', zv['align-x'], 'Use left, center or right.');
-        }
-        if (zv['align-y'] != null) {
-          if (ALIGN_Y.indexOf(zv['align-y']) >= 0) zo['align-y'] = zv['align-y'];
-          else rep('zones.' + z, 'align-y', zv['align-y'], 'Use top, center or bottom.');
-        }
-        Object.keys(zv).forEach(function (k) {
-          if (['background-color', 'align-x', 'align-y'].indexOf(k) < 0) rep('zones.' + z, k, zv[k], 'Not a zone property in format 2.');
-        });
-        out.zones[z] = zo;
-      });
-    } else if (doc.zones != null) {
-      rep('document', 'zones', doc.zones, 'zones must be a mapping with primary and secondary.');
-    }
+    // Zones are set in the tile, not in the skin (decision 41).
+    if (doc.zones != null) rep('document', 'zones', doc.zones, 'Zones are set in the tile, not in the skin.');
 
     if (isObj(doc.show)) {
       out.show = {};
@@ -225,6 +202,39 @@
       });
     }
 
+    // Zone settings of one tile (decisions 19, 30, 41, 58). Returns the checked block.
+    function checkZones(where, block) {
+      var zo = {};
+      if (!isObj(block)) { rep(where, 'zones', block, 'zones must be a mapping with primary and secondary.'); return zo; }
+      Object.keys(block).forEach(function (z) {
+        if (ZONE_NAMES.indexOf(z) < 0) { rep(where, z, block[z], 'Only primary and secondary exist.'); return; }
+        var zv = block[z] || {}, out_z = {}, zw = where + '.' + z;
+        if (!isObj(zv)) { rep(zw, '', zv, 'A zone must be a mapping.'); return; }
+        if (zv['background-color'] != null) {
+          if (isColour(zv['background-color'])) out_z['background-color'] = zv['background-color'];
+          else rep(zw, 'background-color', zv['background-color'], 'Use #rrggbbaa, rgba() or a named colour.');
+        }
+        if (zv['align-x'] != null) {
+          if (ALIGN_X.indexOf(zv['align-x']) >= 0) out_z['align-x'] = zv['align-x'];
+          else rep(zw, 'align-x', zv['align-x'], 'Use left, center or right.');
+        }
+        if (zv['align-y'] != null) {
+          if (ALIGN_Y.indexOf(zv['align-y']) >= 0) out_z['align-y'] = zv['align-y'];
+          else rep(zw, 'align-y', zv['align-y'], 'Use top, center or bottom.');
+        }
+        if (zv['split'] != null) {
+          if (z !== 'primary') rep(zw, 'split', zv['split'], 'Only the primary zone has a split.');
+          else if (typeof zv['split'] === 'number' && zv['split'] >= 0 && zv['split'] <= 100) out_z['split'] = zv['split'];
+          else rep(zw, 'split', zv['split'], 'Use a percentage from 0 to 100.');
+        }
+        Object.keys(zv).forEach(function (k) {
+          if (['background-color', 'align-x', 'align-y', 'split'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
+        });
+        zo[z] = out_z;
+      });
+      return zo;
+    }
+
     var tiles = doc.tiles;
     if (Array.isArray(tiles)) {
       out.tiles = [];
@@ -255,6 +265,10 @@
         }
         if (t.popup != null) {
           ot.popup = String(t.popup);
+        }
+        if (t.zones != null) {
+          if (ot.kind && !ot.type) ot.zones = checkZones(tn, t.zones);
+          else rep(tn, 'zones', t.zones, 'This tile type has no zones (decision 30).');
         }
         if (t.type != null) {
           if (SP.SPECIAL[t.type] || SP.SENSOR[t.type]) {

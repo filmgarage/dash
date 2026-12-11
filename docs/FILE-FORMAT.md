@@ -206,7 +206,7 @@ Content and controls use the same zone and order keys as the icon, name and stat
 
 ## 6. Zones
 
-A new top-level block `zones` with exactly two keys:
+A `zones` block on each basic tile (`button`, `landscape`, `portrait`), with exactly two keys:
 
 ```
 zones:
@@ -219,6 +219,8 @@ zones:
     align-x: left | center | right
     align-y: top | center | bottom
 ```
+
+`split` is a key of the primary zone only: a percentage from 0 to 100 (decision 58). Special, static and sensor tiles have no `zones` block (decision 30).
 
 Rules:
 - A zone's `background-color` carries its opacity in the alpha channel. There is no separate opacity key for a zone.
@@ -409,6 +411,7 @@ below are decided.
 60. **Skin layer for special tiles (question 5):** the skin sets the look of special tiles: background, border, shadow and the other tile settings. A setting in the tile overrides the skin only when the tile sets it. Special tiles have no zones (decision 30), so zone settings do not apply to them.
 61. **Target module (question 6):** format 2 is validated in `dash/app/ui/dash-format-2.js`, with the special tile data in `dash/app/ui/dash-special-2.js`. `dash-format.js` stays the format 1 module and is not changed for format 2.
 62. **Gauge without range (question 7):** when the entity gives no range and no fallback is set, the viewer shows an empty scale. It shows no message.
+63. **Zones per tile (handover, developer item 1):** the `zones` block is read per basic tile, not from the skin. A `zones` block in the skin is reported. `split` is valid on the primary zone only, from 0 to 100. A `zones` block on a special, static or sensor tile is ignored and reported (decision 30).
 
 ### 14.2 Open points
 

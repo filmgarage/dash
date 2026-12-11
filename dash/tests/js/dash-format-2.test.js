@@ -12,12 +12,19 @@ t('legacy file without format 2 is reported, not loaded', () => {
   assert.strictEqual(r.reports[0].property, 'format');
 });
 
-t('valid zones and show block are kept', () => {
-  const r = F.load({format: 2, zones: {primary: {'background-color': '#00000080', 'align-x': 'left', 'align-y': 'top'}},
+t('zones on a basic tile and show block are kept', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {primary: {'background-color': '#00000080', 'align-x': 'left', 'align-y': 'top', split: 40}}}],
     show: {icon: true, frame: false}}, 'skin.yaml');
   assert.deepStrictEqual(r.reports, []);
-  assert.strictEqual(r.doc.zones.primary['align-x'], 'left');
+  assert.strictEqual(r.doc.tiles[0].zones.primary['align-x'], 'left');
+  assert.strictEqual(r.doc.tiles[0].zones.primary.split, 40);
   assert.strictEqual(r.doc.show.frame, false);
+});
+
+t('zones in the skin are reported: zones are set in the tile', () => {
+  const r = F.load({format: 2, zones: {primary: {'align-x': 'left'}}}, 'skin.yaml');
+  assert.strictEqual(r.reports[0].section, 'document');
+  assert.strictEqual(r.doc.zones, undefined);
 });
 
 t('icon.size in em is reported and ignored', () => {
@@ -40,13 +47,28 @@ t('removed key is reported with its replacement', () => {
 });
 
 t('bad zone colour and bad alignment are reported', () => {
-  const r = F.load({format: 2, zones: {primary: {'background-color': 'banana', 'align-x': 'mid'}}}, 's.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', zones: {primary: {'background-color': 'banana', 'align-x': 'mid'}}}]}, 'l.yaml');
   assert.strictEqual(r.reports.length, 2);
 });
 
 t('zone other than primary or secondary is reported', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', zones: {tertiary: {}}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'tertiary');
+});
+
+t('split on the secondary zone is reported (only primary has a split)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {secondary: {split: 50}}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'split');
+});
+
+t('zones on a special tile are ignored and reported (decision 30)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', zones: {primary: {'align-x': 'left'}}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'zones');
+  assert.strictEqual(r.doc.tiles[0].zones, undefined);
+});
+
+t('zone other than primary or secondary is reported', () => {
   const r = F.load({format: 2, zones: {tertiary: {}}}, 's.yaml');
-  assert.strictEqual(r.reports[0].section, 'zones');
 });
 
 t('kind is required for a tile without a standard tile', () => {
