@@ -311,4 +311,10 @@ t('a canvas without whole px is reported', () => {
   assert.strictEqual(r.reports[0].property, 'canvas');
 });
 
+t('style and dark mode in a layout are reported (decision 71)', () => {
+  const r = F.load({format: 2, skin: 'default', style: {tile: {padding: '8px'}}, 'dark-mode': {mode: 'dark'}, tiles: []}, 'layout.yaml');
+  assert.strictEqual(r.reports.length, 2);
+  assert.strictEqual(r.doc.style, undefined);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

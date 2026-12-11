@@ -419,6 +419,7 @@ below are decided.
 68. **Size keys (question 3):** the key `size` of decision 55 is replaced by the flat keys `width` and `height` (px, whole numbers, checked against the limits of decisions 44 and 45) and `x` and `y` (px from 0). A `size` key is reported as removed.
 69. **Tap actions (question 4):** a tile has a `name` (the text shown for the tile) and a `tap-action` with two parts. `icon` is the action on tapping the icon: `toggle` switches the entity directly, the default. `name` is the action on tapping the name: `popup` opens the popup, the default. The values are `toggle`, `popup` and `none`. This matches the previous format.
 70. **Canvas and layout skin (question 5):** the canvas of a layout is the size of the screen in whole px: `canvas: {width: 1920, height: 1080}`. A layout names its skin with `skin: <name>` and does not contain a copy of the skin (decision 10).
+71. **Style and dark mode in the skin only (question 6):** `style` and `dark-mode` belong to the skin. A layout does not contain them, and the editor does not write them into a layout. One layout can be shown with many skins.
 
 ### 14.2 Open points
 

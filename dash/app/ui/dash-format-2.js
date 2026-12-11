@@ -141,6 +141,11 @@
       if (typeof doc.skin === 'string') out.skin = doc.skin;
       else rep('document', 'skin', doc.skin, 'A layout refers to its skin by name.');
     }
+    // Style and dark mode belong to the skin only, so one layout can be shown with many skins (decision 71).
+    if (doc.skin != null) {
+      if (doc.style != null) rep('document', 'style', doc.style, 'Style is set in the skin, not in the layout.');
+      if (doc['dark-mode'] != null) rep('document', 'dark-mode', doc['dark-mode'], 'Dark mode is set in the skin, not in the layout.');
+    }
     if (doc.canvas != null) {
       var cv = doc.canvas;
       if (!isObj(cv) || !isWhole(cv.width) || !isWhole(cv.height) || cv.width <= 0 || cv.height <= 0) rep('document', 'canvas', cv, 'Use width and height in whole px, for example 1920 and 1080.');
