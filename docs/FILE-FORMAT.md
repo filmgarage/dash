@@ -12,7 +12,7 @@ Decisions that shape this format:
 - Existing layouts and skins do not need to be preserved. Old values may become invalid.
 - Invalid values must not stop the viewer from loading. The viewer reports them.
 - Tile kinds are fixed per element. Shape may change freely; zones do not.
-- Skins may set a different zone split than the default. The user can adjust the split later.
+- Zone settings (split, alignment and background) are set in the tile, not in the skin. The user can adjust the split later.
 - Standard tiles replace the old per-domain tile types.
 - Popups stay. Each popup is linked to the domain of the tile's entity.
 
@@ -69,7 +69,7 @@ Every tile element has a `kind`:
 Rules:
 - `kind` is set when the element is created and stored in the file.
 - Resizing may change the shape. It does not change the `kind`, and it does not change the zones.
-- Zones follow `kind`. The default split is 50/50. A skin may set a different split.
+- Zones follow `kind`. The default split is 50/50. The tile sets a different split.
 - The user can change the split later (not part of this version).
 
 **Name.** The name `button` describes the aspect ratio only. A button tile may have rounded corners through the corner radius.
@@ -223,11 +223,11 @@ Rules:
 - Every element in a zone (icon, name, state, controls) is aligned by that zone's `align-x` and `align-y`.
 - The zone's alpha does not change the opacity of the elements inside it.
 - `disabled` is not a zone with settings. An element placed in `disabled` is not shown.
-- Zones apply to the whole tile. A skin sets the zones; a tile may override only its own element `zone` and `order`.
+- All zone settings are set in the tile. A skin does not set zones. The content of a zone (icon, name, state and controls) may be set in both the skin and the tile. A tile may also set its element `zone` and `order`.
 
 **Explanation.** Alignment per zone replaces per-element alignment. It means all elements in the same zone line up, and the user changes one setting instead of several. Transparency is part of the colour, so the file needs one value per zone, not a second opacity property.
 
-**Open.** For portrait tiles, the current editor places name and state in the secondary zone (bottom) and the icon in the primary zone (top). The developer must confirm that a skin's `zones` setting does not override this for portrait tiles, or decide that it does.
+**Decision.** The zone settings are in the tile, so a skin never changes where the elements of a portrait tile are placed (decision 41).
 
 ## 7. Colour
 
@@ -322,7 +322,6 @@ Removed tile types: see section 4.2.
 1. The domain mapping for `climate`, `media`, `camera`, `weather` and `haimage` (section 4.2).
 2. Whether the viewer keeps old type names internally during the transition (section 4).
 3. Behaviour of `controls` for tiles that have no controls (section 5.4).
-4. Portrait tile zone placement against a skin's `zones` setting (section 6).
 5. The user-adjustable zone split (not part of this version).
 6. Migration: not required. Old files become legacy (section 1).
 
@@ -359,24 +358,24 @@ below are decided.
 10. **Preview source:** the skin in the file. A layout never holds a copy of the skin.
 11. **Default skin must be complete** before the renderer and the preview are built.
 12. **Zone properties** on a tile that is not a standard tile are reported and kept in the file.
-13. **Zone fills and fill directions** (primary and secondary) may be set at every layer, from the default skin up to the instances in a layout.
+13. **Zone fills and fill directions** (primary and secondary) are set in the tile (decision 41).
 14. **Sizes:** the size presets `small`, `medium` and `large` are removed. The default size of a tile is set in the default skin: button 160 × 160, landscape 420 × 160, portrait 160 × 320. Custom tiles (for example weather and climate) get default sizes too; the designer proposes them.
 15. **Tile gap, ratio and text scale** default to `0px`, `true` and `1`.
 16. **Button tile defaults (O4):** one zone, `primary`, aligned `center` and `center`. Only the icon is shown. Name, state and controls are placed in zone `disabled`, so they are not shown.
 17. **Portrait tile defaults (O4):** primary zone (top) holds the icon, aligned `center` and `center`. Secondary zone (bottom) holds name and state, aligned `center` horizontally and `bottom` vertically. Controls are placed in zone `disabled`.
 18. **Landscape tile defaults (O4):** primary zone (left) holds the icon, aligned `center` and `center`. Secondary zone (right) holds name and state, aligned `left` horizontally and `center` vertically. Controls are placed in zone `disabled`.
-19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is adjustable per skin and per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
+19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is set per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
-21. **Skin zones (O9):** a skin may set the zone split and the zone alignment of each standard tile (`std_btn`, `std_ld`, `std_pt`). A single tile may not override them.
+21. **Skin zones (O9):** superseded by decision 41. Zone split and zone alignment are not set in the skin.
 22. **Controls on tiles without controls (O10):** a `controls` block on a tile that has no controls is ignored. It is not shown and not reported. The file keeps the block.
 23. **Sensor visual (O11):** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with a popup (decision in section 4).
-24. **Shape blocks (O12):** the shape blocks of a skin (`button`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 21).
+24. **Shape blocks (O12):** the shape blocks of a skin (`button`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 41).
 25. **Light template shadow (O8):** closed. The button shadow belonged to the old `light` tile type, which is removed with the standard tiles. The shadow of a standard tile follows the default skin.
 26. **Basic tile choice (question 1):** the user always chooses a basic tile (`button`, `landscape` or `portrait`) first, then an entity. The basic tile does not depend on a domain.
 27. **Special tile choice (question 1b):** the user chooses a special tile type (`climate`, `media`, `camera`, `weather`, `haimage`), and then an entity of the bound domain. The type is stored in the layout tile.
 28. **Special tile size (question 2):** each special tile type has a fixed default size in pixels. The designer proposes the sizes. The size is not derived from the basic tile the user chose.
 29. **Special tile resize (question 3):** the user may resize a special tile between a minimum and a maximum size. The designer proposes the limits per type.
-30. **Special tile zones (question 4):** special tiles have no zones. The zone settings of a skin (split and alignment) have no effect on special tiles. Those settings are ignored for domain-specific tiles.
+30. **Special tile zones (question 4):** special tiles have no zones. The zone settings (split and alignment) have no effect on special tiles. Those settings are ignored for domain-specific tiles.
 31. **Special tile popup (question 5):** the popup of a special tile is the tile itself, enlarged. It may grow to at most twice its normal size. It is never larger than 80% of the screen, in height or in width. Gauge and history are sensor visuals and have a popup, like the other special tiles (decision 23 and section 4).
 32. **Special tile domains (question 6):** the domains are `climate.*`, `media_player.*`, `camera.*`, `weather.*` and `image.*` (for haimage). `text`, `image` and `clock` are static and have no domain. A static text tile has no popup.
 33. **Special tile attributes (question 7):** the designer decides which attributes and states each special tile reads, and what the tile shows when one is missing.
@@ -387,6 +386,7 @@ below are decided.
 38. **Basic tile content (O6):** a basic tile (`button`, `landscape`, `portrait`) shows an icon, a name and a state. Its controls section has properties per entity type: a light entity has brightness, a cover entity has position. More properties may follow later; that is not part of this version.
 39. **Controls (question on controls):** controls are disabled by default. A `controls` entry is ignored for every domain except light and cover, and also when a light or cover entity gives no usable control property. Ignored controls are not rendered, so they do not change the tile's layout.
 40. **Control properties (decision 39):** the control property is a Home Assistant state attribute. A light entity has `brightness` (0 to 255). A cover entity has `current_position` (0 to 100). A control is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. The check runs in the viewer, which holds the entity states; the file format only names the attribute.
+41. **Zone settings in the tile (question 8):** all zone settings (split, alignment and background) are set in the tile. A skin does not set them. The content of a zone (icon, name, state and controls) may be set in the skin and in the tile. This supersedes decisions 13, 21 and 24 for zone settings. Open point: whether a zone's background is in the tile only, as this decision says, or may still be set in the skin.
 
 ### 14.2 Open points
 
