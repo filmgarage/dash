@@ -359,12 +359,12 @@ below are decided.
 10. **Preview source:** the skin in the file. A layout never holds a copy of the skin.
 11. **Default skin must be complete** before the renderer and the preview are built.
 12. **Zone properties** on a tile that is not a standard tile are reported and kept in the file.
-14. **Sizes:** the size presets `small`, `medium` and `large` are removed. The default size of a tile is set in the default skin: square 160 × 160, landscape 420 × 160, portrait 160 × 320. Custom tiles (for example weather and climate) get default sizes too; the designer proposes them.
 13. **Zone fills and fill directions** (primary and secondary) may be set at every layer, from the default skin up to the instances in a layout.
+14. **Sizes:** the size presets `small`, `medium` and `large` are removed. The default size of a tile is set in the default skin: square 160 × 160, landscape 420 × 160, portrait 160 × 320. Custom tiles (for example weather and climate) get default sizes too; the designer proposes them.
+15. **Tile gap, ratio and text scale** default to `0px`, `true` and `1`.
 
 ### 14.2 Open points
 
-- **O3. Defaults for tile gap, ratio and text scale** (`0px`, `true`, `1` are proposed).
 - **O4. Default zone alignment** per standard tile: `left` and `top` is proposed, the built-in skin uses `center` and `bottom` for text.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin.
 - **O6. Content field defaults** per standard tile, and the fields per domain.
