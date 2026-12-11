@@ -1,5 +1,6 @@
 // DASH file format 2: shared validation for the editor and the viewer.
 // Pure functions, no DOM. The spec is docs/FILE-FORMAT.md.
+// Exported as window.DashFormat2 in the browser. window.DashFormat is the format 1 module and must not be replaced.
 // The viewer never stops loading because of a value: each invalid value is reported and ignored.
 (function (root) {
   'use strict';
@@ -214,5 +215,5 @@
 
   var api = {load: load, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.DashFormat = api;
+  else root.DashFormat2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
