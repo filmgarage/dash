@@ -405,6 +405,7 @@ below are decided.
 56. **Gauge and history are tile types (question 1, handover):** gauge and history are two tile types, `type: gauge` and `type: history`. Both take a sensor entity. The key `visual` is removed; a `visual` key is reported. Gauge has the fallback fields `fallback-min` and `fallback-max`, used when the entity gives no range (decision 53). History has `hours` (decision 52). Decisions 23 and 36 are superseded.
 57. **Icon shadow (question 2):** the shadow of the icon is adjustable. `icon.frame-size` is a whole percentage, default 120%. `icon.frame-color` is a colour. The allowed range of `frame-size` is not yet decided.
 58. **Zone split per tile (question 3):** the user adjusts the zone split per tile in this version, with a slider in the tile settings. The default split stays 38.1% for landscape and 50% for portrait (decision 19).
+59. **Alpha slider (question 4):** the editor gets an alpha slider next to the colour field for zone colours and tile colours. The file format does not change: the alpha stays part of the colour value (section 7).
 
 ### 14.2 Open points
 
