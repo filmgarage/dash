@@ -433,12 +433,12 @@ below are decided.
 82. **System skin (owner, 11 December):** the system skin is built into the app and cannot be deleted. It holds every setting, and a tile skin spec for every tile. It is the source for a new empty skin. It replaces the system defaults of decision 4 as the lowest layer.
 83. **Basic skin (owner, 11 December):** the basic skin is a copy of the system skin that the user can edit and delete. It is an ordinary skin, not a fallback layer.
 84. **Built-in skins are editable (owner, 11 December):** the built-in skins (modernist, classic, squares, circles and others) may be edited and changed, like any skin. This restores an earlier agreement that had been lost.
+85. **Repair from the system skin (owner, 11 December):** when a tile skin is corrupt, the corrupt part is taken from the system skin where the system skin has that tile skin, as far as possible. A tile skin name that the system skin does not hold (a tile skin the user made) cannot be repaired this way, and the viewer reports it. This answers O9 in part: a missing tile skin is repaired from the system skin under the same rule.
 
 ### 14.2 Open points
 
 - **O4. Default zone alignment** per standard tile. Decided: button (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin. Closed: version 2026.12, see 14.4 and decision 54.
-- **O9. Missing tile skin.** Values fall back under decision 79. Open: when a skin lacks the tile skin an instance names, is that tile skin taken from the system skin, or is the instance reported?
 - **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
 ### 14.3 Verification (not a format decision)
