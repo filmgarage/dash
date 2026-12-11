@@ -46,7 +46,7 @@
   var CONTROL_PROPERTIES = {light: 'brightness', cover: 'current_position'};
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
   // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
-  // Gauge and history are sensor visuals, chosen by the layout key `visual` (spec decision 23).
+  // Gauge and history are tile types that take a sensor entity (spec decision 56).
   var DOMAIN_VISUAL = {
     light: 'light', switch: 'switch', input_boolean: 'switch', button: 'button', fan: 'fan', scene: 'scene',
     script: 'script', input_number: 'slider', sensor: 'sensor', binary_sensor: 'binary', climate: 'climate',
