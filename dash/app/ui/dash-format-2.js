@@ -39,6 +39,8 @@
   };
   // Visuals a sensor entity can take. Chosen in the layout with the key `visual` (spec decision 23).
   var SENSOR_VISUALS = ['sensor', 'gauge', 'history'];
+  // Entity domains that take a controls section (spec decision 39).
+  var CONTROL_DOMAINS = ['light', 'cover'];
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
   // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
   // Gauge and history are sensor visuals, chosen by the layout key `visual` (spec decision 23).
@@ -252,6 +254,8 @@
         var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
         Object.keys(t).forEach(function (sec) {
           if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual'].indexOf(sec) >= 0) return;
+          // Controls only apply to light and cover entities (spec decision 39). Other tiles ignore them silently.
+          if (sec === 'controls' && CONTROL_DOMAINS.indexOf(ot.entity ? ot.entity.split('.')[0] : '') < 0) return;
           if (!STYLE[sec]) { rep(tn, sec, t[sec], 'Not a section in format 2.'); return; }
           checkSection(tn, sec, t[sec]);
         });

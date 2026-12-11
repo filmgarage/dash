@@ -123,6 +123,16 @@ t('visual on a non-sensor entity is reported', () => {
   assert.strictEqual(r.reports.length, 1);
 });
 
+t('controls are ignored silently on a sensor entity', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', controls: {foo: 1}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+});
+
+t('controls are checked on a light entity', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {foo: 1}}]}, 'l.yaml');
+  assert.strictEqual(r.reports.length, 1);
+});
+
 t('popup is kept on a sensor visual (gauge and history have popups too)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', popup: 'history'}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].popup, 'history');
