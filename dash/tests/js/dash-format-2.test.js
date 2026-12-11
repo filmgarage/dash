@@ -247,4 +247,14 @@ t('history hours are checked; on a gauge they are unknown', () => {
   assert.strictEqual(bad.reports[0].property, 'hours');
 });
 
+t('split is held between 5 and 95 (decision 64)', () => {
+  const low = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {primary: {split: 0}}}]}, 'l.yaml');
+  assert.strictEqual(low.doc.tiles[0].zones.primary.split, 5);
+  const high = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {primary: {split: 110}}}]}, 'l.yaml');
+  assert.strictEqual(high.doc.tiles[0].zones.primary.split, 95);
+  assert.deepStrictEqual(high.reports, []);
+  const bad = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {primary: {split: 111}}}]}, 'l.yaml');
+  assert.strictEqual(bad.reports[0].property, 'split');
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

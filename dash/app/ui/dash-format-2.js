@@ -224,8 +224,11 @@
         }
         if (zv['split'] != null) {
           if (z !== 'primary') rep(zw, 'split', zv['split'], 'Only the primary zone has a split.');
-          else if (typeof zv['split'] === 'number' && zv['split'] >= 0 && zv['split'] <= 100) out_z['split'] = zv['split'];
-          else rep(zw, 'split', zv['split'], 'Use a percentage from 0 to 100.');
+          else if (typeof zv['split'] === 'number' && zv['split'] >= 0 && zv['split'] <= 110) {
+            // The value is accepted from 0 to 110 and the split is held between 5 and 95 (decision 64).
+            out_z['split'] = Math.min(95, Math.max(5, zv['split']));
+          }
+          else rep(zw, 'split', zv['split'], 'Use a percentage from 0 to 110. The split is held between 5 and 95.');
         }
         Object.keys(zv).forEach(function (k) {
           if (['background-color', 'align-x', 'align-y', 'split'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
