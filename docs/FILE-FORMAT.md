@@ -367,6 +367,7 @@ below are decided.
 18. **Landscape tile defaults (O4):** primary zone (left) holds the icon, aligned `center` and `center`. Secondary zone (right) holds name and state, aligned `left` horizontally and `center` vertically. Controls are placed in zone `disabled`.
 19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is adjustable per skin and per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
+21. **Skin zones (O9):** a skin may set the zone split and the zone alignment of each standard tile (`std_sq`, `std_ld`, `std_pt`). A single tile may not override them.
 
 ### 14.2 Open points
 
@@ -374,7 +375,6 @@ below are decided.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin.
 - **O6. Content field defaults** per standard tile, and the fields per domain.
 - **O8. Light template shadow:** the square shadow is not changed yet.
-- **O9. Portrait tile placement:** whether a skin's `zones` setting may change the name and state zone for portrait tiles.
 - **O10. Controls on tiles without controls:** ignored, or reported as invalid.
 - **O11. Gauge and history:** the setting that chooses them is not yet defined.
 - **O12. Shape blocks** (`square`, `landscape`, `portrait`) in the skin: whether they may carry zone values.
