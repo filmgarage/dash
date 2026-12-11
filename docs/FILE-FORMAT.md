@@ -350,7 +350,7 @@ below are decided.
 3. **Values come in three kinds:** base values, state values (`on`, `off`, `unavailable`, `pressed_down`) and dark values.
    Per setting, a state value wins over a base value, at any layer. A base value is resolved from the highest layer that
    sets it. The Home Assistant standard colour for a domain and state is a state value of the default skin.
-4. **Layers, lowest to highest:** system defaults, default skin (including default sizes), skin, standard tile (`types`), layout tile.
+4. **Layers, lowest to highest:** system defaults, default skin (including default sizes), general skin, tile skin (decision 73), instance (decision 74). Decision 76 gives the layer order in full.
    Dark values are set per layer, following the same layers.
 5. **Alignment is per zone** (`zones.<zone>.align-x` and `align-y`). Per-element alignment is removed.
 6. **Zones** use nested keys, `zones.primary.background-color` and `zones.secondary.background-color`. The alpha is part of
@@ -421,11 +421,17 @@ below are decided.
 70. **Canvas and layout skin (question 5):** the canvas of a layout is the size of the screen in whole px: `canvas: {width: 1920, height: 1080}`. A layout names its skin with `skin: <name>` and does not contain a copy of the skin (decision 10).
 71. **Style and dark mode in the skin only (question 6):** `style` and `dark-mode` belong to the skin. A layout does not contain them, and the editor does not write them into a layout. One layout can be shown with many skins.
 72. **Domain tiles become basic tiles (question on the handover):** an entity from any domain is placed on a basic tile (`button`, `landscape` or `portrait`), chosen first (decision 26). The old per-domain kinds, such as `light`, are not kept. The editor writes them as `button` with their entity.
+73. **Two levels in a skin (designer and owner, 11 December):** a skin has a general skin and tile skins. The general skin holds the settings for all tiles: colours, dark-mode values and the look of special tiles. A tile skin is the set of differences from the general skin for one tile. A tile skin is named and belongs to the skin file. It replaces the standard-tile layer `types` of decision 4 as the layer of one tile.
+74. **Instances (owner, 11 December):** a layout is a list of instances. An instance is a stamp of one tile skin: it refers to the tile skin by name and sets its position `x` and `y`. Every setting of a tile skin can be overridden on the instance. Size is the exception: a tile skin sets `width` and `height`, and an instance cannot change them once the tile is placed. Decision 66 is superseded in this part (size on the tile skin, not on the layout tile). Open point O7 asks whether position is also fixed once placed.
+75. **One tile skin per tile (owner, 11 December):** a tile skin is linked to one tile. Zone settings (split, alignment and zone background) may be stored in the tile skin. They then apply to that tile only, so they cannot change globally through the skin. This supersedes decisions 41 and 51 for tile skins: a skin may now set zone settings, per tile.
+76. **Layer order (owner, 11 December):** system defaults, default skin (including default sizes per type, decision 14), general skin, tile skin, instance. The highest layer that sets a value wins. The state and dark rules of decisions 3 and 20 apply within every layer.
 
 ### 14.2 Open points
 
 - **O4. Default zone alignment** per standard tile. Decided: button (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin. Closed: version 2026.12, see 14.4 and decision 54.
+- **O7. Position after placement.** Decision 74 fixes the size of an instance. The owner wrote that the placement is definitive, but an instance also sets `x` and `y`. Open: is position also fixed after placement, or may it still move?
+- **O8b. The `types` block.** Decision 2 keeps `std_btn`, `std_ld` and `std_pt` as type keys. Open: do these keys remain as a default per type between the default skin and the general skin, or do tile skins replace them?
 - **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
 ### 14.3 Verification (not a format decision)
