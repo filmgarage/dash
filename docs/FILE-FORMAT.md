@@ -372,8 +372,9 @@ below are decided.
 23. **Sensor visual (O11):** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with no popup (decision in section 4).
 24. **Shape blocks (O12):** the shape blocks of a skin (`button`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 21).
 25. **Light template shadow (O8):** closed. The button shadow belonged to the old `light` tile type, which is removed with the standard tiles. The shadow of a standard tile follows the default skin.
-26. **Basic tile choice (designer Q1):** the user always chooses a basic tile (`button`, `landscape` or `portrait`) first, then an entity. The basic tile does not depend on a domain.
-27. **Special tile choice (designer Q2):** the user chooses a special tile type (`climate`, `media`, `camera`, `weather`, `haimage`), and then an entity of the bound domain. The type is stored in the layout tile.
+26. **Basic tile choice (question 1):** the user always chooses a basic tile (`button`, `landscape` or `portrait`) first, then an entity. The basic tile does not depend on a domain.
+27. **Special tile choice (question 1b):** the user chooses a special tile type (`climate`, `media`, `camera`, `weather`, `haimage`), and then an entity of the bound domain. The type is stored in the layout tile.
+28. **Special tile size (question 2):** each special tile type has a fixed default size in pixels. The designer proposes the sizes. The size is not derived from the basic tile the user chose.
 
 ### 14.2 Open points
 
