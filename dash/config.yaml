@@ -2,6 +2,7 @@ name: DASH
 version: "2026.11.30.4"
 slug: dash
 description: Lightweight Home Assistant dashboards
+url: https://github.com/filmgarage/dash
 stage: experimental
 arch:
   - amd64
@@ -12,6 +13,7 @@ startup: application
 boot: auto
 ingress: true
 ingress_port: 8099
+watchdog: "http://[HOST]:[PORT:8092]/health"
 panel_icon: mdi:view-dashboard-edit-outline
 panel_title: DASH
 panel_admin: true

@@ -185,13 +185,15 @@ async def unlink(app, targets):
     return results
 
 
-async def send_pending(app):
-    """Sends the placeholder to every unlinked screen that is online again. Called each time the list is read."""
+async def send_pending(app, online=None):
+    """Sends the placeholder to every unlinked screen that is online again. Called each time the list is read.
+    `online` is the result of online_devices() when the caller already has it: reading it costs several requests."""
     host = screen_host(app)
     pending = [s for s in app[SCREENS].list() if s["placeholder_pending"] and s["type"] != "manual"]
     if not host or not pending:
         return
-    online = await online_devices(app)
+    if online is None:
+        online = await online_devices(app)
     for screen in pending:
         if not online.get(screen["device_id"]):
             continue

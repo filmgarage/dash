@@ -12,7 +12,7 @@ screen never needs a login menu.
 | Path | Contents |
 |---|---|
 | `repository.yaml` | Makes this repository visible as an HA App repository in Home Assistant. |
-| `dash/` | The DASH HA App. See [dash/README.md](dash/README.md) for setup and screen URLs. |
+| `dash/` | The DASH HA App. See [dash/DOCS.md](dash/DOCS.md) for setup and screen URLs. |
 | `docs/CONTRACT.md` | The contract between the editor front end and the HA App's API. |
 | `docs/DESIGNER.md` | Guide for building the editor front end: delivery, rules and checklist. |
 | `dash/app/ui/status.html` | The status page: monitored entities and their layouts. See [Status page](#status-page). |
@@ -40,19 +40,19 @@ The status page lists the entities that DASH monitors, the layouts that use each
 missing from Home Assistant. Open **DASH** in the sidebar and add `status` to the end of the address in your browser.
 The page is only reachable through Home Assistant's login, not on port 8092.
 
-The address of the page contains a code that is different for every Home Assistant installation, so this README cannot link to it directly. Step by step instructions are in the [status page section of the HA App README](dash/README.md#status-page).
+The address of the page contains a code that is different for every Home Assistant installation, so this README cannot link to it directly. Step by step instructions are in the [status page section of the HA App documentation](dash/DOCS.md#status-page).
 
 ## Safety
 
 The screens are served on your local network only, on port 8092. Read the safety chapter in
-[dash/README.md](dash/README.md) and the network guide in [docs/NETWORK-SECURITY.md](docs/NETWORK-SECURITY.md)
+[dash/DOCS.md](dash/DOCS.md) and the network guide in [docs/NETWORK-SECURITY.md](docs/NETWORK-SECURITY.md)
 before you publish anything. Do not forward port 8092 on your router.
 
 ## Disclaimer
 
 **Use this HA App at your own risk.** It is provided "as is", without warranty of any kind. The author accepts no
 liability for damage, data loss, security incidents or unintended device behaviour. See the disclaimer in
-[dash/README.md](dash/README.md).
+[dash/DOCS.md](dash/DOCS.md).
 
 ## Development
 
@@ -62,3 +62,7 @@ The HA App is written in Python (aiohttp). The tests need no Home Assistant:
 cd dash
 python3 -m unittest discover -s tests -p "test_*.py"
 ```
+
+The editor port (8099) only answers requests that come from Home Assistant's Ingress proxy (`172.30.32.2`). To open the
+editor outside Home Assistant during development, add your address with an environment variable, for example
+`DASH_INGRESS_ALLOW=127.0.0.1`, and send an `X-Ingress-Path` header.
