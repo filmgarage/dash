@@ -42,19 +42,22 @@ Documents without the marker are legacy. The viewer reports them as "legacy form
 
 Values resolve from the lowest level to the highest. A higher level wins.
 
-| Level | Source |
-|---|---|
-| 1 | System defaults (built into the viewer) |
-| 2 | Size preset (`small`, `medium`, `large`) |
-| 3 | Layout |
-| 4 | Skin default (and the shape-specific skin block) |
-| 5 | Skin, per state (`on`, `off`, `unavailable`, `pressed_down`) |
-| 6 | Tile default |
-| 7 | Tile, per state |
+| Level | Source | Decision |
+|---|---|---|
+| 1 | System skin: built into the app, cannot be deleted. Holds every setting and a tile skin for every tile. | 82 |
+| 2 | General skin of the skin the layout uses. Holds the settings for all tiles. | 73 |
+| 3 | Tile skin: the named tile skin an instance refers to. The standard tile skins `std_btn`, `std_ld` and `std_pt` are tile skins too. | 73, 77 |
+| 4 | Instance: the tile as placed in the layout, with its position, its size and any setting it overrides. | 74 |
 
-Dark mode is applied on top of levels 4 and 5 when the active mode is dark.
+**Fallback.** A value that a level does not set comes from the level below. A tile skin that is corrupt is repaired from the system skin where the system skin has that tile skin (85). A tile skin or skin that the app does not know is reported and skipped (86). The basic skin is a copy of the system skin that the user may edit. It is an ordinary skin, not a level (83).
 
-**Explanation.** The cascade lets the skin set the look for every tile, a layout set the exceptions for one screen, and a single tile override one property. The order is the same as before; only the set of properties changes.
+**Within every level** there are three kinds of value:
+
+- A base value.
+- A state value (`on`, `off`, `unavailable`, `pressed_down`). A state value wins over the base value (decision 3).
+- A dark value. It wins over the state value while dark mode is active (decision 20). Dark values exist only in a skin (decision 71).
+
+**Explanation.** The skin gives the look for every tile, the tile skin gives the exceptions for one tile, and the instance gives the placement and the last overrides. A layout never holds a copy of the skin; it names one (decision 70).
 
 ## 3. Tile kinds and shape
 
@@ -76,67 +79,93 @@ Rules:
 
 **Explanation.** Storing the kind keeps the layout stable. A user who resizes a tile will not see its zones jump. Shape is still computed from dimensions for the purpose of selecting the skin block (`button`, `landscape`, `portrait`).
 
-## 4. Standard tiles
+## 4. Tiles
 
-The palette has two kinds of tile. **Basic tiles** (`button`, `landscape`, `portrait`) are the standard tiles. **Special tiles** (`climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image`, `clock`) keep their own look and are bound to a domain (section 4.2).
+The palette has two kinds of tile. **Basic tiles** (`button`, `landscape`, `portrait`) take any entity from any domain. **Special tiles** (`climate`, `media`, `camera`, `weather`, `haimage`, `gauge`, `history`, `text`, `image`, `clock`) have their own look, and most are bound to a domain.
 
-| Standard tile | `kind` | Default entity | Default size |
+### 4.1 Basic tiles
+
+Every skin holds three standard tile skins, one per basic tile. They are the first tile skins of every skin (decision 77).
+
+| Standard tile skin | `kind` | Default size | Limits |
 |---|---|---|---|
-| `std_btn` (Button) | `button` | `light.living_room_placeholder` | 160 × 160 |
-| `std_ld` (Landscape) | `landscape` | `switch.coffee_machine_placeholder` | 420 × 160 |
-| `std_pt` (Portrait) | `portrait` | `sensor.outdoor_temperature_placeholder` | 160 × 320 |
+| `std_btn` | `button` | 160 × 160 px | 20 × 20 to 640 × 640 px |
+| `std_ld` | `landscape` | 420 × 160 px | 20 × 20 to 640 × 640 px |
+| `std_pt` | `portrait` | 160 × 320 px | 20 × 20 to 640 × 640 px |
 
-The user always places a basic tile first, then chooses an entity. A basic tile is not tied to a domain. Every entity of every domain can be placed in a basic tile. The tile shows the state, name and icon of the entity.
+The default sizes live in the system skin (decisions 14 and 45). The user places a basic tile first and then chooses an entity (decision 26). A basic tile shows the icon, the name and the state of its entity (decision 38). It has controls only for the properties listed in section 5.4.
 
-The viewer chooses the visual for a standard tile from the entity's domain:
+The default zone content is: `button` has one zone, `primary`, holding the icon. `landscape` has `primary` (left) for the icon and `secondary` (right) for name and state. `portrait` has `primary` (top) for the icon and `secondary` (bottom) for name and state (decisions 16 to 18).
 
-| Domain | Visual (old type name) | Popup available |
-|---|---|---|
-| `light` | light | yes |
-| `switch`, `input_boolean` | switch | yes |
-| `button` | button | yes |
-| `fan` | fan | yes |
-| `scene` | scene | yes |
-| `script` | script | yes |
-| `input_number` | slider | yes |
-| `sensor` | sensor | yes |
-| `gauge` (type) | gauge | yes |
-| `history` (type) | history | yes |
-| `binary_sensor` | binary | yes |
-| `climate` | climate | yes |
-| `cover` | cover | yes |
-| `lock` | lock | yes |
-| `alarm_control_panel` | alarm | yes |
-| `media_player` | media | yes |
-| `camera` | camera | yes |
-| `weather` | weather | yes |
-| `image` | haimage | yes |
+**Explanation.** The palette has no tile per domain (decision 72). The domain only decides which visual the viewer draws and which controls it offers.
 
-**Explanation.** The palette no longer has one tile per domain. One standard tile can show any entity; the domain only decides which visual and which popup it uses. Gauge and history are separate tile types that take a sensor entity (decision 56).
+The viewer chooses the visual of a basic tile from the domain of its entity:
+
+| Domain | Visual |
+|---|---|
+| `light` | light |
+| `switch`, `input_boolean` | switch |
+| `button` | button |
+| `fan` | fan |
+| `scene` | scene |
+| `script` | script |
+| `input_number` | slider |
+| `sensor` | sensor |
+| `binary_sensor` | binary |
+| `climate` | climate |
+| `cover` | cover |
+| `lock` | lock |
+| `alarm_control_panel` | alarm |
+| `media_player` | media |
+| `camera` | camera |
+| `weather` | weather |
+| `image` | haimage |
 
 **Decision.** An entity whose domain is not in the table uses the generic visual `domain`.
 
-**Decision.** Gauge and history tiles have a popup, like the other domain tiles. The popup is the tile itself, enlarged (decision 31).
+### 4.2 Special tiles
 
-**Open.** The mapping above uses the old type names internally during the transition. The developer decides whether the viewer keeps those names internally or switches to domain-only names. The file format stores only the domain, never the old type name.
+A special tile is chosen by the user as a type, after the basic tile or in its place (decision 27). The type is stored in the file with the key `type` (decision 55).
 
-### 4.1 Popups
+| Type | Domain | Default size | Limits | Background |
+|---|---|---|---|---|
+| `climate` | `climate.*` | 280 × 280 px | 80 × 80 to 960 × 960 px | yes |
+| `media` | `media_player.*` | 480 × 140 px | 80 × 80 to 960 × 960 px | yes |
+| `camera` | `camera.*` | 480 × 280 px | 80 × 80 to 960 × 960 px | yes |
+| `weather` | `weather.*` | 400 × 280 px | 80 × 80 to 960 × 960 px | yes |
+| `haimage` | `image.*` | 200 × 200 px | 80 × 80 to 960 × 960 px | yes |
+| `gauge` | `sensor.*` | the size is set by the user | 80 × 80 to 960 × 960 px | yes |
+| `history` | `sensor.*` | the size is set by the user | 80 × 80 to 960 × 960 px | yes |
+| `text` | none (static) | the size is set by the user | none | no |
+| `image` | none (static) | the size is set by the user | none | yes |
+| `clock` | none (static) | the size is set by the user | none | no |
 
-Each standard tile may open a popup. The popup list is chosen from the domain of the tile's entity. The tile stores only the chosen popup name, not its content.
+The special sizes are the current editor values and are preliminary (decision 44). Gauge and history take a sensor entity (decision 56). Static tiles do not come from Home Assistant, and a static tile has no popup (decision 32).
 
-**Explanation.** Popups depend on the entity type (for example, a light has brightness and colour; a lock has a code). Linking them to the domain keeps the choice valid for the entity the user placed.
+**Decision.** Gauge and history are tile types. They are not a `visual` key (decision 56), and the key `visual` is reported as removed.
 
-### 4.2 Removed tile types
+**Decision.** Special tiles have no zones. A `zones` block on a special or static tile is ignored and reported (decision 30 and 63).
 
-The following types are removed from the palette and from the skin's per-type list. Their code is removed in a later step, after standard tiles render without them.
+**Decision.** The fields of each special type, their attributes and their values are in section 5.4 and decisions 47 and 48.
 
-Removed: `light`, `switch`, `button`, `fan`, `scene`, `script`, `slider`, `sensor`, `binary`, `cover`, `lock`, `alarm`, `shape`.
+### 4.3 Popups
 
-Kept (as static or domain tiles that still have their own look): `climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image`, `clock`.
+The popup of a tile is the tile itself, enlarged (decision 31). It may grow to at most twice its normal size, and it is never more than 80% of the screen in height or width. Text and icon keep their size, and only the layout grows. The aspect ratio of the popup stays the same as the tile's (decision 49). Gauge and history have a popup, like the other special tiles (decision 31). A static text tile has no popup.
 
-**Decision.** Special tiles are chosen by the user as a type, after the basic tile. Each special tile is bound to a domain: the user picks a `climate` tile and then a `climate.*` entity. `text`, `image` and `clock` have no entity domain.
+### 4.4 Names and tap actions
 
-**Decision.** The special tiles and their domains: `climate` is `climate.*`, `media` is `media_player.*`, `camera` is `camera.*`, `weather` is `weather.*` and `haimage` is `image.*`. `text`, `image` and `clock` are static tiles that do not come from Home Assistant. They have no domain. A static text tile has no popup. A static text tile and a clock tile have no background.
+A tile has a `name`, which is the text shown on the tile. It has a `tap-action` with two parts (decision 69):
+
+- `icon`: the action when the icon is tapped. Default `toggle`, which switches the entity directly.
+- `name`: the action when the name is tapped. Default `popup`, which opens the popup.
+
+The values are `toggle`, `popup` and `none`.
+
+### 4.5 Removed tile types and keys
+
+The following types are removed from the palette: `light`, `switch`, `button`, `fan`, `scene`, `script`, `slider`, `sensor`, `binary`, `cover`, `lock`, `alarm` and `shape`. An entity of any of these domains is placed on a basic tile (decision 72). The old per-domain kinds are written as `button` with their entity.
+
+The following keys are removed: `visual` (decision 56), `size` on a tile (decision 68), `kind` on special and static tiles (decision 55), and `dark-mode` and `style` in a layout (decision 71).
 
 ## 5. Sections of a tile
 
@@ -147,24 +176,25 @@ Each element has these property sections:
 | `tile` | Box: background, border, corner radius, shadow, opacity, padding (spacing inside) |
 | `text` | Name: font, size, weight, colour, line spacing, letter spacing |
 | `state` | State text: font, size, weight, colour, line spacing, letter spacing |
-| `icon` | Icon: size, colour, background, shadow (frame-shape) |
-| `content` | Extras: show switch, percentage bars, cover buttons |
-| `controls` | Controls: switch, bar, buttons |
+| `icon` | Icon: size, colour, background, shadow frame |
+| `controls` | Controls of a basic tile: brightness and position (section 5.4) |
+
+The special tile types keep their own fields as flat keys on the tile (decision 55). The `content` block is removed.
 
 ### 5.1 Tile section
 
 | Property | Type | Values | Note |
 |---|---|---|---|
-| `background-color` | colour | including alpha | |
+| `background-color` | colour | including alpha | The tile background covers the whole tile. The skin sets it for all tiles, and a tile skin may override it (decision 42). |
 | `border-width` | length | px | |
 | `border-color` | colour | including alpha | |
 | `border-radius` | length | px | corner radius |
-| `padding` | length (one to four values, separated by spaces) | px, whole numbers 0 to 100 | **spacing inside**: the only spacing that keeps elements away from the tile edge. Example: `8px 12px`. |
+| `padding` | length (one to four values, separated by spaces) | px, whole numbers 0 to 100 | **spacing inside**: the only spacing inside a tile. Example: `8px 12px`. |
 | `opacity` | number 0 to 1 | | for the tile as a whole |
 | `overflow` | enum | `visible`, `hidden` | |
 | `box-shadow` | enum | `none`, `sm`, `md`, `lg` | |
 
-**Explanation.** `padding` is the single source of spacing inside a tile. No other property adds margin or padding, so spacing is always predictable.
+**Explanation.** `padding` is the single source of spacing inside a tile. A zone background is drawn above the tile background, inside its zone (decision 43).
 
 ### 5.2 Icon section
 
@@ -173,15 +203,17 @@ Each element has these property sections:
 | `size` | length | `<number>px` only | Percentage, em, rem and auto are invalid. |
 | `color` | colour | | |
 | `background-color` | colour | | |
-| `frame-show` | boolean | | shows the shadow or frame |
-| `frame-shape` | enum | `none`, `square`, `round`, `icon` | `icon` is a soft shadow in the shape of the glyph |
-| `frame-corners` | length | px or % | used for `square` and `round` only |
-| `zone` | enum | `primary`, `secondary`, `disabled` | |
+| `frame-show` | boolean | | shows the frame (decision 7) |
+| `frame-size` | whole percentage | default `120%` | size of the shadow frame relative to the icon (decision 57). The allowed range is open. |
+| `frame-color` | colour | | colour of the shadow frame (decision 57) |
+| `frame-shape` | enum | `none`, `square`, `round`, `icon` | No decision in this version. Unchanged. |
+| `frame-corners` | length | px or % | used for `square` and `round` only. No decision in this version. |
+| `zone` | enum | `primary`, `secondary`, `disabled` | the zone of the tile the icon is placed in |
 | `order` | integer | | order within the zone |
 
-**Explanation.** The icon size is fixed in pixels so the same tile looks the same on every screen size. The shadow frame is 120% of the icon size by default. The key `icon.frame-size` changes it, and `icon.frame-color` sets its colour (decision 57).
+**Explanation.** The icon size is fixed in pixels, so the same tile looks the same on every screen size.
 
-Removed from the icon section: `padding`, `align-x`, `align-y`, `margin`. Alignment is taken from the zone (section 6).
+**Decision.** Per-element alignment and padding are removed from the icon. The icon's alignment is taken from its zone (decision 5 and section 6).
 
 ### 5.3 Name and state sections
 
@@ -196,42 +228,76 @@ Removed from the icon section: `padding`, `align-x`, `align-y`, `margin`. Alignm
 | `zone` | enum | `primary`, `secondary`, `disabled` | |
 | `order` | integer | | |
 
-Removed from name and state: `text-align` (Alignment), `text-transform` (Capitals), `align-x`, `align-y`. Alignment is taken from the zone.
+**Decision.** The alignment of name and state is taken from the zone (decision 5). The keys `text-align`, `text-transform`, `align-x` and `align-y` are removed from name and state.
 
 ### 5.4 Content and controls
 
-Content and controls use the same zone and order keys as the icon, name and state. `content` no longer contains the show switch and percentage bars as separate options; those now live in the zone the element is placed in.
+**Basic tile content.** A basic tile shows an icon, a name and a state (decision 38).
 
-**Decision.** For a sensor, the controls element has no meaning. A `controls` entry is ignored for tiles without controls: it is not shown, not reported, and kept in the file (decision 39).
+**Controls on a basic tile.** Controls are disabled by default (decision 39). A control is a Home Assistant state attribute, and only two are defined (decision 40):
+
+| Entity domain | Control | Attribute | Range |
+|---|---|---|---|
+| `light` | brightness | `brightness` | 0 to 255 |
+| `cover` | position | `current_position` | 0 to 100 |
+
+A control is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. A `controls` entry is ignored in every other case. It is not shown, not reported, and kept in the file. The viewer checks the attribute, because it holds the entity states.
+
+**Special tile content.** The fields of each special type are flat keys on the tile (decision 55). Their Home Assistant attributes and their values are in decisions 47 and 48. A field that reads an attribute the entity does not carry is hidden, and the rest of the tile stays visible (decision 47).
+
+**Explanation.** The `controls` section does not control anything on a tile without controls, so it has no effect there.
 
 ## 6. Zones
 
-A `zones` block on each basic tile (`button`, `landscape`, `portrait`), with exactly two keys:
+Zones belong to basic tiles. A basic tile has two zones, `primary` and `secondary`, and the element placement and the zone settings are stored per tile. The zone settings of a tile are stored in its tile skin (decision 75), and an instance may override them (decision 74).
 
-```
-zones:
-  primary:
-    background-color: rgba(...)
-    align-x: left | center | right
-    align-y: top | center | bottom
-  secondary:
-    background-color: rgba(...)
-    align-x: left | center | right
-    align-y: top | center | bottom
-```
+### 6.1 What is stored per zone
 
-`split` is a key of the primary zone only: a percentage (decision 58, limits in decision 64). Special, static and sensor tiles have no `zones` block (decision 30).
+For each of `primary` and `secondary`:
 
-Rules:
-- A zone's `background-color` carries its opacity in the alpha channel. There is no separate opacity key for a zone.
-- Every element in a zone (icon, name, state, controls) is aligned by that zone's `align-x` and `align-y`.
-- The zone's alpha does not change the opacity of the elements inside it.
-- `disabled` is not a zone with settings. An element placed in `disabled` is not shown.
-- All zone settings are set in the tile. A skin does not set zones. The content of a zone (icon, name, state and controls) may be set in both the skin and the tile. A tile may also set its element `zone` and `order`.
+| Key | Type | Values | Decision |
+|---|---|---|---|
+| `background-color` | colour | including alpha | 6, 43 |
+| `align-x` | enum | `left`, `center`, `right` | 5 |
+| `align-y` | enum | `top`, `center`, `bottom` | 5 |
 
-**Explanation.** Alignment per zone replaces per-element alignment. It means all elements in the same zone line up, and the user changes one setting instead of several. Transparency is part of the colour, so the file needs one value per zone, not a second opacity property.
+Only the `primary` zone has a `split`:
 
-**Decision.** The zone settings are in the tile, so a skin never changes where the elements of a portrait tile are placed (decision 41).
+| Key | Type | Values | Decision |
+|---|---|---|---|
+| `split` | percentage | 0 to 100 (allowed), 5 to 95 (used) | 19, 58, 64 |
+
+- `split` is the share of the primary zone in the whole tile: the width of a `landscape` tile or the height of a `portrait` tile. The secondary zone takes the rest.
+- The default is 38.1% for `landscape` (160 px of 420 px) and 50% for `portrait` (decision 19).
+- The user adjusts the split per tile with a slider. The slider runs from 0 to 100, and the value that is used is held between 5 and 95, so a zone never disappears (decisions 58 and 64).
+
+### 6.2 What is stored per element
+
+Every element of a basic tile (icon, name, state and controls) has a `zone` and an `order`. The keys are in sections 5.2 and 5.3.
+
+- `zone` is `primary`, `secondary` or `disabled`.
+- An element in `disabled` is not shown.
+- The alignment of an element comes from the zone it is in. Elements in the same zone line up.
+
+### 6.3 Rules
+
+- A zone's `background-color` carries its opacity in the alpha channel. There is no separate opacity key for a zone (decision 6).
+- A zone background is optional. When it is set, it is drawn above the tile background, inside its zone (decision 43).
+- The alpha of a zone does not change the opacity of the elements inside it.
+- The editor has an alpha slider next to every colour field, for zone and tile colours. The alpha stays part of the colour value (decision 59).
+- Zone settings are not set at the general skin level. A `zones` block at the general skin level is reported (decision 63).
+- Special tiles, static tiles and sensor tiles have no zones. A `zones` block on them is ignored and reported (decisions 30 and 63).
+
+### 6.4 Where the zone settings are stored
+
+| Where | What is stored | Decision |
+|---|---|---|
+| Tile skin of the tile (`std_btn`, `std_ld`, `std_pt` or a named tile skin) | `zones`: background, alignment and split per zone; `zone` and `order` per element; any other tile setting that differs from the general skin | 75, 80 |
+| Instance in the layout | Only the overrides the user makes on that tile | 74 |
+
+**Consequence.** A change to the zones of one tile skin changes only the tiles that use that tile skin. Changing the zones of `std_btn` changes every button tile that uses `std_btn` and does not override the zone. To change one tile only, the user makes a named tile skin, for example from a copy of `std_btn`.
+
+**Explanation.** The zones live with the tile, so one tile can have another zone layout without changing the other tiles of its type. Putting them in the tile skin keeps them out of the general skin (decision 63), and the layout only stores its placement and overrides.
 
 ## 7. Colour
 
@@ -242,47 +308,60 @@ Colours accept:
 
 **Explanation.** Alpha is a property of the colour itself, so a zone colour, a tile colour and a border colour all use the same rule.
 
-## 8. Dark mode and states
+## 8. Skins, dark mode and states
 
-### 8.1 Skin document
+### 8.1 Skin file
 
-A skin holds the style of all tiles at the top level, using the sections of section 5, and optional blocks for states,
-dark mode and background:
+A skin file holds one general skin and any number of tile skins.
 
 ```
 format: 2
-tile:  { background-color: "#ffffff", border-radius: 12px, padding: 8px 12px }
-text:  { font-size: 16px, color: "#212121" }
-icon:  { size: 48px, color: "#ff9800" }
-states:
-  on:          { icon: { color: "#ffc107" } }
-  off:         { tile: { background-color: "#fafafa" } }
-  unavailable: { text: { color: "#9e9e9e" } }
-  pressed_down: { tile: { opacity: 0.8 } }
-dark:          { tile: { background-color: "#1c1c1e" } }
-background:    { color: "#fafafa", fit: cover, opacity: 1 }
+general:
+  tile:  { background-color: "#ffffff", border-radius: 12px, padding: 8px 12px }
+  text:  { font-size: 16px, color: "#212121" }
+  icon:  { size: 48px, color: "#ff9800" }
+  states:
+    on:           { icon: { color: "#ffc107" } }
+    off:          { tile: { background-color: "#fafafa" } }
+    unavailable:  { text: { color: "#9e9e9e" } }
+    pressed_down: { tile: { opacity: 0.8 } }
+  dark:           { tile: { background-color: "#1c1c1e" } }
+  background:     { color: "#fafafa", fit: cover, opacity: 1 }
+tile-skins:
+  std_btn: { zones: { primary: { align-x: center, align-y: center } } }
+  std_ld:  { zones: { primary: { split: 38.1 }, secondary: { align-x: left, align-y: center } } }
+  std_pt:  { zones: { primary: { split: 50 } } }
 ```
 
 Rules:
-- Only the section names of section 5 are allowed at the top level, in `states` and in `dark`. Any other name is reported.
-- `states` keys are `on`, `off`, `unavailable` and `pressed_down`. Any other key is reported.
-- `background` has `color` (a colour), `image` (a file name), `fit` (`cover`, `contain`, `fill`) and `opacity` (a number from 0 to 1). Any other key is reported; `opacity` outside 0 to 1 is reported.
-- The property rules of section 5 apply everywhere: `icon.size` in px only, `padding` as in section 5.1, colours as in section 7, `zone` as in section 5.3.
 
-**Explanation.** One skin document covers the whole look; states and dark mode only override what changes, so the same
-rules check every level.
+- The **general skin** holds the settings for all tiles: the sections of section 5 at the top level, `states`, `dark`, and `background`. It also holds the look of special tiles (decision 60) and the default state colours (decision 54). It holds no `zones` (decision 63).
+- The **tile skins** are named blocks. `std_btn`, `std_ld` and `std_pt` are always present in a skin (decision 77). A user adds more by name. A tile skin stores only what differs from the general skin (decision 80). It holds the `zones` of that tile (section 6) and the `zone` and `order` of its elements.
+- Every special tile has a tile skin too, and stores its differences from the general skin there (decision 80).
+- The instance in the layout refers to its tile skin by name. Its size and position are its own (decision 74).
+- A skin never stores a copy of the system skin. A missing value falls back to the general skin, and then to the system skin (decisions 79 and 82).
 
-- States: `on`, `off`, `unavailable`, `pressed_down`.
-- Dark mode: a skin may set `dark` values. They replace the light values at level 4 and 5 when dark mode is active.
-- Dark mode trigger: a `dark-mode` block, allowed in a skin and in a layout, with this shape:
-  - `mode`: `auto`, `dark` or `light`.
-  - With `mode: auto`: `source` is `sun`, `time` or `entity`.
-    - `sun`: `offset` in minutes after (+) or before (−) sunset and sunrise.
-    - `time`: `from` (dark from, HH:MM) and `until` (light from, HH:MM).
-    - `entity`: `entity`, an entity id that is dark while its state is on.
-- Precedence: a layout's `dark-mode` wins over the skin's. The skin sets the default. A layout that has no `dark-mode` block uses the skin's.
+The only allowed names at the top level of `general`, in `states` and in `dark` are the section names of section 5. Any other name is reported.
 
-**Explanation.** These parts are unchanged except that the new colour rule applies to them as well.
+### 8.2 States and dark mode
+
+- States are `on`, `off`, `unavailable` and `pressed_down`. Any other state key is reported.
+- A state value wins over a base value at the same level (decision 3).
+- A dark value wins over a state value while dark mode is active (decision 20). A state value applies in light mode, and for settings that have no dark value.
+- Dark values are set per level, following the same levels as section 2 (decision 4).
+- `background` has `color` (a colour), `image` (a file name), `fit` (`cover`, `contain`, `fill`) and `opacity` (a number from 0 to 1). Any other key is reported, and an `opacity` outside 0 to 1 is reported.
+
+### 8.3 Dark-mode trigger
+
+The `dark-mode` block belongs to the skin only. A layout does not contain it (decision 71). It has this shape:
+
+- `mode`: `auto`, `dark` or `light`.
+- With `mode: auto`, `source` is `sun`, `time` or `entity`.
+  - `sun`: `offset` in minutes after (+) or before (−) sunset and sunrise.
+  - `time`: `from` (dark from, HH:MM) and `until` (light from, HH:MM).
+  - `entity`: `entity`, an entity id that is dark while its state is on.
+
+**Explanation.** A layout names a skin (decision 70), and the skin sets the dark mode, so one layout can be shown with many skins (decision 71).
 
 ## 9. Show flags
 
