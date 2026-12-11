@@ -21,7 +21,7 @@ t('valid zones and show block are kept', () => {
 });
 
 t('icon.size in em is reported and ignored', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'light.a', icon: {size: '1.5em'}}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', icon: {size: '1.5em'}}]}, 'l.yaml');
   assert.strictEqual(r.reports.length, 1);
   assert.strictEqual(r.reports[0].property, 'icon.size');
   assert.ok(r.reports[0].fix.includes('px'));
@@ -29,7 +29,7 @@ t('icon.size in em is reported and ignored', () => {
 });
 
 t('icon.size in px is accepted', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'light.a', icon: {size: '48px'}}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', icon: {size: '48px'}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
 });
 
@@ -61,7 +61,7 @@ t('standard tile takes its kind and default entity', () => {
 });
 
 t('visual follows the domain of the entity', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'climate.house'}, {kind: 'square', entity: 'fan.x'}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'climate.house'}, {kind: 'button', entity: 'fan.x'}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].visual, 'climate');
   assert.strictEqual(r.doc.tiles[1].visual, 'fan');
 });
@@ -90,17 +90,17 @@ t('title is no longer a show flag', () => {
 });
 
 t('tile padding with several values is accepted in a tile', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'light.a', tile: {padding: '8px 12px'}}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', tile: {padding: '8px 12px'}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
 });
 
 t('unknown domain falls back to the generic visual', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'vacuum.robot'}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'vacuum.robot'}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].visual, 'domain');
 });
 
 t('popup is kept on a domain visual', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'light.a', popup: 'brightness'}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', popup: 'brightness'}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].popup, 'brightness');
   assert.deepStrictEqual(r.reports, []);
 });

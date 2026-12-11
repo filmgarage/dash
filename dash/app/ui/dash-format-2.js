@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  var KINDS = ['square', 'landscape', 'portrait'];
+  var KINDS = ['button', 'landscape', 'portrait'];
   var ZONE_NAMES = ['primary', 'secondary'];
   var ZONE_ITEM_VALUES = ['primary', 'secondary', 'disabled'];
   var ALIGN_X = ['left', 'center', 'right'];
@@ -17,7 +17,7 @@
   var CONTENT_KEYS = ['zone', 'order'];
   var CONTROLS_KEYS = ['zone', 'order'];
   var STANDARD = {
-    std_sq: {kind: 'square', entity: 'light.living_room_placeholder', size: [160, 160]},
+    std_btn: {kind: 'button', entity: 'light.living_room_placeholder', size: [160, 160]},
     std_ld: {kind: 'landscape', entity: 'switch.coffee_machine_placeholder', size: [320, 160]},
     std_pt: {kind: 'portrait', entity: 'sensor.outdoor_temperature_placeholder', size: [160, 320]}
   };
@@ -41,7 +41,7 @@
   var NO_POPUP = ['gauge', 'history'];
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
   // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
-  // Gauge and history are sensor visuals, chosen by a setting that is not yet defined in format 2 (open point).
+  // Gauge and history are sensor visuals, chosen by the layout key `visual` (spec decision 23).
   var DOMAIN_VISUAL = {
     light: 'light', switch: 'switch', input_boolean: 'switch', button: 'button', fan: 'fan', scene: 'scene',
     script: 'script', input_number: 'slider', sensor: 'sensor', binary_sensor: 'binary', climate: 'climate',
@@ -227,9 +227,9 @@
         if (!isObj(t)) { rep(tn, '', t, 'A tile must be a mapping.'); return; }
         var ot = {};
         var std = t.standard != null ? STANDARD[t.standard] : null;
-        if (t.standard != null && !std) rep(tn, 'standard', t.standard, 'Use std_sq, std_ld or std_pt.');
+        if (t.standard != null && !std) rep(tn, 'standard', t.standard, 'Use std_btn, std_ld or std_pt.');
         var kind = t.kind != null ? t.kind : (std ? std.kind : null);
-        if (kind == null || KINDS.indexOf(kind) < 0) rep(tn, 'kind', kind, 'Use square, landscape or portrait.');
+        if (kind == null || KINDS.indexOf(kind) < 0) rep(tn, 'kind', kind, 'Use button, landscape or portrait.');
         else ot.kind = kind;
         if (t.standard != null && std) ot.standard = t.standard;
         if (t.entity != null) {

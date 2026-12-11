@@ -62,7 +62,7 @@ Every tile element has a `kind`:
 
 | `kind` | Dimensions | Zones |
 |---|---|---|
-| `square` | width and height equal (ratio 1:1) | one zone: primary |
+| `button` | width and height equal (ratio 1:1) | one zone: primary |
 | `landscape` | width at least 1.5 times height | two zones: primary (left), secondary (right) |
 | `portrait` | height at least 1.5 times width | two zones: primary (top), secondary (bottom) |
 
@@ -72,7 +72,9 @@ Rules:
 - Zones follow `kind`. The default split is 50/50. A skin may set a different split.
 - The user can change the split later (not part of this version).
 
-**Explanation.** Storing the kind keeps the layout stable. A user who resizes a tile will not see its zones jump. Shape is still computed from dimensions for the purpose of selecting the skin block (`square`, `landscape`, `portrait`).
+**Name.** The name `button` describes the aspect ratio only. A button tile may have rounded corners through the corner radius.
+
+**Explanation.** Storing the kind keeps the layout stable. A user who resizes a tile will not see its zones jump. Shape is still computed from dimensions for the purpose of selecting the skin block (`button`, `landscape`, `portrait`).
 
 ## 4. Standard tiles
 
@@ -80,7 +82,7 @@ Standard tiles are the only tile types in the palette. They replace the old doma
 
 | Standard tile | `kind` | Default entity | Default size |
 |---|---|---|---|
-| `std_sq` (Square) | `square` | `light.living_room_placeholder` | 160 × 160 |
+| `std_btn` (Button) | `button` | `light.living_room_placeholder` | 160 × 160 |
 | `std_ld` (Landscape) | `landscape` | `switch.coffee_machine_placeholder` | 420 × 160 |
 | `std_pt` (Portrait) | `portrait` | `sensor.outdoor_temperature_placeholder` | 160 × 320 |
 
@@ -97,7 +99,7 @@ The viewer chooses the visual for a standard tile from the entity's domain:
 | `scene` | scene | yes |
 | `script` | script | yes |
 | `input_number` | slider | yes |
-| `sensor` | sensor | yes |
+| `sensor` | sensor, gauge or history (chosen by the layout key `visual`) | yes; gauge and history: no |
 | `binary_sensor` | binary | yes |
 | `climate` | climate | yes |
 | `cover` | cover | yes |
@@ -107,16 +109,12 @@ The viewer chooses the visual for a standard tile from the entity's domain:
 | `camera` | camera | yes |
 | `weather` | weather | yes |
 | `image` | haimage | yes |
-| `sensor` with device class `gauge` | gauge | no |
-| `sensor` with history enabled | history | no |
 
-**Explanation.** The palette no longer has one tile per domain. One standard tile can show any entity; the domain only decides which visual and which popup it uses. Gauge and history are sensor visuals, chosen by the tile's settings, not by a separate type.
+**Explanation.** The palette no longer has one tile per domain. One standard tile can show any entity; the domain only decides which visual and which popup it uses. Gauge and history are sensor visuals, chosen with the layout key `visual` (decision 23), not by a separate tile type.
 
 **Decision.** An entity whose domain is not in the table uses the generic visual `domain`.
 
 **Decision.** Gauge and history tiles have no popup. A tile with one of these visuals and a popup name is reported and the popup is ignored.
-
-**Open.** Gauge and history are sensor visuals. Which setting chooses them is not yet defined in format 2.
 
 **Open.** The mapping above uses the old type names internally during the transition. The developer decides whether the viewer keeps those names internally or switches to domain-only names. The file format stores only the domain, never the old type name.
 
@@ -132,9 +130,9 @@ The following types are removed from the palette and from the skin's per-type li
 
 Removed: `light`, `switch`, `button`, `fan`, `scene`, `script`, `slider`, `sensor`, `binary`, `cover`, `lock`, `alarm`, `shape`.
 
-Kept (as static or domain tiles that still have their own look): `climate`, `media`, `camera`, `weather`, `haimage`, `gauge`, `history`, `text`, `image`, `clock`.
+Kept (as static or domain tiles that still have their own look): `climate`, `media`, `camera`, `weather`, `haimage`, `text`, `image`, `clock`.
 
-**Open.** Whether `climate`, `media`, `camera`, `weather`, `haimage`, `gauge` and `history` also become part of standard tiles. The current direction is yes, through the domain table. This must be decided before the code is removed.
+**Open.** Whether `climate`, `media`, `camera`, `weather` and `haimage` also become part of standard tiles. The current direction is yes, through the domain table. This must be decided before the code is removed.
 
 ## 5. Sections of a tile
 
@@ -319,7 +317,7 @@ Removed tile types: see section 4.2.
 
 ## 12. Open items
 
-1. The domain mapping for `climate`, `media`, `camera`, `weather`, `haimage`, `gauge` and `history` (section 4.2).
+1. The domain mapping for `climate`, `media`, `camera`, `weather` and `haimage` (section 4.2).
 2. Whether the viewer keeps old type names internally during the transition (section 4).
 3. Behaviour of `controls` for tiles that have no controls (section 5.4).
 4. Portrait tile zone placement against a skin's `zones` setting (section 6).
@@ -341,9 +339,9 @@ below are decided.
 
 1. **Three documents.** The default skin is built in, read-only and always present; it has a value for every setting.
    The skin is one file, with its base values, its states, its `dark` values and one block per standard tile under
-   `types` (`std_sq`, `std_ld`, `std_pt`). The layout is a file of tile instances: where each tile is, its kind, its
+   `types` (`std_btn`, `std_ld`, `std_pt`). The layout is a file of tile instances: where each tile is, its kind, its
    entity, its popup and its differences from the skin. The layout refers to the skin by name. It does not hold a copy.
-2. **Standard tiles are the only types.** `types` has the keys `std_sq`, `std_ld` and `std_pt`. The old type names are not
+2. **Standard tiles are the only types.** `types` has the keys `std_btn`, `std_ld` and `std_pt`. The old type names are not
    keys of the format.
 3. **Values come in three kinds:** base values, state values (`on`, `off`, `unavailable`, `pressed_down`) and dark values.
    Per setting, a state value wins over a base value, at any layer. A base value is resolved from the highest layer that
@@ -360,22 +358,22 @@ below are decided.
 11. **Default skin must be complete** before the renderer and the preview are built.
 12. **Zone properties** on a tile that is not a standard tile are reported and kept in the file.
 13. **Zone fills and fill directions** (primary and secondary) may be set at every layer, from the default skin up to the instances in a layout.
-14. **Sizes:** the size presets `small`, `medium` and `large` are removed. The default size of a tile is set in the default skin: square 160 × 160, landscape 420 × 160, portrait 160 × 320. Custom tiles (for example weather and climate) get default sizes too; the designer proposes them.
+14. **Sizes:** the size presets `small`, `medium` and `large` are removed. The default size of a tile is set in the default skin: button 160 × 160, landscape 420 × 160, portrait 160 × 320. Custom tiles (for example weather and climate) get default sizes too; the designer proposes them.
 15. **Tile gap, ratio and text scale** default to `0px`, `true` and `1`.
-16. **Square tile defaults (O4):** one zone, `primary`, aligned `center` and `center`. Only the icon is shown. Name, state and controls are placed in zone `disabled`, so they are not shown.
+16. **Button tile defaults (O4):** one zone, `primary`, aligned `center` and `center`. Only the icon is shown. Name, state and controls are placed in zone `disabled`, so they are not shown.
 17. **Portrait tile defaults (O4):** primary zone (top) holds the icon, aligned `center` and `center`. Secondary zone (bottom) holds name and state, aligned `center` horizontally and `bottom` vertically. Controls are placed in zone `disabled`.
 18. **Landscape tile defaults (O4):** primary zone (left) holds the icon, aligned `center` and `center`. Secondary zone (right) holds name and state, aligned `left` horizontally and `center` vertically. Controls are placed in zone `disabled`.
 19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is adjustable per skin and per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
-21. **Skin zones (O9):** a skin may set the zone split and the zone alignment of each standard tile (`std_sq`, `std_ld`, `std_pt`). A single tile may not override them.
+21. **Skin zones (O9):** a skin may set the zone split and the zone alignment of each standard tile (`std_btn`, `std_ld`, `std_pt`). A single tile may not override them.
 22. **Controls on tiles without controls (O10):** a `controls` block on a tile that has no controls is ignored. It is not shown and not reported. The file keeps the block.
 23. **Sensor visual (O11):** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with no popup (decision in section 4).
-24. **Shape blocks (O12):** the shape blocks of a skin (`square`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 21).
-25. **Light template shadow (O8):** closed. The square shadow belonged to the old `light` tile type, which is removed with the standard tiles. The shadow of a standard tile follows the default skin.
+24. **Shape blocks (O12):** the shape blocks of a skin (`button`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 21).
+25. **Light template shadow (O8):** closed. The button shadow belonged to the old `light` tile type, which is removed with the standard tiles. The shadow of a standard tile follows the default skin.
 
 ### 14.2 Open points
 
-- **O4. Default zone alignment** per standard tile. Decided: square (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
+- **O4. Default zone alignment** per standard tile. Decided: button (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin. Draft in 14.4, not yet verified.
 - **O6. Content field defaults** per standard tile, and the fields per domain.
 
