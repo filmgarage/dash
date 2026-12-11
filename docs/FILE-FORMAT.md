@@ -376,6 +376,7 @@ below are decided.
 27. **Special tile choice (question 1b):** the user chooses a special tile type (`climate`, `media`, `camera`, `weather`, `haimage`), and then an entity of the bound domain. The type is stored in the layout tile.
 28. **Special tile size (question 2):** each special tile type has a fixed default size in pixels. The designer proposes the sizes. The size is not derived from the basic tile the user chose.
 29. **Special tile resize (question 3):** the user may resize a special tile between a minimum and a maximum size. The designer proposes the limits per type.
+30. **Special tile zones (question 4):** special tiles have no zones. The zone settings of a skin (split and alignment) have no effect on special tiles. Those settings are ignored for domain-specific tiles.
 
 ### 14.2 Open points
 
