@@ -70,14 +70,14 @@ t('volume is read from volume_level and scaled to 0 to 100', () => {
 });
 
 t('history hours default to 24, range 1 to 72 (decision 52)', () => {
-  assert.strictEqual(S.SENSOR.history.hours.def, 24);
-  assert.strictEqual(S.SENSOR.history.hours.min, 1);
-  assert.strictEqual(S.SENSOR.history.hours.max, 72);
+  assert.strictEqual(S.SENSOR.history.fields.hours.def, 24);
+  assert.strictEqual(S.SENSOR.history.fields.hours.min, 1);
+  assert.strictEqual(S.SENSOR.history.fields.hours.max, 72);
 });
 
-t('gauge limits come from the entity with a tile fallback and no default (decision 53)', () => {
-  assert.strictEqual(S.SENSOR.gauge.min.source, 'entity');
-  assert.strictEqual(S.SENSOR.gauge.defaultValue, null);
+t('gauge has fallback fields and no default (decision 53)', () => {
+  assert.ok(S.SENSOR.gauge.fields['fallback-min']);
+  assert.ok(S.SENSOR.gauge.fields['fallback-max']);
 });
 
 t('static text, image and clock tiles have no background (decision 37)', () => {
@@ -107,8 +107,8 @@ t('size parses from 280px 280px', () => {
 });
 
 t('history hours are 1 to 72 (decision 52)', () => {
-  assert.strictEqual(S.checkHistoryHours(24), null);
-  assert.notStrictEqual(S.checkHistoryHours(73), null);
+  assert.strictEqual(S.checkSensorField('history', 'hours', 24), null);
+  assert.notStrictEqual(S.checkSensorField('history', 'hours', 73), null);
 });
 
 t('a state the table does not list uses the generic colours', () => {

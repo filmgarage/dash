@@ -105,22 +105,20 @@ t('popup is kept on a domain visual', () => {
   assert.deepStrictEqual(r.reports, []);
 });
 
-t('visual gauge is kept on a sensor entity', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', visual: 'gauge'}]}, 'l.yaml');
-  assert.strictEqual(r.doc.tiles[0].visual, 'gauge');
+t('type gauge is kept on a sensor entity', () => {
+  const r = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', 'fallback-min': 0, 'fallback-max': 100}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].type, 'gauge');
   assert.deepStrictEqual(r.reports, []);
 });
 
-t('visual with an unknown value is reported', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', visual: 'pie'}]}, 'l.yaml');
-  assert.strictEqual(r.doc.tiles[0].visual, 'sensor');
-  assert.strictEqual(r.reports.length, 1);
+t('visual is removed and reported (decision 56)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', visual: 'gauge'}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'visual');
 });
 
-t('visual on a non-sensor entity is reported', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', visual: 'gauge'}]}, 'l.yaml');
-  assert.strictEqual(r.doc.tiles[0].visual, 'light');
-  assert.strictEqual(r.reports.length, 1);
+t('gauge on a non-sensor entity is reported', () => {
+  const r = F.load({format: 2, tiles: [{type: 'gauge', entity: 'light.a'}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'entity');
 });
 
 t('controls are ignored silently on a sensor entity', () => {
@@ -220,10 +218,10 @@ t('a field outside its range is reported', () => {
   assert.strictEqual(r.reports[0].property, 'target');
 });
 
-t('hours on a history visual are checked; on another visual they are unknown', () => {
-  const ok = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', visual: 'history', hours: 24}]}, 'l.yaml');
+t('history hours are checked; on a gauge they are unknown', () => {
+  const ok = F.load({format: 2, tiles: [{type: 'history', entity: 'sensor.a', hours: 24}]}, 'l.yaml');
   assert.deepStrictEqual(ok.reports, []);
-  const bad = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', hours: 24}]}, 'l.yaml');
+  const bad = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', hours: 24}]}, 'l.yaml');
   assert.strictEqual(bad.reports[0].property, 'hours');
 });
 

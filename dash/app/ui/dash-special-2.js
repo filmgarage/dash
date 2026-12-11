@@ -68,11 +68,11 @@
   // Static tiles: no domain and no background (decisions 32, 37).
   var STATIC = {text: {background: false, popup: false}, image: {background: false}, clock: {background: false}};
 
-  // Sensor visuals (decisions 23, 36, 52, 53). A sensor entity takes one of these with the layout key `visual`.
+  // Sensor tile types (decisions 23 and 36 are superseded: gauge and history are two tile types, 56).
+  // They take a sensor entity. Their fields are flat keys on the tile, as for special tiles.
   var SENSOR = {
-    sensor: {},
-    gauge: {min: {source: 'entity', fallback: 'tile'}, max: {source: 'entity', fallback: 'tile'}, defaultValue: null},
-    history: {hours: {def: 24, min: 1, max: 72}}
+    gauge: {domain: 'sensor', fields: {'fallback-min': {}, 'fallback-max': {}}},
+    history: {domain: 'sensor', fields: {hours: {def: 24, min: 1, max: 72}}}
   };
 
   // Default state colours, Home Assistant 2026.12 (section 14.4). 'on' is the state 'active' in Home Assistant.
@@ -146,9 +146,19 @@
     return checkField(spec, value);
   }
 
-  // Checks the hours of a sensor history visual.
-  function checkHistoryHours(value) {
-    return checkField(SENSOR.history.hours, value);
+  // The fields of a special or sensor tile type, or null when the type is neither.
+  function typeFields(type) {
+    if (SPECIAL[type]) return SPECIAL[type].fields;
+    if (SENSOR[type]) return SENSOR[type].fields;
+    return null;
+  }
+
+  // Checks a field of a sensor tile type, for example checkSensorField('history', 'hours', 24).
+  function checkSensorField(type, field, value) {
+    var s = SENSOR[type];
+    if (!s) return 'Not a sensor tile.';
+    if (!s.fields[field]) return 'Not a field of ' + type + '.';
+    return checkField(s.fields[field], value);
   }
 
   // A size is valid when both sides are within the special tile's limits (decision 44).
@@ -168,7 +178,7 @@
   }
 
   var api = {SPECIAL: SPECIAL, STATIC: STATIC, SENSOR: SENSOR, GENERIC: GENERIC, DOMAIN_STATE: DOMAIN_STATE,
-    stateColour: stateColour, parseSize: parseSize, checkFieldValue: checkFieldValue, checkHistoryHours: checkHistoryHours,
+    stateColour: stateColour, parseSize: parseSize, checkFieldValue: checkFieldValue, checkSensorField: checkSensorField, typeFields: typeFields,
     checkSpecialSize: checkSpecialSize, checkBasicSize: checkBasicSize};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashSpecial2 = api;
