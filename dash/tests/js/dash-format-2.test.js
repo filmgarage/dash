@@ -73,4 +73,30 @@ t('colours: hex with alpha, rgba and named are valid', () => {
   assert.ok(!F.isColour('#ggg'));
 });
 
+t('padding accepts one to four px values up to 100', () => {
+  assert.ok(F.isPadding('8px 12px'));
+  assert.ok(F.isPadding('0'));
+  assert.ok(F.isPadding('100px 0px 50px 1px'));
+  assert.ok(!F.isPadding('101px'));
+  assert.ok(!F.isPadding('1.5px'));
+  assert.ok(!F.isPadding('1px 2px 3px 4px 5px'));
+  assert.ok(!F.isPadding('1em'));
+});
+
+t('title is no longer a show flag', () => {
+  const r = F.load({format: 2, show: {title: true, text: true}}, 's.yaml');
+  assert.strictEqual(r.reports.length, 1);
+  assert.strictEqual(r.reports[0].property, 'title');
+});
+
+t('tile padding with several values is accepted in a tile', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'light.a', tile: {padding: '8px 12px'}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+});
+
+t('unknown domain falls back to the generic visual', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'vacuum.robot'}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].visual, 'domain');
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

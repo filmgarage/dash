@@ -9,7 +9,7 @@
   var ZONE_ITEM_VALUES = ['primary', 'secondary', 'disabled'];
   var ALIGN_X = ['left', 'center', 'right'];
   var ALIGN_Y = ['top', 'center', 'bottom'];
-  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame', 'title'];
+  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame'];
   var TILE_KEYS = ['background-color', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
   var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing', 'zone', 'order'];
   var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'zone', 'order'];
@@ -37,6 +37,8 @@
     'content.cover-buttons': 'Use the zone of the element.'
   };
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
+  // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
+  // Gauge and history are sensor visuals, chosen by a setting that is not yet defined in format 2 (open point).
   var DOMAIN_VISUAL = {
     light: 'light', switch: 'switch', input_boolean: 'switch', button: 'button', fan: 'fan', scene: 'scene',
     script: 'script', input_number: 'slider', sensor: 'sensor', binary_sensor: 'binary', climate: 'climate',
@@ -56,6 +58,18 @@
 
   // Length in px only, for example "48px". Used for the icon size and the tile padding.
   function isPx(v) { return typeof v === 'number' || (typeof v === 'string' && /^\d+(\.\d+)?px$/.test(v.trim())); }
+
+  // Padding: one to four values separated by spaces, each a whole number of px from 0 to 100, for example "8px 12px".
+  function isPadding(v) {
+    var s = typeof v === 'number' ? String(v) : (typeof v === 'string' ? v.trim() : '');
+    if (!s) return false;
+    var parts = s.split(/\s+/);
+    if (parts.length < 1 || parts.length > 4) return false;
+    return parts.every(function (x) {
+      var m = /^(\d{1,3})(px)?$/.exec(x);
+      return !!m && Number(m[1]) <= 100;
+    });
+  }
 
   function isBool(v) { return typeof v === 'boolean'; }
 
@@ -145,7 +159,7 @@
             if (rm) { rep(tn, path, v, rm); return; }
             if (pref[sec].indexOf(p) < 0) { rep(tn, path, v, 'Not a property of ' + sec + ' in format 2.'); return; }
             if (p === 'size' && sec === 'icon' && !isPx(v)) { rep(tn, path, v, 'icon.size: use px only, for example 48px.'); return; }
-            if (p === 'padding' && !isPx(v)) { rep(tn, path, v, 'Use px.'); return; }
+            if (p === 'padding' && !isPadding(v)) { rep(tn, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
             if (/colou?r$/.test(p) && !isColour(v)) { rep(tn, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
             if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(tn, path, v, 'Use primary, secondary or disabled.'); return; }
           });
@@ -157,7 +171,7 @@
     return {doc: out, reports: reports};
   }
 
-  var api = {load: load, isColour: isColour, isPx: isPx, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
+  var api = {load: load, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashFormat = api;
 })(typeof window !== 'undefined' ? window : globalThis);

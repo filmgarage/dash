@@ -112,6 +112,10 @@ The viewer chooses the visual for a standard tile from the entity's domain:
 
 **Explanation.** The palette no longer has one tile per domain. One standard tile can show any entity; the domain only decides which visual and which popup it uses. Gauge and history are sensor visuals, chosen by the tile's settings, not by a separate type.
 
+**Decision.** An entity whose domain is not in the table uses the generic visual `domain`.
+
+**Open.** Gauge and history are sensor visuals. Which setting chooses them is not yet defined in format 2.
+
 **Open.** The mapping above uses the old type names internally during the transition. The developer decides whether the viewer keeps those names internally or switches to domain-only names. The file format stores only the domain, never the old type name.
 
 ### 4.1 Popups
@@ -151,7 +155,7 @@ Each element has these property sections:
 | `border-width` | length | px | |
 | `border-color` | colour | including alpha | |
 | `border-radius` | length | px | corner radius |
-| `padding` | length (one to four values) | px | **spacing inside**: the only spacing that keeps elements away from the tile edge |
+| `padding` | length (one to four values, separated by spaces) | px, whole numbers 0 to 100 | **spacing inside**: the only spacing that keeps elements away from the tile edge. Example: `8px 12px`. |
 | `opacity` | number 0 to 1 | | for the tile as a whole |
 | `overflow` | enum | `visible`, `hidden` | |
 | `box-shadow` | enum | `none`, `sm`, `md`, `lg` | |
@@ -242,7 +246,7 @@ Colours accept:
 
 ## 9. Show flags
 
-`show` is a map of `icon`, `text`, `state`, `switch`, `extras`. Flags decide whether an element is part of the tile at all, before zones apply.
+`show` is a map of `icon`, `text`, `state`, `switch`, `extras`, `frame`. Flags decide whether an element is part of the tile at all, before zones apply.
 
 **Explanation.** A flag turns an element off for the whole tile. A zone set to `disabled` does the same for one element. Keeping both avoids a second meaning for `disabled`.
 
