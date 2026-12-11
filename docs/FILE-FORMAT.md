@@ -384,13 +384,13 @@ below are decided.
 35. **Content field storage (question 10):** the content field values of a special tile are stored in the layout, on the tile. They are not stored in the skin. The type and the entity are stored there too.
 36. **Gauge and history input (question on visual):** gauge and history take a sensor entity. The layout key `visual` on the tile chooses `sensor`, `gauge` or `history`. The value is only valid for sensor entities; another value, or `visual` on another domain, is reported. The visual settings of a gauge or history tile (for example min and max) are defined by the designer.
 37. **Static tiles have no background (question 12):** a static text tile and a clock tile have no background, in the same way as the skin's background is not used for them.
-38. **Basic tile content (O6):** a basic tile (`button`, `landscape`, `portrait`) shows an icon, a name and a state. It has no other content fields and no controls.
+38. **Basic tile content (O6):** a basic tile (`button`, `landscape`, `portrait`) shows an icon, a name and a state. Its controls section has properties per entity type: a light entity has brightness, a cover entity has position. More properties may follow later; that is not part of this version.
 
 ### 14.2 Open points
 
 - **O4. Default zone alignment** per standard tile. Decided: button (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin. Draft in 14.4, not yet verified.
-- **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state only (decision 38). Special tiles: decisions 34 and 35.
+- **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
 ### 14.3 Verification (not a format decision)
 
