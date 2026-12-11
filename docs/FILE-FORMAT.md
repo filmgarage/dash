@@ -134,7 +134,7 @@ Kept (as static or domain tiles that still have their own look): `climate`, `med
 
 **Decision.** Special tiles are chosen by the user as a type, after the basic tile. Each special tile is bound to a domain: the user picks a `climate` tile and then a `climate.*` entity. `text`, `image` and `clock` have no entity domain.
 
-**Decision.** The special tiles and their domains: `climate` is `climate.*`, `media` is `media_player.*`, `camera` is `camera.*`, `weather` is `weather.*` and `haimage` is `image.*`. `text`, `image` and `clock` are static tiles that do not come from Home Assistant. They have no domain. A static text tile has no popup.
+**Decision.** The special tiles and their domains: `climate` is `climate.*`, `media` is `media_player.*`, `camera` is `camera.*`, `weather` is `weather.*` and `haimage` is `image.*`. `text`, `image` and `clock` are static tiles that do not come from Home Assistant. They have no domain. A static text tile has no popup. A static text tile and a clock tile have no background.
 
 ## 5. Sections of a tile
 
@@ -383,6 +383,7 @@ below are decided.
 34. **Content fields (questions 8 and 9):** the designer decides which content fields each special tile has (for example decimals, hours of history, minimum, maximum, target and sparkline hours), their default values and the allowed values. This extends the open point O6.
 35. **Content field storage (question 10):** the content field values of a special tile are stored in the layout, on the tile. They are not stored in the skin. The type and the entity are stored there too.
 36. **Gauge and history input (question on visual):** gauge and history take a sensor entity. The layout key `visual` on the tile chooses `sensor`, `gauge` or `history`. The value is only valid for sensor entities; another value, or `visual` on another domain, is reported. The visual settings of a gauge or history tile (for example min and max) are defined by the designer.
+37. **Static tiles have no background (question 12):** a static text tile and a clock tile have no background, in the same way as the skin's background is not used for them.
 
 ### 14.2 Open points
 
