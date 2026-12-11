@@ -359,10 +359,10 @@ below are decided.
 10. **Preview source:** the skin in the file. A layout never holds a copy of the skin.
 11. **Default skin must be complete** before the renderer and the preview are built.
 12. **Zone properties** on a tile that is not a standard tile are reported and kept in the file.
+13. **Zone fills and fill directions** (primary and secondary) may be set at every layer, from the default skin up to the instances in a layout.
 
 ### 14.2 Open points
 
-- **O1. Zone fills and fill directions** (`none`, `up`, …) for the primary and secondary zone: values, and at which layer they may be set.
 - **O2. Default tile size preset** (`medium` is proposed).
 - **O3. Defaults for tile gap, ratio and text scale** (`0px`, `true`, `1` are proposed).
 - **O4. Default zone alignment** per standard tile: `left` and `top` is proposed, the built-in skin uses `center` and `bottom` for text.
