@@ -41,6 +41,8 @@
   var SENSOR_VISUALS = ['sensor', 'gauge', 'history'];
   // Entity domains that take a controls section (spec decision 39).
   var CONTROL_DOMAINS = ['light', 'cover'];
+  // The control property of each domain: the Home Assistant state attribute that the control reads (spec decision 40).
+  var CONTROL_PROPERTIES = {light: 'brightness', cover: 'current_position'};
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
   // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
   // Gauge and history are sensor visuals, chosen by the layout key `visual` (spec decision 23).
@@ -266,7 +268,7 @@
     return {doc: out, reports: reports};
   }
 
-  var api = {checkDarkMode: checkDarkMode, load: load, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
+  var api = {CONTROL_PROPERTIES: CONTROL_PROPERTIES, checkDarkMode: checkDarkMode, load: load, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashFormat2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

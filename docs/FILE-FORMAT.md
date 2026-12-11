@@ -386,6 +386,7 @@ below are decided.
 37. **Static tiles have no background (question 12):** a static text tile and a clock tile have no background, in the same way as the skin's background is not used for them.
 38. **Basic tile content (O6):** a basic tile (`button`, `landscape`, `portrait`) shows an icon, a name and a state. Its controls section has properties per entity type: a light entity has brightness, a cover entity has position. More properties may follow later; that is not part of this version.
 39. **Controls (question on controls):** controls are disabled by default. A `controls` entry is ignored for every domain except light and cover, and also when a light or cover entity gives no usable control property. Ignored controls are not rendered, so they do not change the tile's layout.
+40. **Control properties (decision 39):** the control property is a Home Assistant state attribute. A light entity has `brightness` (0 to 255). A cover entity has `current_position` (0 to 100). A control is usable when the entity carries that attribute. The check runs in the viewer, which holds the entity states; the file format only names the attribute.
 
 ### 14.2 Open points
 
