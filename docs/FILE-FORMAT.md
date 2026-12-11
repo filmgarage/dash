@@ -412,7 +412,7 @@ below are decided.
 61. **Target module (question 6):** format 2 is validated in `dash/app/ui/dash-format-2.js`, with the special tile data in `dash/app/ui/dash-special-2.js`. `dash-format.js` stays the format 1 module and is not changed for format 2.
 62. **Gauge without range (question 7):** when the entity gives no range and no fallback is set, the viewer shows an empty scale. It shows no message.
 63. **Zones per tile (handover, developer item 1):** the `zones` block is read per basic tile, not from the skin. A `zones` block in the skin is reported. `split` is valid on the primary zone only, from 0 to 100. A `zones` block on a special, static or sensor tile is ignored and reported (decision 30).
-64. **Split limits:** a `split` value is accepted from 0 to 110. The split that is used is held between 5 and 95.
+64. **Split limits:** the split slider runs from 0 to 100, and a `split` value is accepted in that range. The split that is used is held between 5 and 95, so a zone never disappears.
 
 ### 14.2 Open points
 
