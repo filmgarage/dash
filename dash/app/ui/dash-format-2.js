@@ -127,6 +127,52 @@
       rep('document', 'show', doc.show, 'show must be a mapping of flags.');
     }
 
+    // Shared rules for a section of a tile, a skin, a state or dark mode.
+    function checkProp(where, sec, p, v) {
+      var path = sec + '.' + p, rm = REMOVED[path] || REMOVED[p];
+      if (rm) { rep(where, path, v, rm); return; }
+      if (STYLE[sec].indexOf(p) < 0) { rep(where, path, v, 'Not a property of ' + sec + ' in format 2.'); return; }
+      if (p === 'size' && sec === 'icon' && !isPx(v)) { rep(where, path, v, 'icon.size: use px only, for example 48px.'); return; }
+      if (p === 'padding' && !isPadding(v)) { rep(where, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
+      if (/colou?r$/.test(p) && !isColour(v)) { rep(where, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
+      if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(where, path, v, 'Use primary, secondary or disabled.'); return; }
+    }
+    function checkSection(where, sec, block) {
+      if (!isObj(block)) { rep(where, sec, block, 'A section must be a mapping.'); return; }
+      Object.keys(block).forEach(function (p) { checkProp(where, sec, p, block[p]); });
+    }
+    // A skin's style: sections at the top, per state, and in dark mode.
+    function checkStyle(where, block) {
+      if (!isObj(block)) { rep(where, '', block, 'A style block must be a mapping.'); return; }
+      Object.keys(block).forEach(function (sec) {
+        if (!STYLE[sec]) { rep(where, sec, block[sec], 'Not a section in format 2.'); return; }
+        checkSection(where, sec, block[sec]);
+      });
+    }
+    var STYLE = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
+    var STATE_NAMES = ['on', 'off', 'unavailable', 'pressed_down'];
+    var BG_KEYS = ['color', 'image', 'fit', 'opacity'];
+    var base = {};
+    Object.keys(STYLE).forEach(function (sec) { if (doc[sec] != null) base[sec] = doc[sec]; });
+    if (Object.keys(base).length) checkStyle('skin', base);
+    if (doc.states != null) {
+      if (!isObj(doc.states)) rep('document', 'states', doc.states, 'states must be a mapping.');
+      else Object.keys(doc.states).forEach(function (st) {
+        if (STATE_NAMES.indexOf(st) < 0) { rep('states', st, doc.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
+        checkStyle('states.' + st, doc.states[st]);
+      });
+    }
+    if (doc.dark != null) checkStyle('dark', doc.dark);
+    if (doc.background != null) {
+      if (!isObj(doc.background)) rep('document', 'background', doc.background, 'background must be a mapping.');
+      else Object.keys(doc.background).forEach(function (k) {
+        var v = doc.background[k];
+        if (BG_KEYS.indexOf(k) < 0) { rep('background', k, v, 'Use color, image, fit or opacity.'); return; }
+        if (k === 'color' && !isColour(v)) rep('background', k, v, 'Use #rrggbbaa, rgba() or a named colour.');
+        if (k === 'opacity' && !(typeof v === 'number' && v >= 0 && v <= 1)) rep('background', k, v, 'Use a number from 0 to 1.');
+      });
+    }
+
     var tiles = doc.tiles;
     if (Array.isArray(tiles)) {
       out.tiles = [];
@@ -156,19 +202,8 @@
         var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
         Object.keys(t).forEach(function (sec) {
           if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones'].indexOf(sec) >= 0) return;
-          var path0 = sec;
-          if (!pref[sec]) { rep(tn, path0, t[sec], 'Not a section in format 2.'); return; }
-          if (!isObj(t[sec])) { rep(tn, sec, t[sec], 'A section must be a mapping.'); return; }
-          Object.keys(t[sec]).forEach(function (p) {
-            var v = t[sec][p], path = sec + '.' + p;
-            var rm = REMOVED[path] || REMOVED[p];
-            if (rm) { rep(tn, path, v, rm); return; }
-            if (pref[sec].indexOf(p) < 0) { rep(tn, path, v, 'Not a property of ' + sec + ' in format 2.'); return; }
-            if (p === 'size' && sec === 'icon' && !isPx(v)) { rep(tn, path, v, 'icon.size: use px only, for example 48px.'); return; }
-            if (p === 'padding' && !isPadding(v)) { rep(tn, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
-            if (/colou?r$/.test(p) && !isColour(v)) { rep(tn, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
-            if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(tn, path, v, 'Use primary, secondary or disabled.'); return; }
-          });
+          if (!STYLE[sec]) { rep(tn, sec, t[sec], 'Not a section in format 2.'); return; }
+          checkSection(tn, sec, t[sec]);
         });
       });
     } else if (tiles != null) {

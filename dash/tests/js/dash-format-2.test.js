@@ -105,4 +105,23 @@ t('popup is kept on a domain visual', () => {
   assert.deepStrictEqual(r.reports, []);
 });
 
+t('skin style: tile padding and icon size are checked', () => {
+  const ok = F.load({format: 2, tile: {padding: '8px 12px'}, icon: {size: '48px'}}, 'skin.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  const bad = F.load({format: 2, icon: {size: '1.5em'}}, 'skin.yaml');
+  assert.strictEqual(bad.reports[0].property, 'icon.size');
+});
+
+t('skin states and dark mode are checked per state', () => {
+  const r = F.load({format: 2, states: {on: {tile: {'background-color': 'banana'}}, sleeping: {}}, dark: {tile: {'background-color': '#000000'}}}, 'skin.yaml');
+  assert.strictEqual(r.reports.length, 2);
+  assert.strictEqual(r.reports[0].section, 'states.on');
+  assert.strictEqual(r.reports[1].section, 'states');
+});
+
+t('background accepts color, fit and opacity from 0 to 1', () => {
+  assert.deepStrictEqual(F.load({format: 2, background: {color: '#ffffff', opacity: 0.5}}, 'b.yaml').reports, []);
+  assert.strictEqual(F.load({format: 2, background: {opacity: 2}}, 'b.yaml').reports.length, 1);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);
