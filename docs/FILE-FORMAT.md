@@ -377,8 +377,9 @@ below are decided.
 28. **Special tile size (question 2):** each special tile type has a fixed default size in pixels. The designer proposes the sizes. The size is not derived from the basic tile the user chose.
 29. **Special tile resize (question 3):** the user may resize a special tile between a minimum and a maximum size. The designer proposes the limits per type.
 30. **Special tile zones (question 4):** special tiles have no zones. The zone settings of a skin (split and alignment) have no effect on special tiles. Those settings are ignored for domain-specific tiles.
-32. **Special tile domains (question 6):** the domains are `climate.*`, `media_player.*`, `camera.*`, `weather.*` and `image.*` (for haimage). `text`, `image` and `clock` are static and have no domain. A static text tile has no popup.
 31. **Special tile popup (question 5):** the popup of a special tile is the tile itself, enlarged. It may grow to at most twice its normal size. It is never larger than 80% of the screen, in height or in width. Gauge and history are sensor visuals and have no popup (decision 23 and section 4).
+32. **Special tile domains (question 6):** the domains are `climate.*`, `media_player.*`, `camera.*`, `weather.*` and `image.*` (for haimage). `text`, `image` and `clock` are static and have no domain. A static text tile has no popup.
+33. **Special tile attributes (question 7):** the designer decides which attributes and states each special tile reads, and what the tile shows when one is missing.
 
 ### 14.2 Open points
 
