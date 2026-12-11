@@ -427,16 +427,18 @@ below are decided.
 76. **Layer order (owner, 11 December):** system defaults, default skin (including default sizes per type, decision 14), general skin, tile skin, instance. The highest layer that sets a value wins. The state and dark rules of decisions 3 and 20 apply within every layer.
 77. **Standard tile skins are the keys (owner, 11 December):** the keys `std_btn`, `std_ld` and `std_pt` are the tile skins of the three basic tiles (button, landscape, portrait). Every skin has them, so every layout can use them. They replace the `types` block of decision 1. Each one holds the default size of its basic tile, as decision 14 sets. A user makes further tile skins by name, for example from a copy of a standard tile skin. Decision 2 is changed accordingly: the three standard keys are tile skins, not types.
 78. **Skin switch (owner, 11 December):** a layout is linked to one skin. Switching the skin changes every instance that does not override that setting. Overrides on instances are kept.
-79. **Fallback chain (owner, 11 December):** a setting that a tile skin does not set falls back to the skin, and then to the basic skin (the default skin). The basic skin is the lowest layer that holds a value. It is editable and deletable. A missing tile skin name is still open (O9).
+79. **Fallback chain (owner, 11 December):** a setting that a tile skin does not set falls back to the skin, and then to the system skin. The system skin is the ultimate fallback and is always present in the app. The basic skin is not a fallback layer.
 80. **Tile skin for every tile (owner, 11 December):** every tile has its own tile skin, including the special tiles. A tile skin stores only the differences from the skin that are not already in the skin. Every setting that can be set globally in a skin can be overridden in the tile skin.
-81. **Creating a skin (owner, 11 December):** a new skin starts from one of the built-in skins (modernist, classic, squares, circles and others) or from the basic skin. The basic skin always stays available, so a skin can always be built from the lowest level. Decision 9 is superseded in this part.
+81. **Creating a skin (owner, 11 December):** a new skin starts from one of the built-in skins (modernist, classic, squares, circles and others), from the basic skin, or from the system skin. Decision 9 is superseded in this part.
+82. **System skin (owner, 11 December):** the system skin is built into the app and cannot be deleted. It holds every setting, and a tile skin spec for every tile. It is the source for a new empty skin. It replaces the system defaults of decision 4 as the lowest layer.
+83. **Basic skin (owner, 11 December):** the basic skin is a copy of the system skin that the user can edit and delete. It is an ordinary skin, not a fallback layer.
+84. **Built-in skins are editable (owner, 11 December):** the built-in skins (modernist, classic, squares, circles and others) may be edited and changed, like any skin. This restores an earlier agreement that had been lost.
 
 ### 14.2 Open points
 
 - **O4. Default zone alignment** per standard tile. Decided: button (16), portrait (17), landscape (18) and zone splits (19). Nothing open.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin. Closed: version 2026.12, see 14.4 and decision 54.
-- **O9. Missing tile skin.** Values fall back under decision 79. Open: when a skin lacks the tile skin an instance names, is the instance shown with the standard tile skin of its basic tile, or is it reported?
-- **O10. Basic skin deleted.** Open: when the basic skin is deleted, does the system default (layer 1 of decision 76) take its place?
+- **O9. Missing tile skin.** Values fall back under decision 79. Open: when a skin lacks the tile skin an instance names, is that tile skin taken from the system skin, or is the instance reported?
 - **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
 ### 14.3 Verification (not a format decision)
