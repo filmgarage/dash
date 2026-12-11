@@ -105,6 +105,24 @@ t('popup is kept on a domain visual', () => {
   assert.deepStrictEqual(r.reports, []);
 });
 
+t('visual gauge is kept on a sensor entity', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', visual: 'gauge'}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].visual, 'gauge');
+  assert.deepStrictEqual(r.reports, []);
+});
+
+t('visual with an unknown value is reported', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', visual: 'pie'}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].visual, 'sensor');
+  assert.strictEqual(r.reports.length, 1);
+});
+
+t('visual on a non-sensor entity is reported', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', visual: 'gauge'}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].visual, 'light');
+  assert.strictEqual(r.reports.length, 1);
+});
+
 t('popup is kept on a sensor visual (gauge and history have popups too)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', popup: 'history'}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].popup, 'history');

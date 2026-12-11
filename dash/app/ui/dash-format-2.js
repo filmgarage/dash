@@ -37,6 +37,8 @@
     'content.percentage-bars': 'Use the zone of the element.',
     'content.cover-buttons': 'Use the zone of the element.'
   };
+  // Visuals a sensor entity can take. Chosen in the layout with the key `visual` (spec decision 23).
+  var SENSOR_VISUALS = ['sensor', 'gauge', 'history'];
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
   // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
   // Gauge and history are sensor visuals, chosen by the layout key `visual` (spec decision 23).
@@ -237,6 +239,11 @@
         if (ot.entity) {
           var dom = ot.entity.split('.')[0];
           ot.visual = DOMAIN_VISUAL[dom] || 'domain';
+          if (t.visual != null) {
+            if (dom !== 'sensor') rep(tn, 'visual', t.visual, 'visual is only used for sensor entities.');
+            else if (SENSOR_VISUALS.indexOf(t.visual) < 0) rep(tn, 'visual', t.visual, 'Use sensor, gauge or history.');
+            else ot.visual = t.visual;
+          }
         }
         if (t.popup != null) {
           ot.popup = String(t.popup);
@@ -244,7 +251,7 @@
         out.tiles.push(ot);
         var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
         Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual'].indexOf(sec) >= 0) return;
           if (!STYLE[sec]) { rep(tn, sec, t[sec], 'Not a section in format 2.'); return; }
           checkSection(tn, sec, t[sec]);
         });
