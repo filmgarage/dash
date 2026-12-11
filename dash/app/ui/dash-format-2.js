@@ -36,6 +36,8 @@
     'content.percentage-bars': 'Use the zone of the element.',
     'content.cover-buttons': 'Use the zone of the element.'
   };
+  // Visuals that have no popup (spec section 4). A popup set on them is reported and ignored.
+  var NO_POPUP = ['gauge', 'history'];
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
   // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
   // Gauge and history are sensor visuals, chosen by a setting that is not yet defined in format 2 (open point).
@@ -145,6 +147,10 @@
         if (ot.entity) {
           var dom = ot.entity.split('.')[0];
           ot.visual = DOMAIN_VISUAL[dom] || 'domain';
+        }
+        if (t.popup != null) {
+          if (NO_POPUP.indexOf(ot.visual) >= 0) rep(tn, 'popup', t.popup, 'This visual has no popup.');
+          else ot.popup = String(t.popup);
         }
         out.tiles.push(ot);
         var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};

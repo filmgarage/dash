@@ -107,12 +107,14 @@ The viewer chooses the visual for a standard tile from the entity's domain:
 | `camera` | camera | yes |
 | `weather` | weather | yes |
 | `image` | haimage | yes |
-| `sensor` with device class `gauge` | gauge | yes |
-| `sensor` with history enabled | history | yes |
+| `sensor` with device class `gauge` | gauge | no |
+| `sensor` with history enabled | history | no |
 
 **Explanation.** The palette no longer has one tile per domain. One standard tile can show any entity; the domain only decides which visual and which popup it uses. Gauge and history are sensor visuals, chosen by the tile's settings, not by a separate type.
 
 **Decision.** An entity whose domain is not in the table uses the generic visual `domain`.
+
+**Decision.** Gauge and history tiles have no popup. A tile with one of these visuals and a popup name is reported and the popup is ignored.
 
 **Open.** Gauge and history are sensor visuals. Which setting chooses them is not yet defined in format 2.
 

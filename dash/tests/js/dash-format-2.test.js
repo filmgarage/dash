@@ -99,4 +99,10 @@ t('unknown domain falls back to the generic visual', () => {
   assert.strictEqual(r.doc.tiles[0].visual, 'domain');
 });
 
+t('popup is kept on a domain visual', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'square', entity: 'light.a', popup: 'brightness'}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles[0].popup, 'brightness');
+  assert.deepStrictEqual(r.reports, []);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);
