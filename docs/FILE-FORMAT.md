@@ -72,7 +72,7 @@ Every tile element has a `kind`:
 Rules:
 - `kind` is set when the element is created and stored in the file.
 - Resizing may change the shape. It does not change the `kind`, and it does not change the zones.
-- Zones follow `kind`. The default split is 50/50. The tile sets a different split.
+- Zones follow `kind`. The default split is 38.1% for `landscape` (160 px of 420 px) and 50% for `portrait` (decision 19). The tile sets a different split (section 6).
 - The user can change the split per tile in this version.
 
 **Name.** The name `button` describes the aspect ratio only. A button tile may have rounded corners through the corner radius.
