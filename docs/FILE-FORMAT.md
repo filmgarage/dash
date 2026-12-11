@@ -362,10 +362,11 @@ below are decided.
 13. **Zone fills and fill directions** (primary and secondary) may be set at every layer, from the default skin up to the instances in a layout.
 14. **Sizes:** the size presets `small`, `medium` and `large` are removed. The default size of a tile is set in the default skin: square 160 × 160, landscape 420 × 160, portrait 160 × 320. Custom tiles (for example weather and climate) get default sizes too; the designer proposes them.
 15. **Tile gap, ratio and text scale** default to `0px`, `true` and `1`.
+16. **Square tile defaults (O4):** one zone, `primary`, aligned `center` and `center`. Only the icon is shown. Name, state and controls are placed in zone `disabled`, so they are not shown.
 
 ### 14.2 Open points
 
-- **O4. Default zone alignment** per standard tile: `left` and `top` is proposed, the built-in skin uses `center` and `bottom` for text.
+- **O4. Default zone alignment** per standard tile. Square is decided (decision 16). Landscape and portrait are open.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin.
 - **O6. Content field defaults** per standard tile, and the fields per domain.
 - **O7. Dark values against state values:** which wins when both are set for the same setting.
