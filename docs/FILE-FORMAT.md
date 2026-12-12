@@ -93,11 +93,11 @@ Every skin holds three standard tile skins, one per basic tile. They are the fir
 | `std_ld` | `landscape` | 420 × 160 px | 20 × 20 to 640 × 640 px |
 | `std_pt` | `portrait` | 160 × 320 px | 20 × 20 to 640 × 640 px |
 
-The default sizes live in the system skin (decisions 14 and 45). The user places a basic tile first and then chooses an entity (decision 26). A basic tile shows the icon, the name and the state of its entity (decision 38). It has controls only for the properties listed in section 5.4.
+The default sizes live in the system skin (decisions 14 and 45). The user places a basic tile first and then chooses an entity (decision 26). A basic tile shows the icon, the name and the state of its entity (decision 38). It has sliders only for the properties listed in section 5.4.
 
 The default zone content is: `button` has one zone, `primary`, holding the icon. `landscape` has `primary` (left) for the icon and `secondary` (right) for name and state. `portrait` has `primary` (top) for the icon and `secondary` (bottom) for name and state (decisions 16 to 18).
 
-**Explanation.** The palette has no tile per domain (decision 72). The domain only decides which visual the viewer draws and which controls it offers.
+**Explanation.** The palette has no tile per domain (decision 72). The domain only decides which visual the viewer draws and which sliders it offers.
 
 The viewer chooses the visual of a basic tile from the domain of its entity:
 
@@ -177,7 +177,7 @@ Each element has these property sections:
 | `text` | Name: font, size, weight, colour, line spacing, letter spacing |
 | `state` | State text: font, size, weight, colour, line spacing, letter spacing |
 | `icon` | Icon: size, colour, background, shadow frame |
-| `controls` | Controls of a basic tile: brightness and position (section 5.4) |
+| `sliders` | Sliders of a basic tile: brightness and position (section 5.4) |
 
 The special tile types keep their own fields as flat keys on the tile (decision 55). The `content` block is removed.
 
@@ -230,26 +230,26 @@ The special tile types keep their own fields as flat keys on the tile (decision 
 
 **Decision.** The alignment of name and state is taken from the zone (decision 5). The keys `text-align`, `text-transform`, `align-x` and `align-y` are removed from name and state.
 
-### 5.4 Content and controls
+### 5.4 Content and sliders
 
 **Basic tile content.** A basic tile shows an icon, a name and a state (decision 38).
 
-**Controls on a basic tile.** Controls are disabled by default (decision 39). A control is a Home Assistant state attribute, and only two are defined (decision 40):
+**Sliders on a basic tile.** Sliders are disabled by default (decision 39). A slider is a Home Assistant state attribute, and only two are defined (decision 40):
 
 | Entity domain | Control | Attribute | Range |
 |---|---|---|---|
 | `light` | brightness | `brightness` | 0 to 255 |
 | `cover` | position | `current_position` | 0 to 100 |
 
-A control is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. A `controls` entry is ignored in every other case. It is not shown, not reported, and kept in the file. The viewer checks the attribute, because it holds the entity states.
+A slider is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. A `sliders` entry is ignored in every other case. It is not shown, not reported, and kept in the file. The viewer checks the attribute, because it holds the entity states.
 
 **Special tile content.** The fields of each special type are flat keys on the tile (decision 55). Their Home Assistant attributes and their values are in decisions 47 and 48. A field that reads an attribute the entity does not carry is hidden, and the rest of the tile stays visible (decision 47).
 
-**Explanation.** The `controls` section does not control anything on a tile without controls, so it has no effect there.
+**Explanation.** The `sliders` section does not control anything on a tile without sliders, so it has no effect there.
 
-### 5.5 Indicator section
+### 5.5 Controls element
 
-The indicator draws a line or a fill whose length is the brightness of the entity, in percent (decisions 89 to 92). It is stored under `indicator` in the skin, and its position in the tile is set by `zone` and `order` (section 6).
+The controls element draws a line or a fill whose length is the brightness of the entity, in percent (decisions 89 to 92). It is stored under `controls` in the skin, and its position in the tile is set by `zone` and `order` (section 6).
 
 | Key | Values | Default | Meaning |
 |---|---|---|---|
@@ -257,13 +257,13 @@ The indicator draws a line or a fill whose length is the brightness of the entit
 | `place` | `tile`, `zone` | `zone` | `tile`: along the edge of the whole tile. `zone`: inside a zone, in the order of the zone. |
 | `edge` | `top`, `bottom`, `left`, `right` | `bottom` | Only with `kind: tool` and `place: tile`. The side the line runs along. |
 | `direction` | `up`, `right`, `down`, `left` | `right` | Growth direction. Valid values depend on `edge` (below). |
-| `size` | integer, px, 1 to 4000 | 100 | Maximum length of the line. Ignored with `place: tile`. This is the indicator's own key, not the tile size of decision 68. |
+| `size` | integer, px, 1 to 4000 | 100 | Maximum length of the line. Ignored with `place: tile`. This is the controls element's own key, not the tile size of decision 68. |
 | `width` | integer, px, 1 to 200 | 4 | Thickness of the line. |
 | `autoscale` | `true`, `false` | `true` | `true`: the line may use the full available length. |
 | `color` | colour | `#44739e` | Colour of the line. Not used with `kind: fill`. |
 | `align-x` | `left`, `center`, `right` | `center` | Position across the zone with `place: zone` and a vertical line. |
 | `align-y` | `top`, `center`, `bottom` | `center` | Position across the zone with `place: zone` and a horizontal line. |
-| `zone` | `primary`, `secondary`, `disabled` | `secondary` | The zone that holds the indicator. `disabled` hides it. |
+| `zone` | `primary`, `secondary`, `disabled` | `secondary` | The zone that holds the controls element. `disabled` hides it. |
 
 **Lengths.** The value is the brightness of the entity (0 to 100). With no brightness, nothing is drawn (decision 91).
 
@@ -471,7 +471,7 @@ Removed tile types: see section 4.2.
 
 1. The domain mapping for `climate`, `media`, `camera`, `weather` and `haimage` (section 4.2).
 2. Whether the viewer keeps old type names internally during the transition (section 4).
-3. Behaviour of `controls` for tiles that have no controls (section 5.4).
+3. Behaviour of `sliders` for tiles that have no sliders (section 5.4).
 6. Migration: not required. Old files become legacy (section 1).
 
 ## 13. Files to change
@@ -516,7 +516,7 @@ below are decided.
 19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is set per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
 21. **Skin zones (O9):** superseded by decision 41. Zone split and zone alignment are not set in the skin.
-22. **Controls on tiles without controls (O10):** a `controls` block on a tile that has no controls is ignored. It is not shown and not reported. The file keeps the block.
+22. **Sliders on tiles without sliders (O10):** a `sliders` block on a tile that has no sliders is ignored. It is not shown and not reported. The file keeps the block.
 23. **Sensor visual (O11), superseded by decision 56:** a sensor tile has the key `visual` with the values `sensor`, `gauge` or `history`. The user picks it in the layout. It is stored on the layout tile, not in the skin. Gauge and history are different tile types, with a popup (decision in section 4).
 24. **Shape blocks (O12):** the shape blocks of a skin (`button`, `landscape`, `portrait`) hold no zone values. Zone split and zone alignment are set per standard tile only (decision 41).
 25. **Light template shadow (O8):** closed. The button shadow belonged to the old `light` tile type, which is removed with the standard tiles. The shadow of a standard tile follows the default skin.
@@ -532,9 +532,9 @@ below are decided.
 35. **Content field storage (question 10):** the content field values of a special tile are stored in the layout, on the tile. They are not stored in the skin. The type and the entity are stored there too.
 36. **Gauge and history input (question on visual), superseded by decision 56:** gauge and history take a sensor entity. The layout key `visual` on the tile chooses `sensor`, `gauge` or `history`. The value is only valid for sensor entities; another value, or `visual` on another domain, is reported. The visual settings of a gauge or history tile (for example min and max) are defined by the designer.
 37. **Static tiles have no background (question 12):** a static text tile and a clock tile have no background, in the same way as the skin's background is not used for them.
-38. **Basic tile content (O6):** a basic tile (`button`, `landscape`, `portrait`) shows an icon, a name and a state. Its controls section has properties per entity type: a light entity has brightness, a cover entity has position. More properties may follow later; that is not part of this version.
-39. **Controls (question on controls):** controls are disabled by default. A `controls` entry is ignored for every domain except light and cover, and also when a light or cover entity gives no usable control property. Ignored controls are not rendered, so they do not change the tile's layout.
-40. **Control properties (decision 39):** the control property is a Home Assistant state attribute. A light entity has `brightness` (0 to 255). A cover entity has `current_position` (0 to 100). A control is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. The check runs in the viewer, which holds the entity states; the file format only names the attribute.
+38. **Basic tile content (O6):** a basic tile (`button`, `landscape`, `portrait`) shows an icon, a name and a state. Its sliders section has properties per entity type: a light entity has brightness, a cover entity has position. More properties may follow later; that is not part of this version.
+39. **Sliders (question on controls):** sliders are disabled by default. A `sliders` entry is ignored for every domain except light and cover, and also when a light or cover entity gives no usable control property. Ignored sliders are not rendered, so they do not change the tile's layout.
+40. **Slider properties (decision 39):** the slider property is a Home Assistant state attribute. A light entity has `brightness` (0 to 255). A cover entity has `current_position` (0 to 100). A slider is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. The check runs in the viewer, which holds the entity states; the file format only names the attribute.
 41. **Zone settings in the tile (question 8):** all zone settings (split, alignment and background) are set in the tile. A skin does not set them. The content of a zone (icon, name, state and controls) may be set in the skin and in the tile. This supersedes decisions 13, 21 and 24 for zone settings. A zone background is optional (decision 43).
 42. **Tile background (question 8, follow-up):** a tile has its own background colour. The skin sets it for all tiles, and a tile may set its own background to override the skin.
 43. **Zone background (question 8, follow-up):** the tile background covers the whole surface of the tile. A zone background is optional. When it is set, it is shown above the tile background, inside its zone.
@@ -583,10 +583,10 @@ below are decided.
 86. **Unknown items are reported and skipped (owner, 11 December):** a skin or tile skin that the app does not recognise is reported and skipped when the skin is built. An instance that uses an unknown tile skin is skipped; the rest of the layout loads. On (auto)save, the layout offers to remove the unknown instances.
 87. **File shape of a skin (owner, 12 December):** a skin file has a `general` block for the settings of all tiles, a `tile-skins` block with one named block per tile skin, and a `format: 2` marker. The split of a zone is written as a number in percent (`split: 38.1`, `split: 50`), without a unit. Decision 19 is definitive. Section 8.1 gives the example.
 88. **Shape of an instance (owner, 12 December):** when an instance is created, the only values written on it are `width` and `height`, taken from its tile skin. Its position `x` and `y` is placed with it. Every change made afterwards is written into the instance. Section 8.4 gives the example.
-89. **Indicator element (owner, 12 December):** the element that draws a bar or fill from the entity's brightness is named `indicator`. The name `controls` stays with the interactive controls of decisions 39 and 40. For now `indicator` has the bar only; more visuals may follow.
+89. **Controls element (owner, 12 December):** the element that draws a bar or fill from the entity's brightness is named `controls`. The interactive sliders of decisions 39 and 40 are named `sliders`. For now the `controls` element has the bar only; more visuals may follow.
 90. **No legacy `type` key (owner, 12 December):** the key `type` (`tool`, `tile`, `zone`) is not part of format 2. Files in format 1 are converted at migration, not kept in the format.
-91. **No brightness, nothing drawn (owner, 12 December):** when an entity has no brightness, the indicator is not drawn. The editor's fallback of 50% is removed.
-92. **Indicator belongs to format 2 (owner, 12 December):** the indicator is part of the format 2 skin (`format: 2`), not of format 1.
+91. **No brightness, nothing drawn (owner, 12 December):** when an entity has no brightness, the controls element is not drawn. The editor's fallback of 50% is removed.
+92. **Controls element belongs to format 2 (owner, 12 December):** the controls element is part of the format 2 skin (`format: 2`), not of format 1.
 
 ### 14.2 Open points
 
