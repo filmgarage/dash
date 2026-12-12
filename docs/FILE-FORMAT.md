@@ -518,7 +518,8 @@ below are decided.
 17. **Portrait tile defaults (O4):** zone `primary` (top) holds the icon, aligned `center` and `center`. Zone `secondary` (bottom) holds name and state, aligned `center` horizontally and `bottom` vertically. The controls element is in zone `disabled`. The zones are named `primary` (top) and `secondary` (bottom) (owner, 12 December).
 18. **Landscape tile defaults (O4):** zone `primary` (left) holds the icon, aligned `center` and `center`. Zone `secondary` (right) holds name, state and the controls element, aligned `left` horizontally and `center` vertically (owner, 12 December: the controls element is in `secondary`, not `disabled`).
 93. **Default zones per tile kind (owner, 12 December):** the defaults of decisions 16 to 18 are the zone content of each basic tile kind, as listed in section 4.1. The controls element is `disabled` on `button` and `portrait`, and in `secondary` on `landscape`.
-94. **Order inside a zone (owner, 12 December):** the `order` of the elements inside a zone is a sort order the user can change. Defaults set only the zone of each element, not its order. The designer decides the default order of the elements in each zone; open point O12.
+94. **Order inside a zone (owner, 12 December):** the `order` of the elements inside a zone is a sort order the user can change. Defaults set only the zone of each element, not its order. The default order of the elements in each zone is set by decision 95.
+95. **Default order and alignment (owner, 12 December):** the default `order` values are: landscape `secondary`: name 1, state 2, controls 3; portrait `secondary`: name 1, state 2. On `button` the icon is the only element in `primary` and needs no order value. The default alignment of decisions 16 to 18 is confirmed: button `primary` `center` and `center`; landscape `primary` `center` and `center`, `secondary` `left` and `center`; portrait `primary` `center` and `center`, `secondary` `center` and `bottom`. Open point O12 is closed.
 19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is set per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
 21. **Skin zones (O9):** superseded by decision 41. Zone split and zone alignment are not set in the skin.
@@ -600,7 +601,7 @@ below are decided.
 - **O5. Home Assistant standard colours** per domain and state, for the default skin. Closed: version 2026.12, see 14.4 and decision 54.
 - **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
-- **O12. Default order inside zones.** Decision 94 leaves the default `order` of the elements open. Open: the designer sets the default order of icon, name, state and controls in each zone, per basic tile kind.
+- ~~**O12. Default order inside zones.**~~ Closed by decision 95.
 
 ### 14.3 Verification (not a format decision)
 
