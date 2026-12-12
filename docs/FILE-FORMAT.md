@@ -247,6 +247,46 @@ A control is usable when the entity carries that attribute, and the attribute's 
 
 **Explanation.** The `controls` section does not control anything on a tile without controls, so it has no effect there.
 
+### 5.5 Indicator section
+
+The indicator draws a line or a fill whose length is the brightness of the entity, in percent (decisions 89 to 92). It is stored under `indicator` in the skin, and its position in the tile is set by `zone` and `order` (section 6).
+
+| Key | Values | Default | Meaning |
+|---|---|---|---|
+| `kind` | `tool`, `fill` | `tool` | `tool` draws a line. `fill` fills the zone or the tile. |
+| `place` | `tile`, `zone` | `zone` | `tile`: along the edge of the whole tile. `zone`: inside a zone, in the order of the zone. |
+| `edge` | `top`, `bottom`, `left`, `right` | `bottom` | Only with `kind: tool` and `place: tile`. The side the line runs along. |
+| `direction` | `up`, `right`, `down`, `left` | `right` | Growth direction. Valid values depend on `edge` (below). |
+| `size` | integer, px, 1 to 4000 | 100 | Maximum length of the line. Ignored with `place: tile`. This is the indicator's own key, not the tile size of decision 68. |
+| `width` | integer, px, 1 to 200 | 4 | Thickness of the line. |
+| `autoscale` | `true`, `false` | `true` | `true`: the line may use the full available length. |
+| `color` | colour | `#44739e` | Colour of the line. Not used with `kind: fill`. |
+| `align-x` | `left`, `center`, `right` | `center` | Position across the zone with `place: zone` and a vertical line. |
+| `align-y` | `top`, `center`, `bottom` | `center` | Position across the zone with `place: zone` and a horizontal line. |
+| `zone` | `primary`, `secondary`, `disabled` | `secondary` | The zone that holds the indicator. `disabled` hides it. |
+
+**Lengths.** The value is the brightness of the entity (0 to 100). With no brightness, nothing is drawn (decision 91).
+
+- `place: zone`: the available length is the full inner side of the zone when `autoscale` is `true`, otherwise `min(size, inner side)`. The inner side is the zone size minus the tile padding on both sides.
+- `place: tile`: the line runs along `edge` over the full inner side at 100%, starting at the corner that matches `direction`, inside the spacing of the tile. `size` is ignored and `width` gives the thickness.
+- `kind: fill`: the zone (or the whole tile with `place: tile`) fills from its edge in `direction`, to the brightness. A zone fill uses the zone background colour. A tile fill uses the primary background colour of the tile. No `color` is used.
+
+**Valid combinations.**
+
+- `place: tile` with `kind: tool`: `edge` `top` or `bottom` allows `direction` `left` or `right`. `edge` `left` or `right` allows `direction` `up` or `down`.
+- `place: zone` and `kind: fill`: all four directions.
+- An invalid combination is reported. The viewer uses the first valid direction for that edge (`left` for top and bottom, `up` for left and right).
+
+**Drawing order.**
+
+- The line and a tile fill are drawn above the zone backgrounds and fills.
+- A line with `place: zone` is drawn below the element content (icon, name, state).
+- A line with `place: tile` is drawn above the content.
+
+**Validator.** Unknown values for `kind`, `place`, `edge`, `direction`, `zone`, `align-x` and `align-y` are rejected. An invalid combination is reported. `size` with `place: tile` and `color` with `kind: fill` are ignored with a warning.
+
+**Open for the developer.** The drawing order against the content, and the fallback for an invalid combination, are to be confirmed by the developer. The defaults of the table above are the values from the developer's document.
+
 ## 6. Zones
 
 Zones belong to basic tiles. A basic tile has two zones, `primary` and `secondary`, and the element placement and the zone settings are stored per tile. The zone settings of a tile are stored in its tile skin (decision 75), and an instance may override them (decision 74).
@@ -543,6 +583,10 @@ below are decided.
 86. **Unknown items are reported and skipped (owner, 11 December):** a skin or tile skin that the app does not recognise is reported and skipped when the skin is built. An instance that uses an unknown tile skin is skipped; the rest of the layout loads. On (auto)save, the layout offers to remove the unknown instances.
 87. **File shape of a skin (owner, 12 December):** a skin file has a `general` block for the settings of all tiles, a `tile-skins` block with one named block per tile skin, and a `format: 2` marker. The split of a zone is written as a number in percent (`split: 38.1`, `split: 50`), without a unit. Decision 19 is definitive. Section 8.1 gives the example.
 88. **Shape of an instance (owner, 12 December):** when an instance is created, the only values written on it are `width` and `height`, taken from its tile skin. Its position `x` and `y` is placed with it. Every change made afterwards is written into the instance. Section 8.4 gives the example.
+89. **Indicator element (owner, 12 December):** the element that draws a bar or fill from the entity's brightness is named `indicator`. The name `controls` stays with the interactive controls of decisions 39 and 40. For now `indicator` has the bar only; more visuals may follow.
+90. **No legacy `type` key (owner, 12 December):** the key `type` (`tool`, `tile`, `zone`) is not part of format 2. Files in format 1 are converted at migration, not kept in the format.
+91. **No brightness, nothing drawn (owner, 12 December):** when an entity has no brightness, the indicator is not drawn. The editor's fallback of 50% is removed.
+92. **Indicator belongs to format 2 (owner, 12 December):** the indicator is part of the format 2 skin (`format: 2`), not of format 1.
 
 ### 14.2 Open points
 
