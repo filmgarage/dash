@@ -525,7 +525,8 @@ below are decided.
 100. **Type and fields of a special tile are in its tile skin (owner, 12 December):** the key `type` and the flat fields of a special tile (decision 55) are stored in the tile skin, because each special tile has its own tile skin (decision 80). The instance refers to the tile skin by name and may override a field (decision 74). Section 4.2 is read this way.
 101. **Icon name and icon look are different (owner, 12 December):** the key `icon` on a tile is the name of the icon (decision 96). The section `icon` in a skin (section 5.2) is the look of the icon: size, colour, background and frame. The two do not clash, because one is a tile key and the other a skin section.
 102. **The controls element is display only (owner, 12 December):** the controls element (decisions 89 to 92) draws the brightness of the entity. A tap on it does not change the brightness. Changing brightness is done with a slider (decision 39).
-Open point O14: whether basic tiles (`button`, `landscape`, `portrait`) get a popup per entity domain, as the designer proposed. Open point O15: whether a slider is operated by tap only, or also by drag.
+103. **Popup of a basic tile per domain (owner, 12 December, closes O14):** a basic tile (`button`, `landscape`, `portrait`) takes its popup from the domain of its entity: light, switch (and input_boolean), cover, lock, alarm_control_panel, climate, weather and image (haimage). A light with a `brightness` attribute gets the dimmer popup. A light without that attribute gets the on/off popup, as a switch does. Other domains have no popup. A special tile keeps its own popup (decision 31).
+104. **Slider operation (owner, 12 December, closes O15):** a slider (decision 39) is operated by tap and by drag.
 97. **Tap to open the popup (owner, 12 December):** there is no `popup` key on the instance. To stop a tap from opening the popup, the editor writes `tap-action.name: none` (decision 69). The editor shows the switch "Popup on tap" for every entity tile, the basic and the special tiles included. The same rule applies to every tile.
 98. **Hide the whole tile (owner, 12 December):** the flag `show.tile` on an instance is `true` or `false`, default `true`. With `false` the tile is not built and takes no space, the same as a zone set to `hidden`. Any other value is reported and ignored (decision 10). The editor writes it from the switch "Hide tile", which is stored inverted: switch on means `show.tile: false`. A visibility per state is not part of this decision and stays open as an open point.
 19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is set per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
@@ -611,8 +612,8 @@ Open point O14: whether basic tiles (`button`, `landscape`, `portrait`) get a po
 
 - ~~**O12. Default order inside zones.**~~ Closed by decision 95.
 - **O13. Fallback icon per Home Assistant domain.** Decision 96 falls back to `mdi:lightbulb` for every entity. Open: choose a fallback icon per domain (for example `light`, `switch`, `climate`) to use before `mdi:lightbulb`.
-- **O14. Popups for basic tiles.** Open: whether basic tiles (`button`, `landscape`, `portrait`) get a popup per entity domain (light, switch, cover, lock, alarm, climate, weather and image), as in the designer's proposal section 5. Decision 97 already covers the tap-action.
-- **O15. Slider operation.** Open: whether a slider (decision 39) is operated by tap only, or also by drag.
+- ~~**O14. Popups for basic tiles.**~~ Closed by decision 103.
+- ~~**O15. Slider operation.**~~ Closed by decision 104.
 
 ### 14.3 Verification (not a format decision)
 
