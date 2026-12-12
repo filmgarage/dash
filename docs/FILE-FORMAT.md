@@ -520,6 +520,7 @@ below are decided.
 93. **Default zones per tile kind (owner, 12 December):** the defaults of decisions 16 to 18 are the zone content of each basic tile kind, as listed in section 4.1. The controls element is `hidden` on `button` and `portrait`, and in `secondary` on `landscape`.
 94. **Order inside a zone (owner, 12 December):** the `order` of the elements inside a zone is a sort order the user can change. Defaults set only the zone of each element, not its order. The default order of the elements in each zone is set by decision 95.
 95. **Default order and alignment (owner, 12 December):** the default `order` values are: landscape `secondary`: name 1, state 2, controls 3; portrait `secondary`: name 1, state 2. On `button` the icon is the only element in `primary`. The elements in `hidden` need no order; any order is allowed there. The default alignment of decisions 16 to 18 is confirmed: button `primary` `center` and `center`; landscape `primary` `center` and `center`, `secondary` `left` and `center`; portrait `primary` `center` and `center`, `secondary` `center` and `bottom`. Open point O12 is closed.
+96. **Icons in the skin (owner, 12 December):** the general skin has a block `icons` that maps an icon name to its SVG path, for example `mdi:lightbulb`. A tile skin can override an icon. The system skin holds the full MDI set. Any other skin holds only the icons it adds or overrides. A tile names its icon with the key `icon`. If `icon` is empty, the viewer uses the icon attribute of the entity. If that is empty too, it uses `mdi:lightbulb`. The lookup follows the layers of decision 76 and the fallback of decision 79. Open point O13.
 19. **Zone split:** `zones.primary.split` is the share of the primary zone in the whole tile: the width for a landscape tile, the height for a portrait tile. The value is a percentage. The secondary zone takes the rest. The split is set per standard tile. Default for landscape: 38.1%, which is 160 px of 420 px. Default for portrait: 50%.
 20. **Dark wins over state (O7):** in dark mode, a dark value of a setting wins over a state value of that setting. A state value applies in light mode, and for settings that have no dark value.
 21. **Skin zones (O9):** superseded by decision 41. Zone split and zone alignment are not set in the skin.
@@ -602,6 +603,7 @@ below are decided.
 - **O6. Content field defaults** per standard tile, and the fields per domain. Basic tiles: decided, icon, name and state, plus the controls properties of light (brightness) and cover (position) (decision 38). Special tiles: decisions 34 and 35.
 
 - ~~**O12. Default order inside zones.**~~ Closed by decision 95.
+- **O13. Fallback icon per Home Assistant domain.** Decision 96 falls back to `mdi:lightbulb` for every entity. Open: choose a fallback icon per domain (for example `light`, `switch`, `climate`) to use before `mdi:lightbulb`.
 
 ### 14.3 Verification (not a format decision)
 
