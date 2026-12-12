@@ -143,14 +143,75 @@ t('gauge on a non-sensor entity is reported', () => {
   assert.strictEqual(r.reports[0].property, 'entity');
 });
 
-t('controls are ignored silently on a sensor entity', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', controls: {foo: 1}}]}, 'l.yaml');
+t('sliders are ignored silently on a sensor entity', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', sliders: {foo: 1}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
 });
 
-t('controls are checked on a light entity', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {foo: 1}}]}, 'l.yaml');
+t('sliders are checked on a light entity', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', sliders: {foo: 1}}]}, 'l.yaml');
   assert.strictEqual(r.reports.length, 1);
+});
+
+t('controls element: bar on the zone, default values kept', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {kind: 'tool', place: 'zone', width: 6}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.tiles[0].controls.width, 6);
+});
+
+t('controls element: unknown kind is reported', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {kind: 'square'}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'kind');
+});
+
+t('controls element: direction that does not fit the edge falls back and is reported', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, controls: {kind: 'tool', place: 'tile', edge: 'top', direction: 'up'}}}]}, 'l.yaml');
+  assert.ok(r.reports.some(x => x.property === 'direction'));
+  assert.strictEqual(r.doc.tiles[0].overrides.controls.direction, 'left');
+});
+
+t('controls element: size is ignored with place tile, color with kind fill, both reported', () => {
+  const a = F.load({format: 2, tiles: [{kind: 'button', controls: {place: 'tile', size: 50}}]}, 'l.yaml');
+  assert.ok(a.reports.some(x => x.property === 'size'));
+  const b = F.load({format: 2, tiles: [{kind: 'button', controls: {kind: 'fill', color: '#ff0000'}}]}, 'l.yaml');
+  assert.ok(b.reports.some(x => x.property === 'color'));
+});
+
+t('layout: dark-mode and style are reported, not loaded', () => {
+  const r = F.loadLayout({format: 2, skin: 's', 'dark-mode': {mode: 'dark'}, style: {tile: {}}, tiles: []}, 'l.yaml');
+  assert.strictEqual(r.reports.length, 2);
+  assert.strictEqual(r.doc['dark-mode'], undefined);
+});
+
+t('layout: instance without skin is reported and skipped, the rest loads', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [
+    {tile: {x: 0, y: 0, width: 160, height: 160}},
+    {tile: {skin: 'std_btn', x: 200, y: 0, width: 160, height: 160}}]}, 'l.yaml');
+  assert.strictEqual(r.doc.tiles.length, 1);
+  assert.strictEqual(r.doc.tiles[0].x, 200);
+  assert.ok(r.reports.some(x => x.property === 'skin'));
+});
+
+t('layout: unknown tile skin is skipped (decision 86)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'gone', x: 0, y: 0, width: 160, height: 160}}]},
+    'l.yaml', {tileSkinExists: () => false});
+  assert.strictEqual(r.doc.tiles.length, 0);
+  assert.strictEqual(r.reports[0].property, 'skin');
+});
+
+t('layout: position is reported, x and y are used (decision 74)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', position: {x: 1, y: 2}, x: 5, y: 6, width: 160, height: 160}}]}, 'l.yaml');
+  assert.ok(r.reports.some(x => x.property === 'position'));
+  assert.strictEqual(r.doc.tiles[0].x, 5);
+});
+
+t('layout: size outside 20 to 960 and missing size are reported', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 10, height: 160}}, {tile: {skin: 'std_btn', x: 0, y: 0}}]}, 'l.yaml');
+  assert.strictEqual(r.reports.filter(x => x.property === 'width').length, 2);
+});
+
+t('std_ld default size is 420 x 160 (decision 14)', () => {
+  assert.deepStrictEqual(F.STANDARD.std_ld.size, [420, 160]);
 });
 
 t('popup is kept on a sensor visual (gauge and history have popups too)', () => {

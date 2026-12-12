@@ -17,10 +17,17 @@
   var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing', 'zone', 'order'];
   var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color', 'zone', 'order'];
   var CONTENT_KEYS = ['zone', 'order'];
-  var CONTROLS_KEYS = ['zone', 'order'];
+  var SLIDER_KEYS = ['zone', 'order'];
+  // The controls element draws a bar or fill from the brightness of the entity (spec section 5.5, decisions 89 to 92).
+  var CONTROLS_EL_KEYS = ['kind', 'place', 'edge', 'direction', 'size', 'width', 'autoscale', 'color', 'align-x', 'align-y', 'zone'];
+  var CONTROLS_KINDS = ['tool', 'fill'];
+  var CONTROLS_PLACES = ['tile', 'zone'];
+  var CONTROLS_EDGES = ['top', 'bottom', 'left', 'right'];
+  var CONTROLS_DIRECTIONS = ['up', 'right', 'down', 'left'];
+  var CONTROLS_DEFAULTS = {kind: 'tool', place: 'zone', edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center', zone: 'secondary'};
   var STANDARD = {
     std_btn: {kind: 'button', entity: 'light.living_room_placeholder', size: [160, 160]},
-    std_ld: {kind: 'landscape', entity: 'switch.coffee_machine_placeholder', size: [320, 160]},
+    std_ld: {kind: 'landscape', entity: 'switch.coffee_machine_placeholder', size: [420, 160]},
     std_pt: {kind: 'portrait', entity: 'sensor.outdoor_temperature_placeholder', size: [160, 320]}
   };
   // Removed keys and where they went (spec section 11). Reported, never applied.
@@ -39,10 +46,10 @@
     'content.percentage-bars': 'Use the zone of the element.',
     'content.cover-buttons': 'Use the zone of the element.'
   };
-  // Entity domains that take a controls section (spec decision 39).
-  var CONTROL_DOMAINS = ['light', 'cover'];
-  // The control property of each domain: the Home Assistant state attribute that the control reads (spec decision 40).
-  var CONTROL_PROPERTIES = {light: 'brightness', cover: 'current_position'};
+  // Entity domains that take a sliders section (spec decision 39).
+  var SLIDER_DOMAINS = ['light', 'cover'];
+  // The slider property of each domain: the Home Assistant state attribute that the slider reads (spec decision 40).
+  var SLIDER_PROPERTIES = {light: 'brightness', cover: 'current_position'};
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
   // Domains that have a visual. An entity whose domain is not listed uses the generic visual `domain`.
   // Gauge and history are tile types that take a sensor entity (spec decision 56).
@@ -79,6 +86,7 @@
   }
 
   function isBool(v) { return typeof v === 'boolean'; }
+  function isWhole(v) { return typeof v === 'number' && v % 1 === 0; }
 
   var DARK_KEYS = ['mode', 'source', 'offset', 'from', 'until', 'entity'];
   var HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -118,6 +126,41 @@
       if (typeof block.entity === 'string' && ENTITY_ID.test(block.entity)) out.entity = block.entity;
       else rep(where, 'dark-mode.entity', block.entity, 'Use an entity id, for example input_boolean.night.');
     }
+    return out;
+  }
+
+  // The controls element (spec section 5.5). Invalid values fall back to the default and are reported.
+  // A combination of edge and direction that does not fit is reported and set to the first valid direction for that edge.
+  function checkControls(where, block, rep) {
+    var out = {};
+    Object.keys(block).forEach(function (k) {
+      var v = block[k], cw = where + '.controls';
+      if (CONTROLS_EL_KEYS.indexOf(k) < 0) { rep(cw, k, v, 'Not a controls property in format 2.'); return; }
+      if (k === 'kind' && CONTROLS_KINDS.indexOf(v) < 0) { rep(cw, k, v, 'Use tool or fill.'); return; }
+      if (k === 'place' && CONTROLS_PLACES.indexOf(v) < 0) { rep(cw, k, v, 'Use tile or zone.'); return; }
+      if (k === 'edge' && CONTROLS_EDGES.indexOf(v) < 0) { rep(cw, k, v, 'Use top, bottom, left or right.'); return; }
+      if (k === 'direction' && CONTROLS_DIRECTIONS.indexOf(v) < 0) { rep(cw, k, v, 'Use up, right, down or left.'); return; }
+      if (k === 'size' && !(Number.isInteger(v) && v >= 1 && v <= 4000)) { rep(cw, k, v, 'Use a whole px value from 1 to 4000.'); return; }
+      if (k === 'width' && !(Number.isInteger(v) && v >= 1 && v <= 200)) { rep(cw, k, v, 'Use a whole px value from 1 to 200.'); return; }
+      if (k === 'autoscale' && !isBool(v)) { rep(cw, k, v, 'Use true or false.'); return; }
+      if (k === 'color' && !isColour(v)) { rep(cw, k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
+      if (k === 'align-x' && ALIGN_X.indexOf(v) < 0) { rep(cw, k, v, 'Use left, center or right.'); return; }
+      if (k === 'align-y' && ALIGN_Y.indexOf(v) < 0) { rep(cw, k, v, 'Use top, center or bottom.'); return; }
+      if (k === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(cw, k, v, 'Use primary, secondary or disabled.'); return; }
+      out[k] = v;
+    });
+    var kind = out.kind != null ? out.kind : CONTROLS_DEFAULTS.kind;
+    var place = out.place != null ? out.place : CONTROLS_DEFAULTS.place;
+    var edge = out.edge != null ? out.edge : CONTROLS_DEFAULTS.edge;
+    var dir = out.direction != null ? out.direction : CONTROLS_DEFAULTS.direction;
+    if (place === 'tile' && kind === 'tool') {
+      var horizontal = edge === 'top' || edge === 'bottom';
+      var ok = horizontal ? (dir === 'left' || dir === 'right') : (dir === 'up' || dir === 'down');
+      if (!ok && out.direction != null) rep(where + '.controls', 'direction', dir, 'Not valid for edge ' + edge + '. Use ' + (horizontal ? 'left or right' : 'up or down') + '.');
+      if (!ok) out.direction = horizontal ? 'left' : 'up';
+    }
+    if (place === 'tile' && out.size != null) rep(where + '.controls', 'size', out.size, 'Ignored with place tile: the line runs over the full side.');
+    if (kind === 'fill' && out.color != null) rep(where + '.controls', 'color', out.color, 'Ignored with kind fill.');
     return out;
   }
 
@@ -176,9 +219,17 @@
       if (/colou?r$/.test(p) && !isColour(v)) { rep(where, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
       if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(where, path, v, 'Use primary, secondary or disabled.'); return; }
     }
+    // Returns the values that passed the check. Invalid values are reported and left out.
     function checkSection(where, sec, block) {
-      if (!isObj(block)) { rep(where, sec, block, 'A section must be a mapping.'); return; }
-      Object.keys(block).forEach(function (p) { checkProp(where, sec, p, block[p]); });
+      if (!isObj(block)) { rep(where, sec, block, 'A section must be a mapping.'); return {}; }
+      if (sec === 'controls') return checkControls(where, block, rep);
+      var kept = {};
+      Object.keys(block).forEach(function (p) {
+        var n0 = reports.length;
+        checkProp(where, sec, p, block[p]);
+        if (reports.length === n0) kept[p] = block[p];
+      });
+      return kept;
     }
     // A skin's style: sections at the top, per state, and in dark mode.
     function checkStyle(where, block) {
@@ -188,7 +239,7 @@
         checkSection(where, sec, block[sec]);
       });
     }
-    var STYLE = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
+    var STYLE = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, sliders: SLIDER_KEYS, controls: CONTROLS_EL_KEYS};
     var STATE_NAMES = ['on', 'off', 'unavailable', 'pressed_down'];
     var BG_KEYS = ['color', 'image', 'fit', 'opacity'];
     var base = {};
@@ -252,7 +303,6 @@
       return zo;
     }
 
-    function isWhole(v) { return typeof v === 'number' && v % 1 === 0; }
     var tiles = doc.tiles;
     if (Array.isArray(tiles)) {
       out.tiles = [];
@@ -338,8 +388,7 @@
           else rep(tn, 'ratio-lock', t['ratio-lock'], 'Use true or false.');
         }
         out.tiles.push(ot);
-        var pref = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_KEYS};
-        Object.keys(t).forEach(function (sec) {
+                Object.keys(t).forEach(function (sec) {
           if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'tap-action'].indexOf(sec) >= 0) return;
           // Fields of a special tile type, and hours of a history visual, are flat keys on the tile (decision 55).
           var tf = ot.type ? SP.typeFields(ot.type) : null;
@@ -350,10 +399,11 @@
             return;
           }
 
-          // Controls only apply to light and cover entities (spec decision 39). Other tiles ignore them silently.
-          if (sec === 'controls' && CONTROL_DOMAINS.indexOf(ot.entity ? ot.entity.split('.')[0] : '') < 0) return;
+          // Sliders only apply to light and cover entities (spec decision 39). Other tiles ignore them silently.
+          if (sec === 'sliders' && SLIDER_DOMAINS.indexOf(ot.entity ? ot.entity.split('.')[0] : '') < 0) return;
           if (!STYLE[sec]) { rep(tn, sec, t[sec], 'Not a section in format 2.'); return; }
-          checkSection(tn, sec, t[sec]);
+          var kept = checkSection(tn, sec, t[sec]);
+          if (Object.keys(kept).length) ot[sec] = kept;
         });
       });
     } else if (tiles != null) {
@@ -362,7 +412,91 @@
     return {doc: out, reports: reports};
   }
 
-  var api = {CONTROL_PROPERTIES: CONTROL_PROPERTIES, checkDarkMode: checkDarkMode, load: load, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
+  // A layout file (spec section 8.4, decisions 70, 71, 74, 86 and 88). Returns {doc, reports}.
+  // options.skinExists(name) and options.tileSkinExists(skin, name) report unknown skins (decision 86).
+  // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
+  var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles'];
+  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'tap-action', 'ratio-lock'];
+  var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'sliders', 'controls'];
+  var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
+
+  function loadLayout(doc, file, options) {
+    options = options || {};
+    var reports = [];
+    var name = file || 'layout';
+    function rep(section, property, value, fix) {
+      reports.push({file: name, section: section, property: property, value: value, fix: fix});
+    }
+    if (!isObj(doc)) { rep('document', '', doc, 'The file must hold a mapping.'); return {doc: null, reports: reports}; }
+    if (doc.format !== 2) { rep('document', 'format', doc.format, 'Legacy format. Re-save in the editor.'); return {doc: null, reports: reports}; }
+    var out = {format: 2, tiles: []};
+    if (doc.name != null) out.name = String(doc.name);
+    Object.keys(doc).forEach(function (k) {
+      if (LAYOUT_KEYS.indexOf(k) >= 0) return;
+      if (k === 'style' || k === 'dark-mode') rep('document', k, doc[k], k === 'style' ? 'Style is set in the skin, not in the layout (decision 71).' : 'Dark mode is set in the skin, not in the layout (decision 71).');
+      else rep('document', k, doc[k], 'Not a layout key in format 2.');
+    });
+    if (typeof doc.skin === 'string' && doc.skin) {
+      out.skin = doc.skin;
+      if (options.skinExists && !options.skinExists(doc.skin)) rep('document', 'skin', doc.skin, 'Unknown skin. The layout is shown without its skin values (decision 86).');
+    } else {
+      rep('document', 'skin', doc.skin, 'A layout names its skin by name (decision 70).');
+    }
+    if (doc.canvas != null) {
+      var cv = doc.canvas;
+      if (!isObj(cv) || !isWhole(cv.width) || !isWhole(cv.height) || cv.width <= 0 || cv.height <= 0) rep('document', 'canvas', cv, 'Use width and height in whole px, for example 1920 and 1080.');
+      else out.canvas = {width: cv.width, height: cv.height};
+    }
+    if (!Array.isArray(doc.tiles)) {
+      if (doc.tiles != null) rep('document', 'tiles', doc.tiles, 'tiles must be a list of tile blocks.');
+      return {doc: out, reports: reports};
+    }
+    doc.tiles.forEach(function (item, i) {
+      var path = 'tiles[' + i + '].tile';
+      if (!isObj(item) || !isObj(item.tile)) { rep('tiles[' + i + ']', '', item, 'Each instance is a tile block: tile: {skin, x, y, width, height}.'); return; }
+      var t = item.tile;
+      Object.keys(item).forEach(function (k) { if (k !== 'tile') rep('tiles[' + i + ']', k, item[k], 'Only tile is allowed in a list item.'); });
+      Object.keys(t).forEach(function (k) {
+        if (INSTANCE_FORBIDDEN[k]) rep(path, k, t[k], INSTANCE_FORBIDDEN[k]);
+        else if (INSTANCE_KEYS.indexOf(k) < 0 && OVERRIDE_SECTIONS.indexOf(k) < 0 && k !== 'skin') rep(path, k, t[k], 'Not an instance property in format 2.');
+      });
+      if (typeof t.skin !== 'string' || !t.skin) { rep(path, 'skin', t.skin, 'An instance names its tile skin. It is skipped (decision 86).'); return; }
+      if (options.tileSkinExists && !options.tileSkinExists(out.skin, t.skin)) { rep(path, 'skin', t.skin, 'Unknown tile skin. This instance is skipped (decision 86). On save the layout offers to remove it.'); return; }
+      var inst = {skin: t.skin};
+      if (!isWhole(t.x) || !isWhole(t.y) || t.x < 0 || t.y < 0) rep(path, 'x', t.x, 'Use whole px values from 0 for x and y.');
+      else { inst.x = t.x; inst.y = t.y; }
+      if (t.width == null || t.height == null) rep(path, 'width', t.width, 'width and height are written when the tile is placed (decision 88).');
+      else if (!isWhole(t.width) || !isWhole(t.height) || t.width < 20 || t.height < 20 || t.width > 960 || t.height > 960) rep(path, 'width', t.width, 'Use whole px values from 20 to 960 for width and height.');
+      else { inst.width = t.width; inst.height = t.height; }
+      if (t.name != null) { if (typeof t.name === 'string') inst.name = t.name; else rep(path, 'name', t.name, 'Use a text.'); }
+      if (t.entity != null) { if (typeof t.entity === 'string' && ENTITY_ID.test(t.entity)) inst.entity = t.entity; else rep(path, 'entity', t.entity, 'Use a Home Assistant entity id, for example light.kitchen.'); }
+      if (t['ratio-lock'] != null) { if (isBool(t['ratio-lock'])) inst['ratio-lock'] = t['ratio-lock']; else rep(path, 'ratio-lock', t['ratio-lock'], 'Use true or false.'); }
+      if (t['tap-action'] != null) {
+        var ta = t['tap-action'], tao = {};
+        if (!isObj(ta)) rep(path, 'tap-action', ta, 'Use icon and name, each with toggle, popup or none.');
+        else Object.keys(ta).forEach(function (k) {
+          if (['icon', 'name'].indexOf(k) < 0) rep(path, 'tap-action.' + k, ta[k], 'Use icon or name.');
+          else if (['toggle', 'popup', 'none'].indexOf(ta[k]) < 0) rep(path, 'tap-action.' + k, ta[k], 'Use toggle, popup or none.');
+          else tao[k] = ta[k];
+        });
+        inst.tapAction = tao;
+      }
+      // Overrides of the tile skin are checked with the rules of a tile in a skin.
+      var probe = {format: 2, tiles: [{kind: 'button'}]};
+      OVERRIDE_SECTIONS.forEach(function (sec) { if (t[sec] != null) probe.tiles[0][sec] = t[sec]; });
+      var checked = load(probe, name);
+      checked.reports.forEach(function (r) { r.section = r.section.replace('tiles[0]', path); reports.push(r); });
+      if (checked.doc && checked.doc.tiles && checked.doc.tiles[0]) {
+        var ov = checked.doc.tiles[0];
+        inst.overrides = {};
+        OVERRIDE_SECTIONS.forEach(function (sec) { if (ov[sec] !== undefined) inst.overrides[sec] = ov[sec]; });
+      }
+      out.tiles.push(inst);
+    });
+    return {doc: out, reports: reports};
+  }
+
+  var api = {SLIDER_PROPERTIES: SLIDER_PROPERTIES, checkDarkMode: checkDarkMode, load: load, loadLayout: loadLayout, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashFormat2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
