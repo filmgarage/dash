@@ -416,7 +416,7 @@ A layout names its skin and its canvas. It holds the instances of its tiles. It 
 format: 2
 skin: modernist
 canvas: { width: 1920, height: 1080 }
-layout:                       # proposal, open point O16
+layout:
   tile: { background-color: "#2d2b2b", radius: 12px }
   text: { color: "#f8f4f4" }
 tiles:
@@ -532,7 +532,7 @@ below are decided.
 103. **Popup of a basic tile per domain (owner, 12 December, closes O14):** a basic tile (`button`, `landscape`, `portrait`) takes its popup from the domain of its entity: light, switch (and input_boolean), cover, lock, alarm_control_panel, climate, weather and image (haimage). A light with a `brightness` attribute gets the dimmer popup. A light without that attribute gets the on/off popup, as a switch does. Other domains have no popup. A special tile keeps its own popup (decision 31).
 104. **Slider operation (owner, 12 December, closes O15):** a slider (decision 39) is operated by tap and by drag.
 105. **System skin from the defaults (owner, 12 December):** the system skin is built from every default value in this document. Every setting has a value in it (decision 11). The skin the owner builds in the app is the basis for the next revision.
-106. **Layout layer (owner, 12 December; changes decision 71 for `dark-mode` and `background`):** a layer between the tile skin and the instance, with the same keys as the skin for all tiles in one layout: `tile`, `text`, `state`, `icon`, `content`, `controls`, `states` and `dark`. Two keys are added: `dark-mode` and `background`. `style` stays out of the layout, and `size` presets are not used (decision 14). The cascade is system skin, general skin, tile skin, layout layer, instance. The instance wins over the layout layer, and the layout layer wins over the tile skin. The layout layer applies to all tiles of the layout and creates no overrides on single tiles. The key name `layout` and the placement of `dark-mode` and `background` in it are open points O16 and O17.
+106. **Layout layer (owner, 12 December; changes decision 71 for `dark-mode` and `background`):** a layer between the tile skin and the instance, with the same keys as the skin for all tiles in one layout: `tile`, `text`, `state`, `icon`, `content`, `controls`, `states` and `dark`. Two keys are added: `dark-mode` and `background`. `style` stays out of the layout, and `size` presets are not used (decision 14). The cascade is system skin, general skin, tile skin, layout layer, instance. The instance wins over the layout layer, and the layout layer wins over the tile skin. The layout layer applies to all tiles of the layout and creates no overrides on single tiles. The key name is `layout`, and `dark-mode` and `background` sit at the same level as `tile` in it (confirmed by the owner, open points O16 and O17).
 107. **Writing rules for the layout layer (owner, 12 December):** the layout editor writes only to the layout layer. It never writes to the skin file, and it never writes an override on each tile for a layout-wide change. A change to a tile skin or to a skin does not change the layout layer, and a change to the layout layer does not change the skin.
 105. **System skin from the defaults (owner, 12 December):** the system skin is built from every default value in this document: the sizes (decisions 14, 44, 45 and 93), the zone defaults (decisions 16 to 18, 93 and 95), the Home Assistant state colours (section 14.4, decision 54), the icon set (decision 96) and the tile skins of the standard tiles. Every setting has a value in it (decision 11). The owner builds a skin in the app. That skin is the basis for the next revision of the system skin, and it is checked against these defaults before the revision is published.
 97. **Tap to open the popup (owner, 12 December):** there is no `popup` key on the instance. To stop a tap from opening the popup, the editor writes `tap-action.name: none` (decision 69). The editor shows the switch "Popup on tap" for every entity tile, the basic and the special tiles included. The same rule applies to every tile.
@@ -622,8 +622,8 @@ below are decided.
 - **O13. Fallback icon per Home Assistant domain.** Decision 96 falls back to `mdi:lightbulb` for every entity. Open: choose a fallback icon per domain (for example `light`, `switch`, `climate`) to use before `mdi:lightbulb`.
 - ~~**O14. Popups for basic tiles.**~~ Closed by decision 103.
 - ~~**O15. Slider operation.**~~ Closed by decision 104.
-- **O16. Key name of the layout layer.** Open: `layout` is a proposal in decision 106 and in the example of section 8.4. The owner confirms the name before it is final.
-- **O17. Placement of `dark-mode` and `background` in the layout layer.** Open: the owner confirms whether both sit at the same level as `tile` in the layer, as the example shows.
+- ~~**O16. Key name of the layout layer.**~~ Closed by decision 106: the key is `layout`.
+- ~~**O17. Placement of `dark-mode` and `background` in the layout layer.**~~ Closed by decision 106: both sit at the same level as `tile`.
 
 ### 14.3 Verification (not a format decision)
 
