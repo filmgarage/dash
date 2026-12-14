@@ -66,6 +66,28 @@ backgrounds too.
 ## 5. Behaviour
 
 - An element in neither `activate` nor `popup` does nothing on a tap (123). This applies to every tile.
+
+### Actions (decisions 69, 114, 123)
+
+The section `actions` holds what a tap does and what feedback the system gives.
+
+```yaml
+actions:
+  activate: [icon]      # tile, icon, name or state: activates the entity in Home Assistant
+  popup: [name]         # tile, icon, name or state: opens the popup
+  feedback:
+    haptic: true        # true: on, false: off and overrides the layer above
+    audio: true
+    visual: true
+```
+
+- Elements are `tile`, `icon`, `name` and `state`. Each element is in one list only.
+- A list may be empty. An element in neither list does nothing on a tap.
+- Defaults: `activate: [icon]` and `popup: [name]`. In the system skin all feedback is `true`.
+- The section sits in the same layers as the other sections: general skin, tile skin, layout
+  layer and instance. A lower layer is overridden by a higher one.
+- Withdrawn: the keys `icon` and `name` with the values `toggle`, `popup` and `none`.
+
 - A basic tile takes its popup from the domain of its entity. A light with `brightness`
   gets the dimmer popup, otherwise the on/off popup (103).
 - The slider is operated by tap and by drag (104). The bar under `controls` is display only (102).
