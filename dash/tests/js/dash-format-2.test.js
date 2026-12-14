@@ -413,6 +413,14 @@ t('feedback is part of actions, true or false per kind (decision 123)', () => {
   assert.deepStrictEqual(r.doc.tiles[0].tapAction, {feedback: {haptic: false, audio: true}});
 });
 
+t('actions enable is the main switch: true or false (decision 124)', () => {
+  const ok = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {enable: false}}]}, 'l.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  assert.deepStrictEqual(ok.doc.tiles[0].tapAction, {enable: false});
+  const bad = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {enable: 'no'}}]}, 'l.yaml');
+  assert.strictEqual(bad.reports[0].property, 'actions.enable');
+});
+
 t('feedback with a value that is not true or false is reported (decision 123)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {visual: 'yes'}}}]}, 'l.yaml');
   assert.strictEqual(r.reports[0].property, 'actions.feedback.visual');

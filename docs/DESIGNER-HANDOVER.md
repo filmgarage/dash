@@ -1,6 +1,6 @@
 # DASH format 2: handover for the designer
 
-Status: 14 December. This is the state after decisions 97 to 123. Where this file and
+Status: 14 December. This is the state after decisions 97 to 124. Where this file and
 `docs/FILE-FORMAT.md` differ, the spec wins. The spec is the source of truth.
 
 Related: the designer's change list (Claude Doc, in Dutch) at
@@ -73,6 +73,7 @@ The section `actions` holds what a tap does and what feedback the system gives.
 
 ```yaml
 actions:
+  enable: true          # false: the tile does nothing on a tap, and gives no feedback (124)
   activate: [icon]      # tile, icon, name or state: activates the entity in Home Assistant
   popup: [name]         # tile, icon, name or state: opens the popup
   feedback:
@@ -81,6 +82,7 @@ actions:
     visual: true
 ```
 
+- `enable` is the main switch. `false` turns off the tap, the popup and the feedback (124).
 - Elements are `tile`, `icon`, `name` and `state`. Each element is in one list only.
 - A list may be empty. An element in neither list does nothing on a tap.
 - Defaults: `activate: [icon]` and `popup: [name]`. In the system skin all feedback is `true`.

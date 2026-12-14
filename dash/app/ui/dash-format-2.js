@@ -175,7 +175,7 @@
 
   // Returns {doc, reports}. doc holds only the valid values, or null when the file is legacy.
   // The actions section: which elements activate or open a popup, and the feedback (decisions 69, 97, 114 and 123).
-  var ACTION_KEYS = ['activate', 'popup', 'feedback'];
+  var ACTION_KEYS = ['enable', 'activate', 'popup', 'feedback'];
   var ACTION_ELEMENTS = ['tile', 'icon', 'name', 'state'];
   var FEEDBACK_KEYS = ['haptic', 'audio', 'visual'];
   // It can be set in the general skin, a tile skin, the layout layer and on an instance.
@@ -185,6 +185,12 @@
     Object.keys(ta).forEach(function (k) {
       var v = ta[k];
       if (ACTION_KEYS.indexOf(k) < 0) { rep(where, 'actions.' + k, v, 'Use activate, popup or feedback.'); return; }
+      if (k === 'enable') {
+        // The main switch of actions (decision 124). false: the tile does nothing on a tap, and gives no feedback.
+        if (!isBool(v)) rep(where, 'actions.enable', v, 'Use true or false.');
+        else kept.enable = v;
+        return;
+      }
       if (k === 'feedback') {
         // Feedback is part of actions (decision 123). true is on, false is off and overrides the layer above.
         if (!isObj(v)) { rep(where, 'actions.feedback', v, 'feedback is a mapping with haptic, audio and visual.'); return; }
