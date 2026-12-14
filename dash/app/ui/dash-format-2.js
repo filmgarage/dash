@@ -9,7 +9,7 @@
 
   var KINDS = ['button', 'landscape', 'portrait'];
   var ZONE_NAMES = ['primary', 'secondary'];
-  var ZONE_ITEM_VALUES = ['primary', 'secondary', 'hidden'];
+  var ZONE_ITEM_VALUES = ['primary', 'secondary'];
   var ALIGN_X = ['left', 'center', 'right'];
   var ALIGN_Y = ['top', 'center', 'bottom'];
   var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame'];
@@ -146,7 +146,7 @@
       if (k === 'color' && !isColour(v)) { rep(cw, k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
       if (k === 'align-x' && ALIGN_X.indexOf(v) < 0) { rep(cw, k, v, 'Use left, center or right.'); return; }
       if (k === 'align-y' && ALIGN_Y.indexOf(v) < 0) { rep(cw, k, v, 'Use top, center or bottom.'); return; }
-      if (k === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(cw, k, v, 'Use primary, secondary or hidden.'); return; }
+      if (k === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(cw, k, v, 'Use primary or secondary. To hide an element, switch its show flag off (decision 115).'); return; }
       out[k] = v;
     });
     var kind = out.kind != null ? out.kind : CONTROLS_DEFAULTS.kind;
@@ -244,7 +244,7 @@
       if (p === 'frame-size' && !(/^\d{1,3}%$/.test(String(v)))) { rep(where, path, v, 'Use a whole percentage, for example 120%.'); return; }
       if (p === 'padding' && !isPadding(v)) { rep(where, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
       if (/colou?r$/.test(p) && !isColour(v)) { rep(where, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
-      if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(where, path, v, 'Use primary, secondary or hidden.'); return; }
+      if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(where, path, v, 'Use primary or secondary. To hide an element, switch its show flag off (decision 115).'); return; }
     }
     // Returns the values that passed the check. Invalid values are reported and left out.
     function checkSection(where, sec, block) {
