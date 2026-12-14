@@ -391,15 +391,31 @@ t('a gauge keeps the entity range and the fallback (decision 65)', () => {
 });
 
 t('name and actions per tile are kept (decisions 69 and 114)', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', name: 'Woonkamer', actions: {icon: 'toggle', name: 'popup'}}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', name: 'Woonkamer', actions: {activate: ['icon'], popup: ['name']}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
   assert.strictEqual(r.doc.tiles[0].name, 'Woonkamer');
-  assert.deepStrictEqual(r.doc.tiles[0].tapAction, {icon: 'toggle', name: 'popup'});
+  assert.deepStrictEqual(r.doc.tiles[0].tapAction, {activate: ['icon'], popup: ['name']});
 });
 
-t('an unknown tap action is reported', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {icon: 'jump'}}]}, 'l.yaml');
-  assert.strictEqual(r.reports[0].property, 'actions.icon');
+t('an unknown element in a list is reported (decision 123)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {activate: ['jump']}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'actions.activate');
+});
+
+t('an element in both lists is reported (decision 123)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {activate: ['icon'], popup: ['icon']}}]}, 'l.yaml');
+  assert.ok(r.reports.some(x => x.fix && /one list only/.test(x.fix)));
+});
+
+t('feedback is part of actions, true or false per kind (decision 123)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {haptic: false, audio: true}}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.deepStrictEqual(r.doc.tiles[0].tapAction, {feedback: {haptic: false, audio: true}});
+});
+
+t('feedback with a value that is not true or false is reported (decision 123)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {visual: 'yes'}}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'actions.feedback.visual');
 });
 
 t('a layout keeps its skin name and canvas (decisions 10 and 70)', () => {
@@ -482,11 +498,11 @@ t('special field values on an instance are checked against the tile type (decisi
   assert.strictEqual(r.doc.tiles[0].special.target, 21.5);
 });
 
-t('actions in the layout layer are the default for all tiles, a tile overrides them (decision 114)', () => {
-  const r = F.loadLayout({format: 2, skin: 'default', layout: {actions: {icon: 'popup', name: 'none'}}, tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, actions: {name: 'popup'}}}]}, 'layout.yaml');
+t('actions in the layout layer are the default for all tiles, a tile overrides them (decisions 114 and 123)', () => {
+  const r = F.loadLayout({format: 2, skin: 'default', layout: {actions: {activate: ['icon'], popup: ['name'], feedback: {haptic: true}}}, tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, actions: {popup: ['name', 'state']}}}]}, 'layout.yaml');
   assert.deepStrictEqual(r.reports, []);
-  assert.deepStrictEqual(r.doc.layout.actions, {icon: 'popup', name: 'none'});
-  assert.deepStrictEqual(r.doc.tiles[0].tapAction, {name: 'popup'});
+  assert.deepStrictEqual(r.doc.layout.actions, {activate: ['icon'], popup: ['name'], feedback: {haptic: true}});
+  assert.deepStrictEqual(r.doc.tiles[0].tapAction, {popup: ['name', 'state']});
 });
 
 console.log(`dash-format-2: ${n} tests passed`);

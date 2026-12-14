@@ -1,6 +1,6 @@
 # DASH format 2: handover for the designer
 
-Status: 14 December. This is the state after decisions 97 to 122. Where this file and
+Status: 14 December. This is the state after decisions 97 to 123. Where this file and
 `docs/FILE-FORMAT.md` differ, the spec wins. The spec is the source of truth.
 
 Related: the designer's change list (Claude Doc, in Dutch) at
@@ -50,7 +50,7 @@ backgrounds too.
 - No `style` in a layout. `dark-mode` and `background` only inside the `layout` block (106).
 - No icon data in the layout save. Icon paths belong in the skin or the layout layer (96, 111).
 - Special tile fields inside `special`, not as flat keys. No `content` block on special tiles (113).
-- Tap behaviour as `actions` with `icon` and `name`, not `tap-action` (114).
+- Tap behaviour as `actions`, with the lists `activate` and `popup` and `feedback` (114, 123). Not `tap-action`.
 - Zones are `primary` and `secondary` only (115). Each zone has two lists (120, 121):
   - `order`: all four elements, `icon`, `text`, `state` and `slider`, in their order in that
     zone. Always complete.
@@ -65,7 +65,7 @@ backgrounds too.
 
 ## 5. Behaviour
 
-- A tap that opens no popup is `actions.name: none` (97). This applies to every tile.
+- An element in neither `activate` nor `popup` does nothing on a tap (123). This applies to every tile.
 - A basic tile takes its popup from the domain of its entity. A light with `brightness`
   gets the dimmer popup, otherwise the on/off popup (103).
 - The slider is operated by tap and by drag (104). The bar under `controls` is display only (102).

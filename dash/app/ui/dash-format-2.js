@@ -174,15 +174,37 @@
   }
 
   // Returns {doc, reports}. doc holds only the valid values, or null when the file is legacy.
-  // The actions section: what a tap on the icon and on the name does (decisions 69, 97 and 114).
+  // The actions section: which elements activate or open a popup, and the feedback (decisions 69, 97, 114 and 123).
+  var ACTION_KEYS = ['activate', 'popup', 'feedback'];
+  var ACTION_ELEMENTS = ['tile', 'icon', 'name', 'state'];
+  var FEEDBACK_KEYS = ['haptic', 'audio', 'visual'];
   // It can be set in the general skin, a tile skin, the layout layer and on an instance.
   function checkActions(where, ta, rep) {
-    if (!isObj(ta)) { rep(where, 'actions', ta, 'Use icon and name, each with toggle, popup or none.'); return null; }
-    var kept = {};
+    if (!isObj(ta)) { rep(where, 'actions', ta, 'Use activate, popup and feedback.'); return null; }
+    var kept = {}, seen = {};
     Object.keys(ta).forEach(function (k) {
-      if (['icon', 'name'].indexOf(k) < 0) rep(where, 'actions.' + k, ta[k], 'Use icon or name.');
-      else if (['toggle', 'popup', 'none'].indexOf(ta[k]) < 0) rep(where, 'actions.' + k, ta[k], 'Use toggle, popup or none.');
-      else kept[k] = ta[k];
+      var v = ta[k];
+      if (ACTION_KEYS.indexOf(k) < 0) { rep(where, 'actions.' + k, v, 'Use activate, popup or feedback.'); return; }
+      if (k === 'feedback') {
+        // Feedback is part of actions (decision 123). true is on, false is off and overrides the layer above.
+        if (!isObj(v)) { rep(where, 'actions.feedback', v, 'feedback is a mapping with haptic, audio and visual.'); return; }
+        var fb = {};
+        Object.keys(v).forEach(function (f) {
+          if (FEEDBACK_KEYS.indexOf(f) < 0) rep(where, 'actions.feedback.' + f, v[f], 'Use haptic, audio or visual.');
+          else if (!isBool(v[f])) rep(where, 'actions.feedback.' + f, v[f], 'Use true or false.');
+          else fb[f] = v[f];
+        });
+        kept.feedback = fb;
+        return;
+      }
+      // activate and popup are lists of elements. An element is in one list only, and a list may be empty (decision 123).
+      if (!Array.isArray(v)) { rep(where, 'actions.' + k, v, 'Use a list of tile, icon, name or state.'); return; }
+      kept[k] = [];
+      v.forEach(function (el) {
+        if (ACTION_ELEMENTS.indexOf(el) < 0) rep(where, 'actions.' + k, el, 'Use tile, icon, name or state.');
+        else if (seen[el]) rep(where, 'actions.' + k, el, 'An element is in one list only (decision 123).');
+        else { seen[el] = true; kept[k].push(el); }
+      });
     });
     return kept;
   }
