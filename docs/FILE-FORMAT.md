@@ -300,7 +300,8 @@ For each of `primary` and `secondary`:
 | `background-color` | colour | including alpha | 6, 43 |
 | `align-x` | enum | `left`, `center`, `right` | 5 |
 | `align-y` | enum | `top`, `center`, `bottom` | 5 |
-| `order` | list | `icon`, `text`, `state`, `controls` | the elements of the zone, in order (decision 117) |
+| `order` | list | `icon`, `text`, `state`, `controls` | all four elements, in their order in this zone; always complete (decision 120) |
+| `active` | list | `icon`, `text`, `state`, `controls` | the active elements of this zone; no element in both zones (decision 120) |
 
 Only the `primary` zone has a `split`:
 
@@ -314,14 +315,17 @@ Only the `primary` zone has a `split`:
 
 ### 6.2 Which element is in which zone
 
-The zone of an element is set by the `order` list of its zone (decision 117). The list holds the names of the active elements of that zone, in order: `icon`, `text`, `state` and `controls`. An element has no `zone` or `order` key of its own.
+Each zone has two lists (decision 120):
 
-- `primary` and `secondary` each have one list. A list may hold any elements, including none.
-- An active element (its show flag is `true`) is in exactly one list. An element named twice is reported and kept in its first place.
-- An element whose show flag is `false` is in no list. It is not shown and not built (decision 115). The interface lists it after the active elements, in the order icon, name (`text`), state, controls (decision 118).
+- `order`: all four elements, `icon`, `text`, `state` and `controls`, in their order in this zone. This list is always complete.
+- `active`: the elements that are active in this zone.
+
+- An element is active in at most one zone. A name in both `active` lists is reported and kept in its first zone.
+- The show flags decide whether an element is shown (decision 115). An element whose show flag is `true` but that is in no `active` list is shown in `primary`, at its place in the `order` of `primary` (decision 119).
+- An element whose show flag is `false` is not shown and not built, whatever its lists say.
 - The alignment of an element comes from the zone it is in. Elements in the same zone line up.
-- A list is a full list. A higher layer that sets an `order` replaces the whole list of the layer below.
-- An active element that is in no list is shown in the zone `primary`, after the elements of its list (decision 119).
+- A list is a full list. A higher layer that sets `order` or `active` replaces the whole list of the layer below.
+- The editor lists the active elements first, in their order. The elements that are switched off follow in the order icon, name (`text`), state, controls (decision 118).
 
 ### 6.3 Rules
 
@@ -541,9 +545,10 @@ below are decided.
 112. **Overrides are direct keys (owner, 14 December):** every setting that a layer stores is an override of the layer below. That is the principle of the cascade. An instance writes its overrides as direct keys, the same as the layout layer (`tile`, `text`, `state`, `icon`, `content`, `controls`, `states`, `dark`, `background`, `icons`). There is no `overrides` block. Closes O18.
 113. **Fields of special tiles are grouped in `special` (owner, 14 December):** the fields of a special tile (climate, media, camera, weather, haimage, text, image, clock, gauge and history) are grouped in one block `special` on the tile, not as flat keys. The key `type` stays a flat key on the tile (decisions 55 and 100). Inside `special` the keys are the field names of decisions 47, 48, 52 and 53, in kebab-case. This supersedes the flat-key rule of decision 55 and the wording of decision 100. A text tile names its text in `special`, so the key `text` does not clash with the section `text` (5.3). Gauge min and max are kept in `special` too (decision 53).
 115. **Show is the only source for on and off (owner, 14 December):** the flags of `show` (`icon`, `text`, `state`, `switch`, `extras`, `frame`, `tile`) decide whether an element is part of the tile. The zone value is `primary` or `secondary` only; the value `hidden` is removed from every zone key (sections 4.1, 5.2, 5.3, 5.5, 6.2 and 9). The zone of an element is kept when it is switched off, so a list of elements (in the editor) shows the active elements in their zone, and the zone a switched-off element last had. Decisions 16 to 18, 93 and 95 keep their zone content, read with this rule: a `hidden` placement there is a switched-off element. The controls element has the show flag `controls` (decision 116).
-117. **Zone order lists (owner, 14 December):** the element keys `zone` and `order` are removed. The zone of an element is set by the `order` list of its zone, `zones.primary.order` or `zones.secondary.order`, with the names `icon`, `text`, `state` and `controls` (section 6.2). The order of an element is its place in the list. Decisions 94 and 95 are read with this: the default order is the default list of each zone. Decision 118 changes what the lists hold.
+117. **Zone order lists (owner, 14 December):** the element keys `zone` and `order` are removed. The order of an element is its place in the `order` list of its zone (section 6.2). The zone of an element is set by the `active` lists, which decision 120 adds. This decision is changed by decision 120 for the zone of an element. Decisions 94 and 95 are read with this: the default order is the default list of each zone. Decision 118 changes what the lists hold.
+120. **Zone order and active lists (owner, 14 December):** each zone has an `order` list with all four elements, and an `active` list with the active elements of that zone. The `order` is always complete. The `active` lists do not overlap. The show flags decide whether an element is shown. This replaces the single-list model of decision 117 and the placement rule of decision 119, which are read as: an active element outside the `active` lists is shown in `primary`, at its place in the `order` of `primary`.
 119. **Active element without a list (owner, 14 December):** an active element that is in neither zone list is shown in zone `primary`, after the elements of that list. It is never shown in `secondary` by default. The editor does not write such a state, so this applies to hand-made files and to elements that are switched on outside the zones editor. Decision 118 is read with this rule.
-118. **Only active elements are in the lists (owner, 14 December):** the zone lists hold only the active elements. An element that is switched off is in no list, and the interface sorts those after the active elements in the fixed order icon, name (`text`), state, controls. This corrects decisions 115 and 117: a switched-off element does not keep its place in a list. The validator checks that an element is in at most one list; it does not check that every active element is listed, because the show flags are not known in a zone block.
+118. **Only active elements are in the lists (owner, 14 December):** the `active` lists hold only the active elements. An element that is switched off is in no `active` list, and the editor sorts those after the active elements in the fixed order icon, name (`text`), state, controls. This corrects decisions 115 and 117: a switched-off element does not keep its place in a list. The validator checks that an element is in at most one `active` list; it does not check that every active element is listed, because the show flags are not known in a zone block. Decision 120 keeps this, with the `order` list holding all elements.
 116. **The controls element has a show flag (owner, 14 December):** `show.controls` is `true` or `false`, the same as the other element flags of decision 115. With `false` the controls element is not built. The default is `true` on `landscape` and `false` on `button` and `portrait`, which keeps the defaults of decisions 16 to 18 (read with decision 115). Closes O19.
 114. **Actions are a section, also at layout level (owner, 14 December):** the tap actions of decision 69 are the section `actions`, with the keys `icon` and `name` (values `toggle`, `popup` or `none`). The section replaces the key `tap-action` in every place. It can be set in the general skin, in a tile skin, in the layout layer (`layout`) and on an instance. A value in a layer is the default for all tiles below it, and a tile overrides it (decisions 106 and 112). The default when no layer sets it is `icon: toggle` and `name: popup` (decision 69). Decision 97 is read with this name: `actions.name: none`.
 105. **System skin from the defaults (owner, 12 December):** the system skin is built from every default value in this document: the sizes (decisions 14, 44, 45 and 93), the zone defaults (decisions 16 to 18, 93 and 95), the Home Assistant state colours (section 14.4, decision 54), the icon set (decision 96) and the tile skins of the standard tiles. Every setting has a value in it (decision 11). The owner builds a skin in the app. That skin is the basis for the next revision of the system skin, and it is checked against these defaults before the revision is published.

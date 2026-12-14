@@ -111,33 +111,42 @@ t('show.controls is a show flag (decision 116)', () => {
   assert.strictEqual(r.reports.length, 0);
 });
 
-t('zone order lists the elements of each zone (decision 117)', () => {
+t('zone order holds all four elements, active lists do not overlap (decision 120)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
-    primary: {order: ['icon']}, secondary: {order: ['text', 'state', 'controls']}}}]}, 's.yaml');
+    primary: {order: ['icon', 'text', 'state', 'controls'], active: ['icon']},
+    secondary: {order: ['text', 'state', 'controls', 'icon'], active: ['text', 'state', 'controls']}}}]}, 's.yaml');
   assert.deepStrictEqual(r.reports, []);
-  assert.deepStrictEqual(r.doc.tiles[0].zones.secondary.order, ['text', 'state', 'controls']);
+  assert.deepStrictEqual(r.doc.tiles[0].zones.secondary.order, ['text', 'state', 'controls', 'icon']);
+  assert.deepStrictEqual(r.doc.tiles[0].zones.secondary.active, ['text', 'state', 'controls']);
 });
 
-t('an element in the zone key is reported: zone is the order list (decision 117)', () => {
+t('zone key on an element is reported: the zone is the active list (decision 120)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', text: {zone: 'primary'}}]}, 's.yaml');
   assert.strictEqual(r.reports[0].property, 'text.zone');
 });
 
-t('an element in both zones is reported (decision 117)', () => {
+t('an element active in both zones is reported (decision 120)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
-    primary: {order: ['icon', 'text']}, secondary: {order: ['text', 'state', 'controls']}}}]}, 's.yaml');
+    primary: {active: ['icon', 'text']}, secondary: {active: ['text', 'state']}}}]}, 's.yaml');
   assert.ok(r.reports.some(x => x.value === 'text' && /one zone only/.test(x.fix)));
 });
 
-t('an unknown element name is reported (decision 117)', () => {
+t('an unknown element name in active is reported (decision 120)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
-    primary: {order: ['icon', 'hidden']}}}]}, 's.yaml');
+    primary: {active: ['icon', 'hidden']}}}]}, 's.yaml');
   assert.ok(r.reports.some(x => x.value === 'hidden'));
 });
 
-t('an element in no zone list is not reported: it is switched off (decisions 117 and 118)', () => {
+t('an incomplete order is reported and completed (decision 120)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
-    primary: {order: ['icon']}, secondary: {order: ['text', 'state']}}}]}, 's.yaml');
+    primary: {order: ['icon', 'text']}}}]}, 's.yaml');
+  assert.ok(r.reports.some(x => x.value === 'state'));
+  assert.deepStrictEqual(r.doc.tiles[0].zones.primary.order, ['icon', 'text', 'state', 'controls']);
+});
+
+t('an element in no active list is not reported: it is switched off or placed in primary (decisions 119 and 120)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
+    primary: {active: ['icon']}, secondary: {active: ['text']}}}]}, 's.yaml');
   assert.deepStrictEqual(r.reports, []);
 });
 

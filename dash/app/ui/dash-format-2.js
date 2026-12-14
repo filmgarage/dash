@@ -343,19 +343,35 @@
           else rep(zw, 'split', zv['split'], 'Use a percentage from 0 to 100. The split is held between 5 and 95.');
         }
         if (zv.order != null) {
-          // The order lists the elements of the zone, in order. Each element is in one zone only (decision 117).
-          if (!Array.isArray(zv.order)) rep(zw, 'order', zv.order, 'Use a list of element names, for example [text, state].');
+          // Each zone holds all four elements in its order (decision 120).
+          if (!Array.isArray(zv.order)) rep(zw, 'order', zv.order, 'Use a list of all four elements: icon, text, state, controls.');
           else {
+            var ordSeen = {};
             out_z.order = [];
             zv.order.forEach(function (name) {
               if (ELEMENTS.indexOf(name) < 0) rep(zw, 'order', name, 'Use icon, text, state or controls.');
-              else if (seen[name]) rep(zw, 'order', name, 'An element is in one zone only (decision 117).');
-              else { seen[name] = true; out_z.order.push(name); }
+              else if (ordSeen[name]) rep(zw, 'order', name, 'Each element is in the order once (decision 120).');
+              else { ordSeen[name] = true; out_z.order.push(name); }
+            });
+            ELEMENTS.forEach(function (name) {
+              if (!ordSeen[name]) { rep(zw, 'order', name, 'The order must hold all four elements (decision 120).'); out_z.order.push(name); }
+            });
+          }
+        }
+        if (zv.active != null) {
+          // The active elements of this zone. An element is active in one zone only (decision 120).
+          if (!Array.isArray(zv.active)) rep(zw, 'active', zv.active, 'Use a list of the active elements of this zone.');
+          else {
+            out_z.active = [];
+            zv.active.forEach(function (name) {
+              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'active', name, 'Use icon, text, state or controls.');
+              else if (seen[name]) rep(zw, 'active', name, 'An element is active in one zone only (decision 120).');
+              else { seen[name] = true; out_z.active.push(name); }
             });
           }
         }
         Object.keys(zv).forEach(function (k) {
-          if (['background-color', 'align-x', 'align-y', 'split', 'order'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
+          if (['background-color', 'align-x', 'align-y', 'split', 'order', 'active'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
         });
         zo[z] = out_z;
       });
