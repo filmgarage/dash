@@ -9,22 +9,22 @@
 
   var KINDS = ['button', 'landscape', 'portrait'];
   var ZONE_NAMES = ['primary', 'secondary'];
-  var ZONE_ITEM_VALUES = ['primary', 'secondary'];
   var ALIGN_X = ['left', 'center', 'right'];
   var ALIGN_Y = ['top', 'center', 'bottom'];
   var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame', 'controls'];
   var TILE_KEYS = ['background-color', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
-  var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing', 'zone', 'order'];
-  var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color', 'zone', 'order'];
-  var CONTENT_KEYS = ['zone', 'order'];
-  var SLIDER_KEYS = ['zone', 'order'];
+  var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing'];
+  var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color'];
+  var ELEMENTS = ['icon', 'text', 'state', 'controls'];
+  var CONTENT_KEYS = [];
+  var SLIDER_KEYS = [];
   // The controls element draws a bar or fill from the brightness of the entity (spec section 5.5, decisions 89 to 92).
-  var CONTROLS_EL_KEYS = ['kind', 'place', 'edge', 'direction', 'size', 'width', 'autoscale', 'color', 'align-x', 'align-y', 'zone'];
+  var CONTROLS_EL_KEYS = ['kind', 'place', 'edge', 'direction', 'size', 'width', 'autoscale', 'color', 'align-x', 'align-y'];
   var CONTROLS_KINDS = ['tool', 'fill'];
   var CONTROLS_PLACES = ['tile', 'zone'];
   var CONTROLS_EDGES = ['top', 'bottom', 'left', 'right'];
   var CONTROLS_DIRECTIONS = ['up', 'right', 'down', 'left'];
-  var CONTROLS_DEFAULTS = {kind: 'tool', place: 'zone', edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center', zone: 'secondary'};
+  var CONTROLS_DEFAULTS = {kind: 'tool', place: 'zone', edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center', };
   var STANDARD = {
     std_btn: {kind: 'button', entity: 'light.living_room_placeholder', size: [160, 160]},
     std_ld: {kind: 'landscape', entity: 'switch.coffee_machine_placeholder', size: [420, 160]},
@@ -40,6 +40,8 @@
     'state.align-x': 'Alignment is set per zone (zones.<zone>.align-x).',
     'state.align-y': 'Alignment is set per zone (zones.<zone>.align-y).',
     'text-align': 'Alignment is set per zone (zones.<zone>.align-x).',
+    'zone': 'Put the element in the order list of its zone (zones.<zone>.order, decision 117).',
+    'order': 'Put the element in the order list of its zone (zones.<zone>.order, decision 117).',
     'text-transform': 'Removed. Capitals are no longer supported.',
     'icon.margin': 'Removed. Use tile.padding.',
     'content.show-switch': 'Use show.switch, or the zone of the element.',
@@ -146,7 +148,6 @@
       if (k === 'color' && !isColour(v)) { rep(cw, k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
       if (k === 'align-x' && ALIGN_X.indexOf(v) < 0) { rep(cw, k, v, 'Use left, center or right.'); return; }
       if (k === 'align-y' && ALIGN_Y.indexOf(v) < 0) { rep(cw, k, v, 'Use top, center or bottom.'); return; }
-      if (k === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(cw, k, v, 'Use primary or secondary. To hide an element, switch its show flag off (decision 115).'); return; }
       out[k] = v;
     });
     var kind = out.kind != null ? out.kind : CONTROLS_DEFAULTS.kind;
@@ -244,7 +245,6 @@
       if (p === 'frame-size' && !(/^\d{1,3}%$/.test(String(v)))) { rep(where, path, v, 'Use a whole percentage, for example 120%.'); return; }
       if (p === 'padding' && !isPadding(v)) { rep(where, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
       if (/colou?r$/.test(p) && !isColour(v)) { rep(where, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
-      if (p === 'zone' && ZONE_ITEM_VALUES.indexOf(v) < 0) { rep(where, path, v, 'Use primary or secondary. To hide an element, switch its show flag off (decision 115).'); return; }
     }
     // Returns the values that passed the check. Invalid values are reported and left out.
     function checkSection(where, sec, block) {
@@ -316,7 +316,7 @@
 
     // Zone settings of one tile (decisions 19, 30, 41, 58). Returns the checked block.
     function checkZones(where, block) {
-      var zo = {};
+      var zo = {}, seen = {};
       if (!isObj(block)) { rep(where, 'zones', block, 'zones must be a mapping with primary and secondary.'); return zo; }
       Object.keys(block).forEach(function (z) {
         if (ZONE_NAMES.indexOf(z) < 0) { rep(where, z, block[z], 'Only primary and secondary exist.'); return; }
@@ -342,11 +342,29 @@
           }
           else rep(zw, 'split', zv['split'], 'Use a percentage from 0 to 100. The split is held between 5 and 95.');
         }
+        if (zv.order != null) {
+          // The order lists the elements of the zone, in order. Each element is in one zone only (decision 117).
+          if (!Array.isArray(zv.order)) rep(zw, 'order', zv.order, 'Use a list of element names, for example [text, state].');
+          else {
+            out_z.order = [];
+            zv.order.forEach(function (name) {
+              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'order', name, 'Use icon, text, state or controls.');
+              else if (seen[name]) rep(zw, 'order', name, 'An element is in one zone only (decision 117).');
+              else { seen[name] = true; out_z.order.push(name); }
+            });
+          }
+        }
         Object.keys(zv).forEach(function (k) {
-          if (['background-color', 'align-x', 'align-y', 'split'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
+          if (['background-color', 'align-x', 'align-y', 'split', 'order'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
         });
         zo[z] = out_z;
       });
+      // When both zones give an order, every element must be in one of them (decision 117).
+      if (zo.primary && zo.secondary && zo.primary.order && zo.secondary.order) {
+        ELEMENTS.forEach(function (name) {
+          if (!seen[name]) rep(where + '.zones', 'order', name, 'Missing from the order of both zones. Put it in primary or secondary (decision 117).');
+        });
+      }
       return zo;
     }
 

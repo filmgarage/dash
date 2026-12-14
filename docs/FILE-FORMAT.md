@@ -213,8 +213,6 @@ The special tile types keep their own fields in the block `special` on the tile 
 | `frame-color` | colour | | colour of the shadow frame (decision 57) |
 | `frame-shape` | enum | `none`, `square`, `round`, `icon` | No decision in this version. Unchanged. |
 | `frame-corners` | length | px or % | used for `square` and `round` only. No decision in this version. |
-| `zone` | enum | `primary`, `secondary` | the zone of the tile the icon is placed in (decision 115) |
-| `order` | integer | | order within the zone |
 
 **Explanation.** The icon size is fixed in pixels, so the same tile looks the same on every screen size.
 
@@ -230,8 +228,6 @@ The special tile types keep their own fields in the block `special` on the tile 
 | `color` | colour | | |
 | `line-height` | number | | |
 | `letter-spacing` | length | | |
-| `zone` | enum | `primary`, `secondary` | decision 115 |
-| `order` | integer | | |
 
 **Decision.** The alignment of name and state is taken from the zone (decision 5). The keys `text-align`, `text-transform`, `align-x` and `align-y` are removed from name and state.
 
@@ -254,7 +250,7 @@ A slider is usable when the entity carries that attribute, and the attribute's v
 
 ### 5.5 Controls element
 
-The controls element draws a line or a fill whose length is the brightness of the entity, in percent (decisions 89 to 92). It is stored under `controls` in the skin, and its position in the tile is set by `zone` and `order` (section 6).
+The controls element draws a line or a fill whose length is the brightness of the entity, in percent (decisions 89 to 92). It is stored under `controls` in the skin, and its position in the tile is set by the order lists of the zones (section 6, decision 117).
 
 | Key | Values | Default | Meaning |
 |---|---|---|---|
@@ -268,7 +264,6 @@ The controls element draws a line or a fill whose length is the brightness of th
 | `color` | colour | `#44739e` | Colour of the line. Not used with `kind: fill`. |
 | `align-x` | `left`, `center`, `right` | `center` | Position across the zone with `place: zone` and a vertical line. |
 | `align-y` | `top`, `center`, `bottom` | `center` | Position across the zone with `place: zone` and a horizontal line. |
-| `zone` | `primary`, `secondary` | `secondary` | The zone that holds the controls element (decision 115). |
 
 **Lengths.** The value is the brightness of the entity (0 to 100). With no brightness, nothing is drawn (decision 91).
 
@@ -305,6 +300,7 @@ For each of `primary` and `secondary`:
 | `background-color` | colour | including alpha | 6, 43 |
 | `align-x` | enum | `left`, `center`, `right` | 5 |
 | `align-y` | enum | `top`, `center`, `bottom` | 5 |
+| `order` | list | `icon`, `text`, `state`, `controls` | the elements of the zone, in order (decision 117) |
 
 Only the `primary` zone has a `split`:
 
@@ -316,13 +312,16 @@ Only the `primary` zone has a `split`:
 - The default is 38.1% for `landscape` (160 px of 420 px) and 50% for `portrait` (decision 19).
 - The user adjusts the split per tile with a slider. The slider runs from 0 to 100, and the value that is used is held between 5 and 95, so a zone never disappears (decisions 58 and 64).
 
-### 6.2 What is stored per element
+### 6.2 Which element is in which zone
 
-Every element of a basic tile (icon, name, state and controls) has a `zone` and an `order`. The keys are in sections 5.2 and 5.3.
+The zone of an element is set by the `order` list of its zone (decision 117). The list holds the names of the elements in that zone, in order: `icon`, `text`, `state` and `controls`. An element has no `zone` or `order` key of its own.
 
-- `zone` is `primary` or `secondary` (decision 115).
-- An element whose show flag is `false` is not shown. It is left out when the tile is built, so it is not drawn invisibly either. Its zone is kept, so switching it on again puts it back where it was.
+- `primary` and `secondary` each have one list. A list may hold any elements, including none.
+- Every element is in exactly one list. An element named twice is reported and kept in its first place.
+- An element whose show flag is `false` is not shown and is not built (decision 115). It stays in its list, so switching it on again puts it back in its place.
 - The alignment of an element comes from the zone it is in. Elements in the same zone line up.
+- A list is a full list. A higher layer that sets an `order` replaces the whole list of the layer below.
+- When one block gives both lists, an element in neither of them is reported. The viewer puts such an element at the end of `secondary`.
 
 ### 6.3 Rules
 
@@ -337,7 +336,7 @@ Every element of a basic tile (icon, name, state and controls) has a `zone` and 
 
 | Where | What is stored | Decision |
 |---|---|---|
-| Tile skin of the tile (`std_btn`, `std_ld`, `std_pt` or a named tile skin) | `zones`: background, alignment and split per zone; `zone` and `order` per element; any other tile setting that differs from the general skin | 75, 80 |
+| Tile skin of the tile (`std_btn`, `std_ld`, `std_pt` or a named tile skin) | `zones`: background, alignment, split and the `order` list per zone; any other tile setting that differs from the general skin | 75, 80, 117 |
 | Instance in the layout | Only the overrides the user makes on that tile | 74 |
 
 **Consequence.** A change to the zones of one tile skin changes only the tiles that use that tile skin. Changing the zones of `std_btn` changes every button tile that uses `std_btn` and does not override the zone. To change one tile only, the user makes a named tile skin, for example from a copy of `std_btn`.
@@ -381,7 +380,7 @@ tile-skins:
 Rules:
 
 - The **general skin** holds the settings for all tiles: the sections of section 5 at the top level, `states`, `dark`, and `background`. It also holds the look of special tiles (decision 60) and the default state colours (decision 54). It holds no `zones` (decision 63).
-- The **tile skins** are named blocks. `std_btn`, `std_ld` and `std_pt` are always present in a skin (decision 77). A user adds more by name. A tile skin stores only what differs from the general skin (decision 80). It holds the `zones` of that tile (section 6) and the `zone` and `order` of its elements.
+- The **tile skins** are named blocks. `std_btn`, `std_ld` and `std_pt` are always present in a skin (decision 77). A user adds more by name. A tile skin stores only what differs from the general skin (decision 80). It holds the `zones` of that tile (section 6), with the `order` list of each zone.
 - Every special tile has a tile skin too, and stores its differences from the general skin there (decision 80).
 - The instance in the layout refers to its tile skin by name. Its size and position are its own (decision 74).
 - A skin never stores a copy of the system skin. A missing value falls back to the general skin, and then to the system skin (decisions 79 and 82).
@@ -542,6 +541,7 @@ below are decided.
 112. **Overrides are direct keys (owner, 14 December):** every setting that a layer stores is an override of the layer below. That is the principle of the cascade. An instance writes its overrides as direct keys, the same as the layout layer (`tile`, `text`, `state`, `icon`, `content`, `controls`, `states`, `dark`, `background`, `icons`). There is no `overrides` block. Closes O18.
 113. **Fields of special tiles are grouped in `special` (owner, 14 December):** the fields of a special tile (climate, media, camera, weather, haimage, text, image, clock, gauge and history) are grouped in one block `special` on the tile, not as flat keys. The key `type` stays a flat key on the tile (decisions 55 and 100). Inside `special` the keys are the field names of decisions 47, 48, 52 and 53, in kebab-case. This supersedes the flat-key rule of decision 55 and the wording of decision 100. A text tile names its text in `special`, so the key `text` does not clash with the section `text` (5.3). Gauge min and max are kept in `special` too (decision 53).
 115. **Show is the only source for on and off (owner, 14 December):** the flags of `show` (`icon`, `text`, `state`, `switch`, `extras`, `frame`, `tile`) decide whether an element is part of the tile. The zone value is `primary` or `secondary` only; the value `hidden` is removed from every zone key (sections 4.1, 5.2, 5.3, 5.5, 6.2 and 9). The zone of an element is kept when it is switched off, so a list of elements (in the editor) shows the active elements in their zone, and the zone a switched-off element last had. Decisions 16 to 18, 93 and 95 keep their zone content, read with this rule: a `hidden` placement there is a switched-off element. The controls element has the show flag `controls` (decision 116).
+117. **Zone order lists (owner, 14 December):** the element keys `zone` and `order` are removed. The zone of an element is set by the `order` list of its zone, `zones.primary.order` or `zones.secondary.order`, with the names `icon`, `text`, `state` and `controls` (section 6.2). Each element is in one list only. The order of an element is its place in the list. Decisions 94 and 95 are read with this: the default order is the default list of each zone, and the elements that are switched off stay in their list (decision 115).
 116. **The controls element has a show flag (owner, 14 December):** `show.controls` is `true` or `false`, the same as the other element flags of decision 115. With `false` the controls element is not built. The default is `true` on `landscape` and `false` on `button` and `portrait`, which keeps the defaults of decisions 16 to 18 (read with decision 115). Closes O19.
 114. **Actions are a section, also at layout level (owner, 14 December):** the tap actions of decision 69 are the section `actions`, with the keys `icon` and `name` (values `toggle`, `popup` or `none`). The section replaces the key `tap-action` in every place. It can be set in the general skin, in a tile skin, in the layout layer (`layout`) and on an instance. A value in a layer is the default for all tiles below it, and a tile overrides it (decisions 106 and 112). The default when no layer sets it is `icon: toggle` and `name: popup` (decision 69). Decision 97 is read with this name: `actions.name: none`.
 105. **System skin from the defaults (owner, 12 December):** the system skin is built from every default value in this document: the sizes (decisions 14, 44, 45 and 93), the zone defaults (decisions 16 to 18, 93 and 95), the Home Assistant state colours (section 14.4, decision 54), the icon set (decision 96) and the tile skins of the standard tiles. Every setting has a value in it (decision 11). The owner builds a skin in the app. That skin is the basis for the next revision of the system skin, and it is checked against these defaults before the revision is published.
