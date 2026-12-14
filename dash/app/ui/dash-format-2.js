@@ -165,6 +165,19 @@
   }
 
   // Returns {doc, reports}. doc holds only the valid values, or null when the file is legacy.
+  // The actions section: what a tap on the icon and on the name does (decisions 69, 97 and 114).
+  // It can be set in the general skin, a tile skin, the layout layer and on an instance.
+  function checkActions(where, ta, rep) {
+    if (!isObj(ta)) { rep(where, 'actions', ta, 'Use icon and name, each with toggle, popup or none.'); return null; }
+    var kept = {};
+    Object.keys(ta).forEach(function (k) {
+      if (['icon', 'name'].indexOf(k) < 0) rep(where, 'actions.' + k, ta[k], 'Use icon or name.');
+      else if (['toggle', 'popup', 'none'].indexOf(ta[k]) < 0) rep(where, 'actions.' + k, ta[k], 'Use toggle, popup or none.');
+      else kept[k] = ta[k];
+    });
+    return kept;
+  }
+
   // An icon name like mdi:lightbulb, with its SVG path as text (decision 96).
   var ICON_NAME = /^[a-z0-9-]+:[a-z0-9-]+$/;
   function checkIcons(where, block, rep) {
@@ -282,6 +295,7 @@
     }
     if (doc.dark != null) checkStateBlock('dark', doc.dark);
     // Icons: name to SVG path, in the general skin, a tile skin or the layout layer (decisions 96 and 111).
+    if (doc.actions != null) { var acx = checkActions('document', doc.actions, rep); if (acx) out.actions = acx; }
     if (doc.icons != null) {
       var icx = checkIcons('document', doc.icons, rep);
       if (icx) out.icons = icx;
@@ -371,17 +385,7 @@
           if (typeof t.name === 'string') ot.name = t.name;
           else rep(tn, 'name', t.name, 'Use a text.');
         }
-        if (t['tap-action'] != null) {
-          // Tap on the icon and tap on the name are separate. Defaults: icon toggles, name opens the popup (decision 69).
-          var ta = t['tap-action'], tao = {};
-          if (!isObj(ta)) rep(tn, 'tap-action', ta, 'Use icon and name, each with toggle, popup or none.');
-          else Object.keys(ta).forEach(function (k) {
-            if (['icon', 'name'].indexOf(k) < 0) rep(tn, 'tap-action.' + k, ta[k], 'Use icon or name.');
-            else if (['toggle', 'popup', 'none'].indexOf(ta[k]) < 0) rep(tn, 'tap-action.' + k, ta[k], 'Use toggle, popup or none.');
-            else tao[k] = ta[k];
-          });
-          ot.tapAction = tao;
-        }
+        if (t.actions != null) ot.tapAction = checkActions(tn, t.actions, rep);
         if (t.zones != null) {
           if (ot.kind && !ot.type) ot.zones = checkZones(tn, t.zones);
           else rep(tn, 'zones', t.zones, 'This tile type has no zones (decision 30).');
@@ -422,7 +426,7 @@
         }
         out.tiles.push(ot);
                 Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'tap-action'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions'].indexOf(sec) >= 0) return;
           // The fields of a special or sensor tile are grouped in the block special (decision 113).
           var tf = ot.type ? SP.typeFields(ot.type) : null;
           if (tf && tf[sec] !== undefined) { rep(tn, sec, t[sec], 'Put this field in the block special (decision 113).'); return; }
@@ -455,7 +459,7 @@
   // options.skinExists(name) and options.tileSkinExists(skin, name) report unknown skins (decision 86).
   // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
   var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout'];
-  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'tap-action', 'ratio-lock'];
+  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock'];
   var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'sliders', 'controls'];
   var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
 
@@ -543,16 +547,7 @@
       if (t.name != null) { if (typeof t.name === 'string') inst.name = t.name; else rep(path, 'name', t.name, 'Use a text.'); }
       if (t.entity != null) { if (typeof t.entity === 'string' && ENTITY_ID.test(t.entity)) inst.entity = t.entity; else rep(path, 'entity', t.entity, 'Use a Home Assistant entity id, for example light.kitchen.'); }
       if (t['ratio-lock'] != null) { if (isBool(t['ratio-lock'])) inst['ratio-lock'] = t['ratio-lock']; else rep(path, 'ratio-lock', t['ratio-lock'], 'Use true or false.'); }
-      if (t['tap-action'] != null) {
-        var ta = t['tap-action'], tao = {};
-        if (!isObj(ta)) rep(path, 'tap-action', ta, 'Use icon and name, each with toggle, popup or none.');
-        else Object.keys(ta).forEach(function (k) {
-          if (['icon', 'name'].indexOf(k) < 0) rep(path, 'tap-action.' + k, ta[k], 'Use icon or name.');
-          else if (['toggle', 'popup', 'none'].indexOf(ta[k]) < 0) rep(path, 'tap-action.' + k, ta[k], 'Use toggle, popup or none.');
-          else tao[k] = ta[k];
-        });
-        inst.tapAction = tao;
-      }
+      if (t.actions != null) inst.tapAction = checkActions(path, t.actions, rep);
       // Overrides of the tile skin are checked with the rules of a tile in a skin.
       var probe = {format: 2, tiles: [{kind: 'button'}]};
       OVERRIDE_SECTIONS.forEach(function (sec) { if (t[sec] != null) probe.tiles[0][sec] = t[sec]; });

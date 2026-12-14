@@ -343,16 +343,16 @@ t('a gauge keeps the entity range and the fallback (decision 65)', () => {
   assert.strictEqual(r.doc.tiles[0].fields.max, 100);
 });
 
-t('name and tap-action per tile are kept (decision 69)', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', name: 'Woonkamer', 'tap-action': {icon: 'toggle', name: 'popup'}}]}, 'l.yaml');
+t('name and actions per tile are kept (decisions 69 and 114)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', name: 'Woonkamer', actions: {icon: 'toggle', name: 'popup'}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
   assert.strictEqual(r.doc.tiles[0].name, 'Woonkamer');
   assert.deepStrictEqual(r.doc.tiles[0].tapAction, {icon: 'toggle', name: 'popup'});
 });
 
 t('an unknown tap action is reported', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', 'tap-action': {icon: 'jump'}}]}, 'l.yaml');
-  assert.strictEqual(r.reports[0].property, 'tap-action.icon');
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {icon: 'jump'}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'actions.icon');
 });
 
 t('a layout keeps its skin name and canvas (decisions 10 and 70)', () => {
@@ -433,6 +433,13 @@ t('special field values on an instance are checked against the tile type (decisi
   const r = F.loadLayout(L, 'layout.yaml', {tileTypeOf: () => 'climate'});
   assert.strictEqual(r.reports[0].property, 'special.bogus');
   assert.strictEqual(r.doc.tiles[0].special.target, 21.5);
+});
+
+t('actions in the layout layer are the default for all tiles, a tile overrides them (decision 114)', () => {
+  const r = F.loadLayout({format: 2, skin: 'default', layout: {actions: {icon: 'popup', name: 'none'}}, tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, actions: {name: 'popup'}}}]}, 'layout.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.deepStrictEqual(r.doc.layout.actions, {icon: 'popup', name: 'none'});
+  assert.deepStrictEqual(r.doc.tiles[0].tapAction, {name: 'popup'});
 });
 
 console.log(`dash-format-2: ${n} tests passed`);
