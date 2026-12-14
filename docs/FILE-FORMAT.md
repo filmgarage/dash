@@ -324,6 +324,7 @@ Each zone has two lists (decisions 120 and 121):
 - The show flags decide whether an element is shown (decision 115). An element whose show flag is `false` stays in its `assigned` list and keeps its place in `order`, but it is not shown and not built.
 - The alignment of an element comes from the zone it is in. Elements in the same zone line up.
 - A list is a full list. A higher layer that sets `order` or `assigned` replaces the whole list of the layer below.
+- The `order` of each zone always holds all four elements, also the elements that are assigned to the other zone. When an element moves to the other zone, its place in each `order` is kept. Moving it back puts it in its former place (120).
 
 ### 6.3 Rules
 
