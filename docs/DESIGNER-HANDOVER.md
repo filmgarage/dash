@@ -1,0 +1,73 @@
+# DASH format 2: handover for the designer
+
+Status: 14 December. This is the state after decisions 97 to 114. Where this file and
+`docs/FILE-FORMAT.md` differ, the spec wins. The spec is the source of truth.
+
+Related: the designer's change list (Claude Doc, in Dutch) at
+https://claude.ai/artifact/LaRA7YT8zuKxA6LFXjdvps
+
+## 1. Cascade
+
+From the lowest layer to the highest. The highest layer that sets a value wins.
+
+1. System skin: built in, cannot be deleted, holds every setting (82, 105).
+2. General skin of the chosen skin, for all tiles (73).
+3. Tile skin, one per tile, also for special tiles (80).
+4. Layout layer (`layout` block), for all tiles of one layout, no per-tile overrides (106).
+5. Instance: the tile as placed, with x, y and its own overrides (74, 112).
+
+Inside each layer: base value, then states, then dark. Dark has the same four states as
+light: `on`, `off`, `unavailable`, `pressed_down` (109). Inside one layer the order is:
+dark state, dark base, light state, light base.
+
+Rule: a higher layer overrides what a lower layer sets. This holds for icons and for
+backgrounds too.
+
+## 2. Skin file
+
+- `format: 2`
+- `general`: sections, `states`, `dark`, `background`, `icons`, `actions`, and the
+  screen trigger `dark-mode` (110).
+- `tile-skins`: one block per tile skin (`std_btn`, `std_ld`, `std_pt` and custom ones).
+  Zones are stored per tile skin (75). The `type` and the fields of a special tile are
+  stored in its tile skin (100, 113).
+
+## 3. Layout file
+
+- `format: 2`, `skin`, `canvas`.
+- `layout`: the layout layer. It holds sections, `states`, `dark`, `background`,
+  `icons`, `actions`, and `dark-mode` at the same level as `tile` (106, 110, 111, 114).
+- `tiles`: a list of nested instances, `- tile: {skin, x, y, width, height, name, entity, ...}` (108).
+- Overrides on an instance are direct keys, as in the layout layer (112).
+- Field values of a special tile sit in the block `special` on the instance or the tile skin (113).
+- Icon names sit in the key `icon` on the tile. The SVG paths sit in `icons` of the skin or
+  the layout layer (96, 111). Fallback: the entity icon, then `mdi:lightbulb`.
+
+## 4. What the editor must write
+
+- Tiles in the nested form with the wrapper `tile:`. No flat `tile-skin` form (108).
+- `x` and `y`. No `position` (74).
+- No `style` in a layout. `dark-mode` and `background` only inside the `layout` block (106).
+- No icon data in the layout save. Icon paths belong in the skin or the layout layer (96, 111).
+- Special tile fields inside `special`, not as flat keys. No `content` block on special tiles (113).
+- Tap behaviour as `actions` with `icon` and `name`, not `tap-action` (114).
+- Zones are `primary`, `secondary` and `hidden`. An element in `hidden` is not built (96).
+
+## 5. Behaviour
+
+- A tap that opens no popup is `actions.name: none` (97). This applies to every tile.
+- A basic tile takes its popup from the domain of its entity. A light with `brightness`
+  gets the dimmer popup, otherwise the on/off popup (103).
+- A slider is operated by tap and by drag (104). The `controls` element is display only (102).
+- `show.tile: false` hides the whole tile. It is not built and takes no space (98).
+- Defaults: zones and order from decisions 16 to 18 and 95. Button: icon only in `primary`.
+  Landscape: `secondary` holds name 1, state 2, controls 3. Portrait: `secondary` holds name 1, state 2.
+
+## 6. Open
+
+- O13: a fallback icon per Home Assistant domain, before `mdi:lightbulb`.
+- Visibility per state: not defined. The viewer builds nothing for it (98).
+- Fields still missing: camera view-mode, weather forecast-type and secondary-info, haimage
+  fit, alt and bg. Climate HVAC modes. Media show-controls. Text, image and clock keys inside `special`.
+- The viewer still reads format 1. The viewer must move to format 2 and call the validator
+  with `tileTypeOf` so special field values are checked.
