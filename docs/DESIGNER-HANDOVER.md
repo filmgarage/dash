@@ -1,6 +1,6 @@
 # DASH format 2: handover for the designer
 
-Status: 14 December. This is the state after decisions 97 to 114. Where this file and
+Status: 14 December. This is the state after decisions 97 to 120. Where this file and
 `docs/FILE-FORMAT.md` differ, the spec wins. The spec is the source of truth.
 
 Related: the designer's change list (Claude Doc, in Dutch) at
@@ -51,7 +51,18 @@ backgrounds too.
 - No icon data in the layout save. Icon paths belong in the skin or the layout layer (96, 111).
 - Special tile fields inside `special`, not as flat keys. No `content` block on special tiles (113).
 - Tap behaviour as `actions` with `icon` and `name`, not `tap-action` (114).
-- Zones are `primary`, `secondary` and `hidden`. An element in `hidden` is not built (96).
+- Zones are `primary` and `secondary` only (115). Each zone has two lists (120):
+  - `order`: all four elements, `icon`, `text`, `state` and `controls`, in their order in that
+    zone. Always complete.
+  - `active`: the active elements of that zone. An element is in at most one `active` list.
+- Whether an element is shown is decided by its show flag (`show.icon`, `show.text`,
+  `show.state`, `show.controls`, ...), not by a zone value (115, 116). An element with its
+  flag off is not built, whatever its lists say.
+- An element with its flag on that is in no `active` list is shown in `primary`, at its place
+  in the `order` of `primary` (119).
+- The editor lists the active elements first, in their order. Switched-off elements follow in
+  the order icon, name, state, controls (118).
+- Do not write `zone` or `order` on an element. The lists in the zone are the only place (117).
 
 ## 5. Behaviour
 
@@ -60,8 +71,9 @@ backgrounds too.
   gets the dimmer popup, otherwise the on/off popup (103).
 - A slider is operated by tap and by drag (104). The `controls` element is display only (102).
 - `show.tile: false` hides the whole tile. It is not built and takes no space (98).
-- Defaults: zones and order from decisions 16 to 18 and 95. Button: icon only in `primary`.
+- Defaults: zones and order from decisions 16 to 18 and 95, read with decision 120. Button: icon only in `primary`.
   Landscape: `secondary` holds name 1, state 2, controls 3. Portrait: `secondary` holds name 1, state 2.
+  The `order` of each zone always holds all four elements; a missing element is added in the order icon, text, state, controls.
 
 ## 6. Open
 
