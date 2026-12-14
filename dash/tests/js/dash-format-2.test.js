@@ -424,7 +424,11 @@ t('actions enable is the main switch: true or false (decision 124)', () => {
 t('feedback haptic and audio are booleans, visual is a block (decisions 123 and 125)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {haptic: 'yes', visual: {enable: true, pressed: '#ff000080'}}}}]}, 'l.yaml');
   assert.strictEqual(r.reports[0].property, 'actions.feedback.haptic');
-  assert.deepStrictEqual(r.doc.tiles[0].tapAction.feedback.visual, {enable: true, pressed: '#ff000080'});
+  assert.deepStrictEqual(r.doc.tiles[0].tapAction.feedback.visual, {enable: true});
+  assert.ok(r.reports.some(x => x.property === 'actions.feedback.visual.pressed'));
+  const g = F.load({format: 2, actions: {feedback: {visual: {enable: true, pressed: '#ff000080'}}}}, 's.yaml');
+  assert.deepStrictEqual(g.reports, []);
+  assert.deepStrictEqual(g.doc.actions.feedback.visual, {enable: true, pressed: '#ff000080'});
   const b = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {visual: 'yes'}}}]}, 'l.yaml');
   assert.strictEqual(b.reports[0].property, 'actions.feedback.visual');
 });

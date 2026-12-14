@@ -179,7 +179,8 @@
   var ACTION_ELEMENTS = ['tile', 'icon', 'name', 'state'];
   var FEEDBACK_KEYS = ['haptic', 'audio', 'visual'];
   // It can be set in the general skin, a tile skin, the layout layer and on an instance.
-  function checkActions(where, ta, rep) {
+  // docLevel is true for the general skin and the layout layer. Only there may the colour `pressed` be set (decision 125).
+  function checkActions(where, ta, rep, docLevel) {
     if (!isObj(ta)) { rep(where, 'actions', ta, 'Use activate, popup and feedback.'); return null; }
     var kept = {}, seen = {};
     Object.keys(ta).forEach(function (k) {
@@ -203,7 +204,11 @@
             var vb = {};
             Object.keys(v.visual).forEach(function (vk) {
               if (vk === 'enable') { if (isBool(v.visual.enable)) vb.enable = v.visual.enable; else rep(where, 'actions.feedback.visual.enable', v.visual.enable, 'Use true or false.'); }
-              else if (vk === 'pressed') { if (isColour(v.visual.pressed)) vb.pressed = v.visual.pressed; else rep(where, 'actions.feedback.visual.pressed', v.visual.pressed, 'Use #RRGGBBAA, rgba() or a named colour.'); }
+              else if (vk === 'pressed') {
+                if (!docLevel) rep(where, 'actions.feedback.visual.pressed', v.visual.pressed, 'pressed is set in the general skin or the layout layer only (decision 125).');
+                else if (isColour(v.visual.pressed)) vb.pressed = v.visual.pressed;
+                else rep(where, 'actions.feedback.visual.pressed', v.visual.pressed, 'Use #RRGGBBAA, rgba() or a named colour.');
+              }
               else rep(where, 'actions.feedback.visual.' + vk, v.visual[vk], 'Use enable or pressed.');
             });
             fb.visual = vb;
@@ -343,7 +348,7 @@
     }
     if (doc.dark != null) checkStateBlock('dark', doc.dark);
     // Icons: name to SVG path, in the general skin, a tile skin or the layout layer (decisions 96 and 111).
-    if (doc.actions != null) { var acx = checkActions('document', doc.actions, rep); if (acx) out.actions = acx; }
+    if (doc.actions != null) { var acx = checkActions('document', doc.actions, rep, true); if (acx) out.actions = acx; }
     if (doc.icons != null) {
       var icx = checkIcons('document', doc.icons, rep);
       if (icx) out.icons = icx;

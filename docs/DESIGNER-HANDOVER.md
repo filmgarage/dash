@@ -81,7 +81,7 @@ actions:
     audio: true
     visual:
       enable: true
-      pressed: "#RRGGBBAA"   # highlight colour with alpha (125)
+      pressed: "#RRGGBBAA"   # highlight colour with alpha; only in the general skin or the layout layer (125)
 ```
 
 - `enable` is the main switch. `false` turns off the tap, the popup and the feedback (124).
