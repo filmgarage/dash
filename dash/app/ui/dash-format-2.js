@@ -359,12 +359,6 @@
         });
         zo[z] = out_z;
       });
-      // When both zones give an order, every element must be in one of them (decision 117).
-      if (zo.primary && zo.secondary && zo.primary.order && zo.secondary.order) {
-        ELEMENTS.forEach(function (name) {
-          if (!seen[name]) rep(where + '.zones', 'order', name, 'Missing from the order of both zones. Put it in primary or secondary (decision 117).');
-        });
-      }
       return zo;
     }
 

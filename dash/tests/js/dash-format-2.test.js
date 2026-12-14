@@ -135,10 +135,10 @@ t('an unknown element name is reported (decision 117)', () => {
   assert.ok(r.reports.some(x => x.value === 'hidden'));
 });
 
-t('an element missing from both zone lists is reported (decision 117)', () => {
+t('an element in no zone list is not reported: it is switched off (decisions 117 and 118)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
     primary: {order: ['icon']}, secondary: {order: ['text', 'state']}}}]}, 's.yaml');
-  assert.ok(r.reports.some(x => x.value === 'controls'));
+  assert.deepStrictEqual(r.reports, []);
 });
 
 t('title is no longer a show flag', () => {
