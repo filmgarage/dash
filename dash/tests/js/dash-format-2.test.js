@@ -128,7 +128,7 @@ t('popup is kept on a domain visual', () => {
 });
 
 t('type gauge is kept on a sensor entity', () => {
-  const r = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', 'fallback-min': 0, 'fallback-max': 100}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', special: {'fallback-min': 0, 'fallback-max': 100}}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].type, 'gauge');
   assert.deepStrictEqual(r.reports, []);
 });
@@ -272,7 +272,7 @@ t('dark-mode unknown mode is reported', () => {
 });
 
 t('a climate tile with a climate entity and fields is kept', () => {
-  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.house', x: 0, y: 0, width: 280, height: 280, target: 21.5, step: 0.5}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.house', x: 0, y: 0, width: 280, height: 280, special: {target: 21.5, step: 0.5}}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].type, 'climate');
   assert.deepStrictEqual(r.doc.tiles[0].size, [280, 280]);
   assert.deepStrictEqual(r.doc.tiles[0].position, {x: 0, y: 0});
@@ -303,10 +303,10 @@ t('a field outside its range is reported', () => {
 });
 
 t('history hours are checked; on a gauge they are unknown', () => {
-  const ok = F.load({format: 2, tiles: [{type: 'history', entity: 'sensor.a', hours: 24}]}, 'l.yaml');
+  const ok = F.load({format: 2, tiles: [{type: 'history', entity: 'sensor.a', special: {hours: 24}}]}, 'l.yaml');
   assert.deepStrictEqual(ok.reports, []);
-  const bad = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', hours: 24}]}, 'l.yaml');
-  assert.strictEqual(bad.reports[0].property, 'hours');
+  const bad = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', special: {hours: 24}}]}, 'l.yaml');
+  assert.strictEqual(bad.reports[0].property, 'special.hours');
 });
 
 t('split is held between 5 and 95 (decision 64)', () => {
@@ -338,7 +338,7 @@ t('width and height need both values', () => {
 });
 
 t('a gauge keeps the entity range and the fallback (decision 65)', () => {
-  const r = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', min: 0, max: 100, 'fallback-min': 0, 'fallback-max': 50}]}, 'l.yaml');
+  const r = F.load({format: 2, tiles: [{type: 'gauge', entity: 'sensor.a', special: {min: 0, max: 100, 'fallback-min': 0, 'fallback-max': 50}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
   assert.strictEqual(r.doc.tiles[0].fields.max, 100);
 });
@@ -415,6 +415,17 @@ t('sections written on the instance are overrides and sit directly on the tile (
   const r = F.loadLayout({format: 2, skin: 'default', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, text: {color: '#ffffff'}}}]}, 'layout.yaml');
   assert.deepStrictEqual(r.reports, []);
   assert.strictEqual(r.doc.tiles[0].text.color, '#ffffff');
+});
+
+t('special tile fields are grouped in the block special (decision 113)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', x: 0, y: 0, width: 280, height: 280, special: {target: 21.5}}]}, 'skin.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.tiles[0].fields.target, 21.5);
+});
+
+t('a special field written flat on the tile is reported (decision 113)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', x: 0, y: 0, width: 280, height: 280, target: 21.5}]}, 'skin.yaml');
+  assert.strictEqual(r.reports[0].property, 'target');
 });
 
 console.log(`dash-format-2: ${n} tests passed`);

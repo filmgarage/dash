@@ -184,7 +184,7 @@ Each element has these property sections:
 | `icon` | Icon: size, colour, background, shadow frame |
 | `sliders` | Sliders of a basic tile: brightness and position (section 5.4) |
 
-The special tile types keep their own fields as flat keys on the tile (decision 55). The `content` block is removed.
+The special tile types keep their own fields in the block `special` on the tile (decision 113). The `content` block is removed.
 
 ### 5.1 Tile section
 
@@ -248,7 +248,7 @@ The special tile types keep their own fields as flat keys on the tile (decision 
 
 A slider is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. A `sliders` entry is ignored in every other case. It is not shown, not reported, and kept in the file. The viewer checks the attribute, because it holds the entity states.
 
-**Special tile content.** The fields of each special type are flat keys on the tile (decision 55). Their Home Assistant attributes and their values are in decisions 47 and 48. A field that reads an attribute the entity does not carry is hidden, and the rest of the tile stays visible (decision 47).
+**Special tile content.** The fields of each special type are grouped in the block `special` on the tile (decision 113). Their Home Assistant attributes and their values are in decisions 47 and 48. A field that reads an attribute the entity does not carry is hidden, and the rest of the tile stays visible (decision 47).
 
 **Explanation.** The `sliders` section does not control anything on a tile without sliders, so it has no effect there.
 
@@ -540,6 +540,7 @@ below are decided.
 110. **Where the screen settings and the tile settings are (owner, 14 December):** the `dark-mode` block (mode, source) is set once per screen, in the general skin or in the layout layer. It is never in a tile skin or an instance. The dark values of a setting (colours, states) may be set in every level, including a tile skin. `background` may be set in the general skin, a tile skin, the layout layer and an instance (decisions 42 and 43).
 111. **Icons per level (owner, 14 December):** `icons` (icon name to SVG path) may be set in the general skin, in a tile skin and in the layout layer. An icon that a layout changes is kept in the layout layer, not in each tile. An instance holds only the icon name in the key `icon` (decision 96), never SVG data. The rule is the same at every level: a layer above can override what a layer below sets, and an icon is no exception.
 112. **Overrides are direct keys (owner, 14 December):** every setting that a layer stores is an override of the layer below. That is the principle of the cascade. An instance writes its overrides as direct keys, the same as the layout layer (`tile`, `text`, `state`, `icon`, `content`, `controls`, `states`, `dark`, `background`, `icons`). There is no `overrides` block. Closes O18.
+113. **Fields of special tiles are grouped in `special` (owner, 14 December):** the fields of a special tile (climate, media, camera, weather, haimage, text, image, clock, gauge and history) are grouped in one block `special` on the tile, not as flat keys. The key `type` stays a flat key on the tile (decisions 55 and 100). Inside `special` the keys are the field names of decisions 47, 48, 52 and 53, in kebab-case. This supersedes the flat-key rule of decision 55 and the wording of decision 100. A text tile names its text in `special`, so the key `text` does not clash with the section `text` (5.3). Gauge min and max are kept in `special` too (decision 53).
 105. **System skin from the defaults (owner, 12 December):** the system skin is built from every default value in this document: the sizes (decisions 14, 44, 45 and 93), the zone defaults (decisions 16 to 18, 93 and 95), the Home Assistant state colours (section 14.4, decision 54), the icon set (decision 96) and the tile skins of the standard tiles. Every setting has a value in it (decision 11). The owner builds a skin in the app. That skin is the basis for the next revision of the system skin, and it is checked against these defaults before the revision is published.
 97. **Tap to open the popup (owner, 12 December):** there is no `popup` key on the instance. To stop a tap from opening the popup, the editor writes `tap-action.name: none` (decision 69). The editor shows the switch "Popup on tap" for every entity tile, the basic and the special tiles included. The same rule applies to every tile.
 98. **Hide the whole tile (owner, 12 December):** the flag `show.tile` on an instance is `true` or `false`, default `true`. With `false` the tile is not built and takes no space, the same as a zone set to `hidden`. Any other value is reported and ignored (decision 10). The editor writes it from the switch "Hide tile", which is stored inverted: switch on means `show.tile: false`. A visibility per state is not part of this decision and stays open as an open point.

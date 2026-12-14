@@ -423,12 +423,18 @@
         out.tiles.push(ot);
                 Object.keys(t).forEach(function (sec) {
           if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'tap-action'].indexOf(sec) >= 0) return;
-          // Fields of a special tile type, and hours of a history visual, are flat keys on the tile (decision 55).
+          // The fields of a special or sensor tile are grouped in the block special (decision 113).
           var tf = ot.type ? SP.typeFields(ot.type) : null;
-          if (tf && tf[sec] !== undefined) {
-            var fr = SP.SPECIAL[ot.type] ? SP.checkFieldValue(ot.type, sec, t[sec]) : SP.checkSensorField(ot.type, sec, t[sec]);
-            if (fr) rep(tn, sec, t[sec], fr);
-            else { ot.fields = ot.fields || {}; ot.fields[sec] = t[sec]; }
+          if (tf && tf[sec] !== undefined) { rep(tn, sec, t[sec], 'Put this field in the block special (decision 113).'); return; }
+          if (sec === 'special') {
+            if (!isObj(t.special)) { rep(tn, 'special', t.special, 'special is a block of the fields of a special tile.'); return; }
+            Object.keys(t.special).forEach(function (f) {
+              var ftf = ot.type ? SP.typeFields(ot.type) : null;
+              if (!ftf || ftf[f] === undefined) { rep(tn, 'special.' + f, t.special[f], 'Not a field of this tile type.'); return; }
+              var fr = SP.SPECIAL[ot.type] ? SP.checkFieldValue(ot.type, f, t.special[f]) : SP.checkSensorField(ot.type, f, t.special[f]);
+              if (fr) rep(tn, 'special.' + f, t.special[f], fr);
+              else { ot.fields = ot.fields || {}; ot.fields[f] = t.special[f]; }
+            });
             return;
           }
 
