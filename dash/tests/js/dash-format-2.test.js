@@ -105,19 +105,19 @@ t('padding accepts one to four px values up to 100', () => {
   assert.ok(!F.isPadding('1em'));
 });
 
-t('show.controls is a show flag (decision 116)', () => {
+t('show.controls is not a show flag any more (decision 122)', () => {
   const r = F.load({format: 2, show: {controls: false}}, 's.yaml');
-  assert.strictEqual(r.doc.show.controls, false);
-  assert.strictEqual(r.reports.length, 0);
+  assert.strictEqual(r.doc.show.controls, undefined);
+  assert.strictEqual(r.reports[0].property, 'controls');
 });
 
 t('zone order holds all four elements, assigned lists do not overlap (decision 120)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
-    primary: {order: ['icon', 'text', 'state', 'controls'], assigned: ['icon']},
-    secondary: {order: ['text', 'state', 'controls', 'icon'], assigned: ['text', 'state', 'controls']}}}]}, 's.yaml');
+    primary: {order: ['icon', 'text', 'state', 'slider'], assigned: ['icon']},
+    secondary: {order: ['text', 'state', 'slider', 'icon'], assigned: ['text', 'state', 'slider']}}}]}, 's.yaml');
   assert.deepStrictEqual(r.reports, []);
-  assert.deepStrictEqual(r.doc.tiles[0].zones.secondary.order, ['text', 'state', 'controls', 'icon']);
-  assert.deepStrictEqual(r.doc.tiles[0].zones.secondary.assigned, ['text', 'state', 'controls']);
+  assert.deepStrictEqual(r.doc.tiles[0].zones.secondary.order, ['text', 'state', 'slider', 'icon']);
+  assert.deepStrictEqual(r.doc.tiles[0].zones.secondary.assigned, ['text', 'state', 'slider']);
 });
 
 t('zone key on an element is reported: the zone is the assigned list (decision 120)', () => {
@@ -141,14 +141,14 @@ t('an incomplete order is reported and completed (decision 120)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
     primary: {order: ['icon', 'text']}}}]}, 's.yaml');
   assert.ok(r.reports.some(x => x.value === 'state'));
-  assert.deepStrictEqual(r.doc.tiles[0].zones.primary.order, ['icon', 'text', 'state', 'controls']);
+  assert.deepStrictEqual(r.doc.tiles[0].zones.primary.order, ['icon', 'text', 'state', 'slider']);
 });
 
 t('an element in no assigned list is reported and placed in primary (decision 121)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
     primary: {assigned: ['icon']}, secondary: {assigned: ['text']}}}]}, 's.yaml');
   assert.ok(r.reports.some(x => x.value === 'state'));
-  assert.deepStrictEqual(r.doc.tiles[0].zones.primary.assigned, ['icon', 'state', 'controls']);
+  assert.deepStrictEqual(r.doc.tiles[0].zones.primary.assigned, ['icon', 'state', 'slider']);
 });
 
 t('title is no longer a show flag', () => {
@@ -189,35 +189,36 @@ t('gauge on a non-sensor entity is reported', () => {
   assert.strictEqual(r.reports[0].property, 'entity');
 });
 
-t('sliders are ignored silently on a sensor entity', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'sensor.a', sliders: {foo: 1}}]}, 'l.yaml');
-  assert.deepStrictEqual(r.reports, []);
-});
-
-t('sliders are checked on a light entity', () => {
+t('a sliders section is reported: the slider is controls.slider (decision 122)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', sliders: {foo: 1}}]}, 'l.yaml');
-  assert.strictEqual(r.reports.length, 1);
+  assert.strictEqual(r.reports[0].property, 'sliders');
 });
 
-t('controls element: bar on the zone, default values kept', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {kind: 'tool', place: 'zone', width: 6}}]}, 'l.yaml');
+t('controls: bar with a slider on the zone, default values kept', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {kind: 'tool', width: 6, slider: {place: 'zone'}}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
   assert.strictEqual(r.doc.tiles[0].controls.width, 6);
+  assert.strictEqual(r.doc.tiles[0].controls.slider.place, 'zone');
 });
 
-t('controls element: unknown kind is reported', () => {
+t('controls: a slider place other than off, tile or zone is reported', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {slider: {place: 'secondary'}}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'place');
+});
+
+t('controls: unknown kind is reported', () => {
   const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {kind: 'square'}}]}, 'l.yaml');
   assert.strictEqual(r.reports[0].property, 'kind');
 });
 
-t('controls element: direction that does not fit the edge falls back and is reported', () => {
-  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, controls: {kind: 'tool', place: 'tile', edge: 'top', direction: 'up'}}}]}, 'l.yaml');
+t('controls: direction that does not fit the edge falls back and is reported', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, controls: {kind: 'tool', edge: 'top', direction: 'up', slider: {place: 'tile'}}}}]}, 'l.yaml');
   assert.ok(r.reports.some(x => x.property === 'direction'));
   assert.strictEqual(r.doc.tiles[0].controls.direction, 'left');
 });
 
-t('controls element: size is ignored with place tile, color with kind fill, both reported', () => {
-  const a = F.load({format: 2, tiles: [{kind: 'button', controls: {place: 'tile', size: 50}}]}, 'l.yaml');
+t('controls: size is ignored with slider place tile, color with kind fill, both reported', () => {
+  const a = F.load({format: 2, tiles: [{kind: 'button', controls: {slider: {place: 'tile'}, size: 50}}]}, 'l.yaml');
   assert.ok(a.reports.some(x => x.property === 'size'));
   const b = F.load({format: 2, tiles: [{kind: 'button', controls: {kind: 'fill', color: '#ff0000'}}]}, 'l.yaml');
   assert.ok(b.reports.some(x => x.property === 'color'));

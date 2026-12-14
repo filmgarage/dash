@@ -98,9 +98,9 @@ The default sizes live in the system skin (decisions 14 and 45). The user places
 
 The default zone content is (decisions 16 to 18 and 93):
 
-- `button`: zone `primary` holds the icon. Name, state and the controls element are switched off with their show flag (decision 115), so they are not shown.
-- `landscape`: zone `primary` (left) holds the icon. Zone `secondary` (right) holds name, state and the controls element.
-- `portrait`: zone `primary` (top) holds the icon. Zone `secondary` (bottom) holds name and state. The controls element is switched off with its show flag (decision 115).
+- `button`: zone `primary` holds the icon. Name and state are switched off with their show flags (decision 115), and the slider is off (`controls.slider.place: off`, decision 122), so they are not shown.
+- `landscape`: zone `primary` (left) holds the icon. Zone `secondary` (right) holds name, state and the slider.
+- `portrait`: zone `primary` (top) holds the icon. Zone `secondary` (bottom) holds name and state. The slider is off (`controls.slider.place: off`, decision 122).
 
 **Explanation.** The palette has no tile per domain (decision 72). The domain only decides which visual the viewer draws and which sliders it offers.
 
@@ -242,23 +242,22 @@ The special tile types keep their own fields in the block `special` on the tile 
 | `light` | brightness | `brightness` | 0 to 255 |
 | `cover` | position | `current_position` | 0 to 100 |
 
-A slider is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. A `sliders` entry is ignored in every other case. It is not shown, not reported, and kept in the file. The viewer checks the attribute, because it holds the entity states.
+A slider is usable when the entity carries that attribute, and the attribute's value is not `none` and not `unavailable`. The slider is shown only when the entity carries that attribute (decision 122). The viewer checks the attribute, because it holds the entity states.
 
 **Special tile content.** The fields of each special type are grouped in the block `special` on the tile (decision 113). Their Home Assistant attributes and their values are in decisions 47 and 48. A field that reads an attribute the entity does not carry is hidden, and the rest of the tile stays visible (decision 47).
 
-**Explanation.** The `sliders` section does not control anything on a tile without sliders, so it has no effect there.
 
 ### 5.5 Controls element
 
-The controls element draws a line or a fill whose length is the brightness of the entity, in percent (decisions 89 to 92). It is stored under `controls` in the skin, and its position in the tile is set by the order lists of the zones (section 6, decision 117).
+The controls element draws a line or a fill whose length is the brightness of the entity, in percent (decisions 89 to 92). It is stored under `controls` in the skin. The slider is nested under it, as `controls.slider.place` (decision 122), and the bar is drawn where the slider is placed. The slider is an element of the zone lists (section 6).
 
 | Key | Values | Default | Meaning |
 |---|---|---|---|
 | `kind` | `tool`, `fill` | `tool` | `tool` draws a line. `fill` fills the zone or the tile. |
-| `place` | `tile`, `zone` | `zone` | `tile`: along the edge of the whole tile. `zone`: inside a zone, in the order of the zone. |
-| `edge` | `top`, `bottom`, `left`, `right` | `bottom` | Only with `kind: tool` and `place: tile`. The side the line runs along. |
+| `slider` | mapping with `place` | `place: off` | the slider's place: `off`, `tile` or `zone` (decision 122). `tile`: the bar runs along the edge of the whole tile. `zone`: the bar sits inside the zone where the slider is assigned. |
+| `edge` | `top`, `bottom`, `left`, `right` | `bottom` | Only with `kind: tool` and slider `place: tile`. The side the line runs along. |
 | `direction` | `up`, `right`, `down`, `left` | `right` | Growth direction. Valid values depend on `edge` (below). |
-| `size` | integer, px, 1 to 4000 | 100 | Maximum length of the line. Ignored with `place: tile`. This is the controls element's own key, not the tile size of decision 68. |
+| `size` | integer, px, 1 to 4000 | 100 | Maximum length of the line. Ignored with slider `place: tile`. This is the controls element's own key, not the tile size of decision 68. |
 | `width` | integer, px, 1 to 200 | 4 | Thickness of the line. |
 | `autoscale` | `true`, `false` | `true` | `true`: the line may use the full available length. |
 | `color` | colour | `#44739e` | Colour of the line. Not used with `kind: fill`. |
@@ -300,8 +299,8 @@ For each of `primary` and `secondary`:
 | `background-color` | colour | including alpha | 6, 43 |
 | `align-x` | enum | `left`, `center`, `right` | 5 |
 | `align-y` | enum | `top`, `center`, `bottom` | 5 |
-| `order` | list | `icon`, `text`, `state`, `controls` | all four elements, in their order in this zone; always complete (decision 120) |
-| `assigned` | list | `icon`, `text`, `state`, `controls` | the elements last assigned to this zone, shown or not; together with the other zone all four, each once (decisions 120, 121) |
+| `order` | list | `icon`, `text`, `state`, `slider` | all four elements, in their order in this zone; always complete (decision 120) |
+| `assigned` | list | `icon`, `text`, `state`, `slider` | the elements last assigned to this zone, shown or not; together with the other zone all four, each once (decisions 120, 121) |
 
 Only the `primary` zone has a `split`:
 
@@ -317,7 +316,7 @@ Only the `primary` zone has a `split`:
 
 Each zone has two lists (decisions 120 and 121):
 
-- `order`: all four elements, `icon`, `text`, `state` and `controls`, in their order in this zone. This list is always complete.
+- `order`: all four elements, `icon`, `text`, `state` and `slider`, in their order in this zone. This list is always complete.
 - `assigned`: the elements last assigned to this zone, shown or not. Together, the `assigned` lists of `primary` and `secondary` hold every element exactly once.
 
 - An element is in exactly one `assigned` list. An element named in both lists is reported and kept in its first zone. An element in neither list is reported and placed in `primary`.
@@ -443,7 +442,7 @@ Rules:
 
 ## 9. Show flags
 
-`show` is a map of `icon`, `text`, `state`, `switch`, `extras`, `frame`, `controls`, `tile`. Flags decide whether an element is part of the tile at all, before zones apply.
+`show` is a map of `icon`, `text`, `state`, `switch`, `extras`, `frame`, `tile`. Flags decide whether an element is part of the tile at all, before zones apply.
 
 **Explanation.** A flag turns an element off for the whole tile. The flags are the only source for on and off (decision 115). The zone value says where an element is, not whether it is shown.
 
@@ -543,13 +542,14 @@ below are decided.
 111. **Icons per level (owner, 14 December):** `icons` (icon name to SVG path) may be set in the general skin, in a tile skin and in the layout layer. An icon that a layout changes is kept in the layout layer, not in each tile. An instance holds only the icon name in the key `icon` (decision 96), never SVG data. The rule is the same at every level: a layer above can override what a layer below sets, and an icon is no exception.
 112. **Overrides are direct keys (owner, 14 December):** every setting that a layer stores is an override of the layer below. That is the principle of the cascade. An instance writes its overrides as direct keys, the same as the layout layer (`tile`, `text`, `state`, `icon`, `content`, `controls`, `states`, `dark`, `background`, `icons`). There is no `overrides` block. Closes O18.
 113. **Fields of special tiles are grouped in `special` (owner, 14 December):** the fields of a special tile (climate, media, camera, weather, haimage, text, image, clock, gauge and history) are grouped in one block `special` on the tile, not as flat keys. The key `type` stays a flat key on the tile (decisions 55 and 100). Inside `special` the keys are the field names of decisions 47, 48, 52 and 53, in kebab-case. This supersedes the flat-key rule of decision 55 and the wording of decision 100. A text tile names its text in `special`, so the key `text` does not clash with the section `text` (5.3). Gauge min and max are kept in `special` too (decision 53).
-115. **Show is the only source for on and off (owner, 14 December):** the flags of `show` (`icon`, `text`, `state`, `switch`, `extras`, `frame`, `tile`) decide whether an element is part of the tile. The zone value is `primary` or `secondary` only; the value `hidden` is removed from every zone key (sections 4.1, 5.2, 5.3, 5.5, 6.2 and 9). The zone of an element is kept when it is switched off, so a list of elements (in the editor) shows the active elements in their zone, and the zone a switched-off element last had. Decisions 16 to 18, 93 and 95 keep their zone content, read with this rule: a `hidden` placement there is a switched-off element. The controls element has the show flag `controls` (decision 116).
+115. **Show is the only source for on and off (owner, 14 December):** the flags of `show` (`icon`, `text`, `state`, `switch`, `extras`, `frame`, `tile`) decide whether an element is part of the tile. The zone value is `primary` or `secondary` only; the value `hidden` is removed from every zone key (sections 4.1, 5.2, 5.3, 5.5, 6.2 and 9). The zone of an element is kept when it is switched off, so a list of elements (in the editor) shows the active elements in their zone, and the zone a switched-off element last had. Decisions 16 to 18, 93 and 95 keep their zone content, read with this rule: a `hidden` placement there is a switched-off element. The slider has no show flag; its place is set by `controls.slider.place` (decision 122).
 117. **Zone order lists (owner, 14 December):** the element keys `zone` and `order` are removed. The order of an element is its place in the `order` list of its zone (section 6.2). The zone of an element is set by the `assigned` lists, which decision 120 adds. This decision is changed by decision 120 for the zone of an element. Decisions 94 and 95 are read with this: the default order is the default list of each zone. Decision 118 is withdrawn.
+122. **The slider replaces the sliders section (owner, 14 December):** the element `slider` is nested under `controls`, as `controls.slider.place`. Its place is `off`, `tile` or `zone` (default `off`, decision 39). `slider` is an element of the zone lists (`icon`, `text`, `state`, `slider`), and it has no show flag. `slider` is shown in its zone when it is assigned there and its place is `zone`. `icon`, `text` and `state` are shown when their show flag is `true`. The bar is drawn where the slider is placed, so it has no place of its own. The bar keeps `kind` (`tool` or `fill`), `width` for `tool`, and the other keys of section 5.5. The `sliders` section is withdrawn: its settings are the attribute table of section 5.4. The `controls` show flag of decision 116 is withdrawn. Decisions 89, 99 and 116 are read with this decision.
 121. **Every element is in one zone (owner, 14 December):** the `assigned` lists of both zones together hold every element exactly once, shown or not. The show flag alone decides whether an element is shown. A switched-off element keeps its zone and its place in `order`. This keeps decisions 118 and 120 for `order` and replaces the placement rule of decision 119. An element in neither `assigned` list is reported and placed in `primary`.
 120. **Zone order and assigned lists (owner, 14 December):** each zone has an `order` list with all four elements, and an `assigned` list with the elements last assigned to that zone. The `order` is always complete. The `assigned` lists do not overlap. The show flags decide whether an element is shown. This replaces the single-list model of decision 117 and the placement rule of decision 119, which are read as: an element outside the `assigned` lists is shown in `primary`, at its place in the `order` of `primary`.
 119. **Element without a list (owner, 14 December), withdrawn by decision 121:** an element in neither `assigned` list is now reported and placed in `primary`, as decision 121 says.
 118. **Withdrawn (owner, 14 December):** the `order` list keeps the place of every element, shown or not. A switched-off element keeps its place in the `order` list and is not sorted by a fixed preference. The validator checks that an element is in at most one `assigned` list (120, 121).
-116. **The controls element has a show flag (owner, 14 December):** `show.controls` is `true` or `false`, the same as the other element flags of decision 115. With `false` the controls element is not built. The default is `true` on `landscape` and `false` on `button` and `portrait`, which keeps the defaults of decisions 16 to 18 (read with decision 115). Closes O19.
+116. **The controls element has a show flag (owner, 14 December), withdrawn by decision 122:** the controls flag is no longer a show flag. Its on and off state is the slider's place (decision 122).
 114. **Actions are a section, also at layout level (owner, 14 December):** the tap actions of decision 69 are the section `actions`, with the keys `icon` and `name` (values `toggle`, `popup` or `none`). The section replaces the key `tap-action` in every place. It can be set in the general skin, in a tile skin, in the layout layer (`layout`) and on an instance. A value in a layer is the default for all tiles below it, and a tile overrides it (decisions 106 and 112). The default when no layer sets it is `icon: toggle` and `name: popup` (decision 69). Decision 97 is read with this name: `actions.name: none`.
 105. **System skin from the defaults (owner, 12 December):** the system skin is built from every default value in this document: the sizes (decisions 14, 44, 45 and 93), the zone defaults (decisions 16 to 18, 93 and 95), the Home Assistant state colours (section 14.4, decision 54), the icon set (decision 96) and the tile skins of the standard tiles. Every setting has a value in it (decision 11). The owner builds a skin in the app. That skin is the basis for the next revision of the system skin, and it is checked against these defaults before the revision is published.
 97. **Tap to open the popup (owner, 12 December):** there is no `popup` key on the instance. To stop a tap from opening the popup, the editor writes `actions.name: none` (decision 69). The editor shows the switch "Popup on tap" for every entity tile, the basic and the special tiles included. The same rule applies to every tile.

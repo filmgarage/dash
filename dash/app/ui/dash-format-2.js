@@ -11,20 +11,19 @@
   var ZONE_NAMES = ['primary', 'secondary'];
   var ALIGN_X = ['left', 'center', 'right'];
   var ALIGN_Y = ['top', 'center', 'bottom'];
-  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame', 'controls'];
+  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame'];
   var TILE_KEYS = ['background-color', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
   var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing'];
   var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color'];
-  var ELEMENTS = ['icon', 'text', 'state', 'controls'];
+  var ELEMENTS = ['icon', 'text', 'state', 'slider'];
   var CONTENT_KEYS = [];
-  var SLIDER_KEYS = [];
   // The controls element draws a bar or fill from the brightness of the entity (spec section 5.5, decisions 89 to 92).
-  var CONTROLS_EL_KEYS = ['kind', 'place', 'edge', 'direction', 'size', 'width', 'autoscale', 'color', 'align-x', 'align-y'];
+  var CONTROLS_EL_KEYS = ['kind', 'slider', 'edge', 'direction', 'size', 'width', 'autoscale', 'color', 'align-x', 'align-y'];
+  var SLIDER_PLACES = ['off', 'tile', 'zone'];
   var CONTROLS_KINDS = ['tool', 'fill'];
-  var CONTROLS_PLACES = ['tile', 'zone'];
   var CONTROLS_EDGES = ['top', 'bottom', 'left', 'right'];
   var CONTROLS_DIRECTIONS = ['up', 'right', 'down', 'left'];
-  var CONTROLS_DEFAULTS = {kind: 'tool', place: 'zone', edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center', };
+  var CONTROLS_DEFAULTS = {kind: 'tool', sliderPlace: 'off', edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center'};
   var STANDARD = {
     std_btn: {kind: 'button', entity: 'light.living_room_placeholder', size: [160, 160]},
     std_ld: {kind: 'landscape', entity: 'switch.coffee_machine_placeholder', size: [420, 160]},
@@ -48,8 +47,6 @@
     'content.percentage-bars': 'Use the zone of the element.',
     'content.cover-buttons': 'Use the zone of the element.'
   };
-  // Entity domains that take a sliders section (spec decision 39).
-  var SLIDER_DOMAINS = ['light', 'cover'];
   // The slider property of each domain: the Home Assistant state attribute that the slider reads (spec decision 40).
   var SLIDER_PROPERTIES = {light: 'brightness', cover: 'current_position'};
   var NAMED = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'grey', 'gray', 'transparent'];
@@ -138,8 +135,19 @@
     Object.keys(block).forEach(function (k) {
       var v = block[k], cw = where + '.controls';
       if (CONTROLS_EL_KEYS.indexOf(k) < 0) { rep(cw, k, v, 'Not a controls property in format 2.'); return; }
+      if (k === 'slider') {
+        // The slider has only its place (decision 122). Its place decides where the bar is drawn.
+        if (!isObj(v)) { rep(cw, k, v, 'slider is a mapping with place: off, tile or zone.'); return; }
+        var sl = {};
+        Object.keys(v).forEach(function (p) {
+          if (p !== 'place') { rep(cw + '.slider', p, v[p], 'The slider has only place (decision 122).'); return; }
+          if (SLIDER_PLACES.indexOf(v[p]) < 0) { rep(cw + '.slider', p, v[p], 'Use off, tile or zone.'); return; }
+          sl.place = v[p];
+        });
+        out.slider = sl;
+        return;
+      }
       if (k === 'kind' && CONTROLS_KINDS.indexOf(v) < 0) { rep(cw, k, v, 'Use tool or fill.'); return; }
-      if (k === 'place' && CONTROLS_PLACES.indexOf(v) < 0) { rep(cw, k, v, 'Use tile or zone.'); return; }
       if (k === 'edge' && CONTROLS_EDGES.indexOf(v) < 0) { rep(cw, k, v, 'Use top, bottom, left or right.'); return; }
       if (k === 'direction' && CONTROLS_DIRECTIONS.indexOf(v) < 0) { rep(cw, k, v, 'Use up, right, down or left.'); return; }
       if (k === 'size' && !(Number.isInteger(v) && v >= 1 && v <= 4000)) { rep(cw, k, v, 'Use a whole px value from 1 to 4000.'); return; }
@@ -151,16 +159,16 @@
       out[k] = v;
     });
     var kind = out.kind != null ? out.kind : CONTROLS_DEFAULTS.kind;
-    var place = out.place != null ? out.place : CONTROLS_DEFAULTS.place;
+    var sliderPlace = out.slider && out.slider.place != null ? out.slider.place : CONTROLS_DEFAULTS.sliderPlace;
     var edge = out.edge != null ? out.edge : CONTROLS_DEFAULTS.edge;
     var dir = out.direction != null ? out.direction : CONTROLS_DEFAULTS.direction;
-    if (place === 'tile' && kind === 'tool') {
+    if (sliderPlace === 'tile' && kind === 'tool') {
       var horizontal = edge === 'top' || edge === 'bottom';
       var ok = horizontal ? (dir === 'left' || dir === 'right') : (dir === 'up' || dir === 'down');
       if (!ok && out.direction != null) rep(where + '.controls', 'direction', dir, 'Not valid for edge ' + edge + '. Use ' + (horizontal ? 'left or right' : 'up or down') + '.');
       if (!ok) out.direction = horizontal ? 'left' : 'up';
     }
-    if (place === 'tile' && out.size != null) rep(where + '.controls', 'size', out.size, 'Ignored with place tile: the line runs over the full side.');
+    if (sliderPlace === 'tile' && out.size != null) rep(where + '.controls', 'size', out.size, 'Ignored with slider place tile: the line runs over the full side.');
     if (kind === 'fill' && out.color != null) rep(where + '.controls', 'color', out.color, 'Ignored with kind fill.');
     return out;
   }
@@ -266,7 +274,7 @@
         checkSection(where, sec, block[sec]);
       });
     }
-    var STYLE = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, sliders: SLIDER_KEYS, controls: CONTROLS_EL_KEYS};
+    var STYLE = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_EL_KEYS};
     var STATE_NAMES = ['on', 'off', 'unavailable', 'pressed_down'];
     var BG_KEYS = ['color', 'image', 'fit', 'opacity'];
     var base = {};
@@ -344,12 +352,12 @@
         }
         if (zv.order != null) {
           // Each zone holds all four elements in its order (decision 120).
-          if (!Array.isArray(zv.order)) rep(zw, 'order', zv.order, 'Use a list of all four elements: icon, text, state, controls.');
+          if (!Array.isArray(zv.order)) rep(zw, 'order', zv.order, 'Use a list of all four elements: icon, text, state, slider.');
           else {
             var ordSeen = {};
             out_z.order = [];
             zv.order.forEach(function (name) {
-              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'order', name, 'Use icon, text, state or controls.');
+              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'order', name, 'Use icon, text, state or slider.');
               else if (ordSeen[name]) rep(zw, 'order', name, 'Each element is in the order once (decision 120).');
               else { ordSeen[name] = true; out_z.order.push(name); }
             });
@@ -364,7 +372,7 @@
           else {
             out_z.assigned = [];
             zv.assigned.forEach(function (name) {
-              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'assigned', name, 'Use icon, text, state or controls.');
+              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'assigned', name, 'Use icon, text, state or slider.');
               else if (seen[name]) rep(zw, 'assigned', name, 'An element is in one zone only (decision 121).');
               else { seen[name] = true; out_z.assigned.push(name); }
             });
@@ -479,8 +487,7 @@
             return;
           }
 
-          // Sliders only apply to light and cover entities (spec decision 39). Other tiles ignore them silently.
-          if (sec === 'sliders' && SLIDER_DOMAINS.indexOf(ot.entity ? ot.entity.split('.')[0] : '') < 0) return;
+          if (sec === 'sliders') { rep(tn, sec, t[sec], 'No longer a section. Put the slider in controls: controls.slider.place (decision 122).'); return; }
           if (!STYLE[sec]) { rep(tn, sec, t[sec], 'Not a section in format 2.'); return; }
           var kept = checkSection(tn, sec, t[sec]);
           if (Object.keys(kept).length) ot[sec] = kept;
@@ -497,7 +504,7 @@
   // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
   var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout'];
   var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock'];
-  var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'sliders', 'controls'];
+  var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'controls'];
   var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
 
   function loadLayout(doc, file, options) {

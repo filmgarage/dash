@@ -1,6 +1,6 @@
 # DASH format 2: handover for the designer
 
-Status: 14 December. This is the state after decisions 97 to 121. Where this file and
+Status: 14 December. This is the state after decisions 97 to 122. Where this file and
 `docs/FILE-FORMAT.md` differ, the spec wins. The spec is the source of truth.
 
 Related: the designer's change list (Claude Doc, in Dutch) at
@@ -52,12 +52,13 @@ backgrounds too.
 - Special tile fields inside `special`, not as flat keys. No `content` block on special tiles (113).
 - Tap behaviour as `actions` with `icon` and `name`, not `tap-action` (114).
 - Zones are `primary` and `secondary` only (115). Each zone has two lists (120, 121):
-  - `order`: all four elements, `icon`, `text`, `state` and `controls`, in their order in that
+  - `order`: all four elements, `icon`, `text`, `state` and `slider`, in their order in that
     zone. Always complete.
   - `assigned`: the elements last assigned to that zone, shown or not. Together the two
     `assigned` lists hold every element exactly once.
 - Whether an element is shown is decided by its show flag (`show.icon`, `show.text`,
-  `show.state`, `show.controls`, ...), not by its zone (115, 116). An element with its flag
+  `show.state`, ...), not by its zone (115). The slider has no show flag: its place is
+  `controls.slider.place`, one of `off`, `tile` or `zone` (122). An element with its flag
   off stays in its list and keeps its place, but is not built.
 - An element in neither `assigned` list is placed in `primary` (121).
 - Do not write `zone` or `order` on an element. The lists in the zone are the only place (117).
@@ -67,11 +68,11 @@ backgrounds too.
 - A tap that opens no popup is `actions.name: none` (97). This applies to every tile.
 - A basic tile takes its popup from the domain of its entity. A light with `brightness`
   gets the dimmer popup, otherwise the on/off popup (103).
-- A slider is operated by tap and by drag (104). The `controls` element is display only (102).
+- The slider is operated by tap and by drag (104). The bar under `controls` is display only (102).
 - `show.tile: false` hides the whole tile. It is not built and takes no space (98).
 - Defaults: zones and order from decisions 16 to 18 and 95, read with decision 120. Button: icon only in `primary`.
-  Landscape: `secondary` holds name 1, state 2, controls 3. Portrait: `secondary` holds name 1, state 2.
-  The `order` of each zone always holds all four elements. A missing element is added in the order icon, text, state, controls.
+  Landscape: `secondary` holds name 1, state 2, slider 3. Portrait: `secondary` holds name 1, state 2.
+  The `order` of each zone always holds all four elements. A missing element is added in the order icon, text, state, slider.
 
 ## 6. Open
 
