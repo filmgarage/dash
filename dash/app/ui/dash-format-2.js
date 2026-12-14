@@ -358,29 +358,29 @@
             });
           }
         }
-        if (zv.active != null) {
-          // The active elements of this zone. An element is active in one zone only (decision 120).
-          if (!Array.isArray(zv.active)) rep(zw, 'active', zv.active, 'Use a list of the active elements of this zone.');
+        if (zv.assigned != null) {
+          // The elements assigned to this zone, shown or not (decisions 120, 121).
+          if (!Array.isArray(zv.assigned)) rep(zw, 'assigned', zv.assigned, 'Use a list of the elements assigned to this zone.');
           else {
-            out_z.active = [];
-            zv.active.forEach(function (name) {
-              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'active', name, 'Use icon, text, state or controls.');
-              else if (seen[name]) rep(zw, 'active', name, 'An element is in one zone only (decision 121).');
-              else { seen[name] = true; out_z.active.push(name); }
+            out_z.assigned = [];
+            zv.assigned.forEach(function (name) {
+              if (ELEMENTS.indexOf(name) < 0) rep(zw, 'assigned', name, 'Use icon, text, state or controls.');
+              else if (seen[name]) rep(zw, 'assigned', name, 'An element is in one zone only (decision 121).');
+              else { seen[name] = true; out_z.assigned.push(name); }
             });
           }
         }
         Object.keys(zv).forEach(function (k) {
-          if (['background-color', 'align-x', 'align-y', 'split', 'order', 'active'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
+          if (['background-color', 'align-x', 'align-y', 'split', 'order', 'assigned'].indexOf(k) < 0) rep(zw, k, zv[k], 'Not a zone property in format 2.');
         });
         zo[z] = out_z;
       });
-      // When both zones give an active list, the two lists together hold every element once (decision 121).
-      if (zo.primary && zo.secondary && zo.primary.active && zo.secondary.active) {
+      // When both zones give an assigned list, the two lists together hold every element once (decision 121).
+      if (zo.primary && zo.secondary && zo.primary.assigned && zo.secondary.assigned) {
         ELEMENTS.forEach(function (name) {
           if (!seen[name]) {
-            rep(where + '.zones', 'active', name, 'Missing from both active lists. It is placed in primary (decision 121).');
-            zo.primary.active.push(name);
+            rep(where + '.zones', 'assigned', name, 'Missing from both assigned lists. It is placed in primary (decision 121).');
+            zo.primary.assigned.push(name);
           }
         });
       }

@@ -54,12 +54,12 @@ backgrounds too.
 - Zones are `primary` and `secondary` only (115). Each zone has two lists (120, 121):
   - `order`: all four elements, `icon`, `text`, `state` and `controls`, in their order in that
     zone. Always complete.
-  - `active`: the elements that belong to that zone, shown or not. Together the two `active`
-    lists hold every element exactly once.
+  - `assigned`: the elements last assigned to that zone, shown or not. Together the two
+    `assigned` lists hold every element exactly once.
 - Whether an element is shown is decided by its show flag (`show.icon`, `show.text`,
   `show.state`, `show.controls`, ...), not by its zone (115, 116). An element with its flag
   off stays in its list and keeps its place, but is not built.
-- An element in neither `active` list is placed in `primary` (121).
+- An element in neither `assigned` list is placed in `primary` (121).
 - Do not write `zone` or `order` on an element. The lists in the zone are the only place (117).
 
 ## 5. Behaviour
