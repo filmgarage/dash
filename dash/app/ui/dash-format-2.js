@@ -510,12 +510,31 @@
       var t = item.tile;
       Object.keys(item).forEach(function (k) { if (k !== 'tile') rep('tiles[' + i + ']', k, item[k], 'Only tile is allowed in a list item.'); });
       Object.keys(t).forEach(function (k) {
+        if (k === 'special') return;
         if (INSTANCE_FORBIDDEN[k]) rep(path, k, t[k], INSTANCE_FORBIDDEN[k]);
         else if (INSTANCE_KEYS.indexOf(k) < 0 && OVERRIDE_SECTIONS.indexOf(k) < 0 && k !== 'skin') rep(path, k, t[k], 'Not an instance property in format 2.');
       });
       if (typeof t.skin !== 'string' || !t.skin) { rep(path, 'skin', t.skin, 'An instance names its tile skin. It is skipped (decision 86).'); return; }
       if (options.tileSkinExists && !options.tileSkinExists(out.skin, t.skin)) { rep(path, 'skin', t.skin, 'Unknown tile skin. This instance is skipped (decision 86). On save the layout offers to remove it.'); return; }
       var inst = {skin: t.skin};
+      // The field values of a special tile on the instance (decision 113). Checked against the type of the tile skin when the caller gives it.
+      if (t.special != null) {
+        if (!isObj(t.special)) rep(path, 'special', t.special, 'special is a block of field values.');
+        else {
+          var ty = options.tileTypeOf ? options.tileTypeOf(out.skin, t.skin) : null;
+          var spKept = {};
+          Object.keys(t.special).forEach(function (f) {
+            if (ty) {
+              var tfs = SP.typeFields(ty);
+              if (!tfs || tfs[f] === undefined) { rep(path, 'special.' + f, t.special[f], 'Not a field of this tile type.'); return; }
+              var fr = SP.SPECIAL[ty] ? SP.checkFieldValue(ty, f, t.special[f]) : SP.checkSensorField(ty, f, t.special[f]);
+              if (fr) { rep(path, 'special.' + f, t.special[f], fr); return; }
+            }
+            spKept[f] = t.special[f];
+          });
+          if (Object.keys(spKept).length) inst.special = spKept;
+        }
+      }
       if (!isWhole(t.x) || !isWhole(t.y) || t.x < 0 || t.y < 0) rep(path, 'x', t.x, 'Use whole px values from 0 for x and y.');
       else { inst.x = t.x; inst.y = t.y; }
       if (t.width == null || t.height == null) rep(path, 'width', t.width, 'width and height are written when the tile is placed (decision 88).');

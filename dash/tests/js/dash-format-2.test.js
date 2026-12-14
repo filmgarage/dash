@@ -428,4 +428,11 @@ t('a special field written flat on the tile is reported (decision 113)', () => {
   assert.strictEqual(r.reports[0].property, 'target');
 });
 
+t('special field values on an instance are checked against the tile type (decision 113)', () => {
+  const L = {format: 2, skin: 'default', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 280, height: 280, special: {target: 21.5, bogus: 1}}}]};
+  const r = F.loadLayout(L, 'layout.yaml', {tileTypeOf: () => 'climate'});
+  assert.strictEqual(r.reports[0].property, 'special.bogus');
+  assert.strictEqual(r.doc.tiles[0].special.target, 21.5);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);
