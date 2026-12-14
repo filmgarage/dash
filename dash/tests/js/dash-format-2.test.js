@@ -105,6 +105,12 @@ t('padding accepts one to four px values up to 100', () => {
   assert.ok(!F.isPadding('1em'));
 });
 
+t('show.controls is a show flag (decision 116)', () => {
+  const r = F.load({format: 2, show: {controls: false}}, 's.yaml');
+  assert.strictEqual(r.doc.show.controls, false);
+  assert.strictEqual(r.reports.length, 0);
+});
+
 t('title is no longer a show flag', () => {
   const r = F.load({format: 2, show: {title: true, text: true}}, 's.yaml');
   assert.strictEqual(r.reports.length, 1);

@@ -12,7 +12,7 @@
   var ZONE_ITEM_VALUES = ['primary', 'secondary'];
   var ALIGN_X = ['left', 'center', 'right'];
   var ALIGN_Y = ['top', 'center', 'bottom'];
-  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame'];
+  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame', 'controls'];
   var TILE_KEYS = ['background-color', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
   var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing', 'zone', 'order'];
   var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color', 'zone', 'order'];
