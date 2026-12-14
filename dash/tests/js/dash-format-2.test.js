@@ -421,9 +421,12 @@ t('actions enable is the main switch: true or false (decision 124)', () => {
   assert.strictEqual(bad.reports[0].property, 'actions.enable');
 });
 
-t('feedback with a value that is not true or false is reported (decision 123)', () => {
-  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {visual: 'yes'}}}]}, 'l.yaml');
-  assert.strictEqual(r.reports[0].property, 'actions.feedback.visual');
+t('feedback haptic and audio are booleans, visual is a block (decisions 123 and 125)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {haptic: 'yes', visual: {enable: true, pressed: '#ff000080'}}}}]}, 'l.yaml');
+  assert.strictEqual(r.reports[0].property, 'actions.feedback.haptic');
+  assert.deepStrictEqual(r.doc.tiles[0].tapAction.feedback.visual, {enable: true, pressed: '#ff000080'});
+  const b = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', actions: {feedback: {visual: 'yes'}}}]}, 'l.yaml');
+  assert.strictEqual(b.reports[0].property, 'actions.feedback.visual');
 });
 
 t('a layout keeps its skin name and canvas (decisions 10 and 70)', () => {

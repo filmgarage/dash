@@ -1,6 +1,6 @@
 # DASH format 2: handover for the designer
 
-Status: 14 December. This is the state after decisions 97 to 124. Where this file and
+Status: 14 December. This is the state after decisions 97 to 125. Where this file and
 `docs/FILE-FORMAT.md` differ, the spec wins. The spec is the source of truth.
 
 Related: the designer's change list (Claude Doc, in Dutch) at
@@ -79,7 +79,9 @@ actions:
   feedback:
     haptic: true        # true: on, false: off and overrides the layer above
     audio: true
-    visual: true
+    visual:
+      enable: true
+      pressed: "#RRGGBBAA"   # highlight colour with alpha (125)
 ```
 
 - `enable` is the main switch. `false` turns off the tap, the popup and the feedback (124).

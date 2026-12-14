@@ -196,8 +196,20 @@
         if (!isObj(v)) { rep(where, 'actions.feedback', v, 'feedback is a mapping with haptic, audio and visual.'); return; }
         var fb = {};
         Object.keys(v).forEach(function (f) {
-          if (FEEDBACK_KEYS.indexOf(f) < 0) rep(where, 'actions.feedback.' + f, v[f], 'Use haptic, audio or visual.');
-          else if (!isBool(v[f])) rep(where, 'actions.feedback.' + f, v[f], 'Use true or false.');
+          if (FEEDBACK_KEYS.indexOf(f) < 0) { rep(where, 'actions.feedback.' + f, v[f], 'Use haptic, audio or visual.'); return; }
+          if (f === 'visual') {
+            // visual is a block: enable (true or false) and pressed (one colour with alpha, decision 125).
+            if (!isObj(v.visual)) { rep(where, 'actions.feedback.visual', v.visual, 'visual is a block with enable and pressed.'); return; }
+            var vb = {};
+            Object.keys(v.visual).forEach(function (vk) {
+              if (vk === 'enable') { if (isBool(v.visual.enable)) vb.enable = v.visual.enable; else rep(where, 'actions.feedback.visual.enable', v.visual.enable, 'Use true or false.'); }
+              else if (vk === 'pressed') { if (isColour(v.visual.pressed)) vb.pressed = v.visual.pressed; else rep(where, 'actions.feedback.visual.pressed', v.visual.pressed, 'Use #RRGGBBAA, rgba() or a named colour.'); }
+              else rep(where, 'actions.feedback.visual.' + vk, v.visual[vk], 'Use enable or pressed.');
+            });
+            fb.visual = vb;
+            return;
+          }
+          if (!isBool(v[f])) rep(where, 'actions.feedback.' + f, v[f], 'Use true or false.');
           else fb[f] = v[f];
         });
         kept.feedback = fb;
