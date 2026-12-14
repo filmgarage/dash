@@ -378,4 +378,37 @@ t('style and dark mode in a layout are reported (decision 71)', () => {
   assert.strictEqual(r.doc.style, undefined);
 });
 
+t('dark mode has the same four states as light (decision 109)', () => {
+  const r = F.load({format: 2, dark: {tile: {'background-color': '#111111ff'}, states: {on: {tile: {'background-color': '#222222ff'}}, off: {}, unavailable: {}, pressed_down: {}}}}, 'skin.yaml');
+  assert.deepStrictEqual(r.reports, []);
+});
+
+t('an unknown state inside dark is reported (decision 109)', () => {
+  const r = F.load({format: 2, dark: {states: {sleeping: {tile: {}}}}}, 'skin.yaml');
+  assert.strictEqual(r.reports[0].property, 'sleeping');
+});
+
+t('icons are name to SVG path, in a skin (decision 96)', () => {
+  const r = F.load({format: 2, icons: {'mdi:lamp': 'M1 2L3 4'}}, 'skin.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.icons['mdi:lamp'], 'M1 2L3 4');
+});
+
+t('an icon with a bad name or a whole svg element is reported (decision 96)', () => {
+  const r = F.load({format: 2, icons: {'lamp': 'M1 2', 'mdi:bulb': '<svg></svg>'}}, 'skin.yaml');
+  assert.strictEqual(r.reports.length, 2);
+});
+
+t('a layout layer holds dark-mode, background and icons (decision 106)', () => {
+  const r = F.loadLayout({format: 2, skin: 'default', layout: {'dark-mode': {mode: 'auto', source: 'sun', offset: -30}, background: {color: '#222222ff'}, icons: {'mdi:lamp': 'M1 2L3 4'}}, tiles: []}, 'layout.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.layout['dark-mode'].source, 'sun');
+  assert.strictEqual(r.doc.layout.icons['mdi:lamp'], 'M1 2L3 4');
+});
+
+t('dark-mode and background outside the layout block are reported (decision 106)', () => {
+  const r = F.loadLayout({format: 2, skin: 'default', 'dark-mode': {mode: 'dark'}, background: {color: '#222222ff'}, tiles: []}, 'layout.yaml');
+  assert.strictEqual(r.reports.length, 2);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

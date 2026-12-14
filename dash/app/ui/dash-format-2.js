@@ -165,6 +165,20 @@
   }
 
   // Returns {doc, reports}. doc holds only the valid values, or null when the file is legacy.
+  // An icon name like mdi:lightbulb, with its SVG path as text (decision 96).
+  var ICON_NAME = /^[a-z0-9-]+:[a-z0-9-]+$/;
+  function checkIcons(where, block, rep) {
+    if (!isObj(block)) { rep(where, 'icons', block, 'icons must be a mapping of icon name to SVG path.'); return null; }
+    var kept = {};
+    Object.keys(block).forEach(function (name) {
+      var v = block[name];
+      if (!ICON_NAME.test(name)) rep(where + '.icons', name, v, 'Use a name like mdi:lightbulb.');
+      else if (typeof v !== 'string' || !v || /[<>]/.test(v)) rep(where + '.icons', name, v, 'Use the SVG path as text, not a whole SVG element.');
+      else kept[name] = v;
+    });
+    return kept;
+  }
+
   function load(doc, file) {
     var reports = [];
     var name = file || 'file';
@@ -186,7 +200,7 @@
     // Style and dark mode belong to the skin only, so one layout can be shown with many skins (decision 71).
     if (doc.skin != null) {
       if (doc.style != null) rep('document', 'style', doc.style, 'Style is set in the skin, not in the layout.');
-      if (doc['dark-mode'] != null) rep('document', 'dark-mode', doc['dark-mode'], 'Dark mode is set in the skin, not in the layout.');
+      if (doc['dark-mode'] != null) rep('document', 'dark-mode', doc['dark-mode'], 'Put dark-mode inside the layout block (decision 106).');
     }
     if (doc.canvas != null) {
       var cv = doc.canvas;
@@ -252,7 +266,26 @@
         checkStyle('states.' + st, doc.states[st]);
       });
     }
-    if (doc.dark != null) checkStyle('dark', doc.dark);
+    // A dark block has the same sections and the same four states as the light level (decision 109).
+    function checkStateBlock(where, block) {
+      if (!isObj(block)) { rep(where, '', block, 'A dark block must be a mapping.'); return; }
+      Object.keys(block).forEach(function (k) {
+        if (k === 'states') {
+          if (!isObj(block.states)) { rep(where, 'states', block.states, 'states must be a mapping.'); return; }
+          Object.keys(block.states).forEach(function (st) {
+            if (STATE_NAMES.indexOf(st) < 0) { rep(where + '.states', st, block.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
+            checkStyle(where + '.states.' + st, block.states[st]);
+          });
+        } else if (STYLE[k]) checkSection(where, k, block[k]);
+        else rep(where, k, block[k], 'Not a section in format 2.');
+      });
+    }
+    if (doc.dark != null) checkStateBlock('dark', doc.dark);
+    // Icons: name to SVG path, in the general skin, a tile skin or the layout layer (decisions 96 and 111).
+    if (doc.icons != null) {
+      var icx = checkIcons('document', doc.icons, rep);
+      if (icx) out.icons = icx;
+    }
     if (doc['dark-mode'] != null) {
       var dm = checkDarkMode('document', doc['dark-mode'], rep);
       if (dm) out['dark-mode'] = dm;
@@ -415,7 +448,7 @@
   // A layout file (spec section 8.4, decisions 70, 71, 74, 86 and 88). Returns {doc, reports}.
   // options.skinExists(name) and options.tileSkinExists(skin, name) report unknown skins (decision 86).
   // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
-  var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles'];
+  var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout'];
   var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'tap-action', 'ratio-lock'];
   var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'sliders', 'controls'];
   var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
@@ -433,7 +466,8 @@
     if (doc.name != null) out.name = String(doc.name);
     Object.keys(doc).forEach(function (k) {
       if (LAYOUT_KEYS.indexOf(k) >= 0) return;
-      if (k === 'style' || k === 'dark-mode') rep('document', k, doc[k], k === 'style' ? 'Style is set in the skin, not in the layout (decision 71).' : 'Dark mode is set in the skin, not in the layout (decision 71).');
+      if (k === 'style') rep('document', k, doc[k], 'Style is set in the skin, not in the layout (decision 71).');
+      else if (k === 'dark-mode' || k === 'background') rep('document', k, doc[k], 'Put ' + k + ' inside the layout block (decision 106).');
       else rep('document', k, doc[k], 'Not a layout key in format 2.');
     });
     if (typeof doc.skin === 'string' && doc.skin) {
@@ -446,6 +480,19 @@
       var cv = doc.canvas;
       if (!isObj(cv) || !isWhole(cv.width) || !isWhole(cv.height) || cv.width <= 0 || cv.height <= 0) rep('document', 'canvas', cv, 'Use width and height in whole px, for example 1920 and 1080.');
       else out.canvas = {width: cv.width, height: cv.height};
+    }
+    // The layout layer: the settings for all tiles of this layout (decision 106). It uses the same rules as a skin.
+    if (doc.layout != null) {
+      if (!isObj(doc.layout)) rep('document', 'layout', doc.layout, 'layout must be a mapping of settings for all tiles.');
+      else {
+        var lay = load(Object.assign({format: 2}, doc.layout), name);
+        lay.reports.forEach(function (r) { reports.push(r); });
+        if (lay.doc) {
+          var L = {};
+          Object.keys(lay.doc).forEach(function (k) { if (k !== 'format' && k !== 'tiles') L[k] = lay.doc[k]; });
+          out.layout = L;
+        }
+      }
     }
     if (!Array.isArray(doc.tiles)) {
       if (doc.tiles != null) rep('document', 'tiles', doc.tiles, 'tiles must be a list of tile blocks.');
