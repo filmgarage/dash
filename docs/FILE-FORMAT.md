@@ -56,7 +56,7 @@ Values resolve from the lowest level to the highest. A higher level wins.
 
 - A base value.
 - A state value (`on`, `off`, `unavailable`, `pressed_down`). A state value wins over the base value (decision 3).
-- A dark value. It wins over the state value while dark mode is active (decision 20). Dark values exist in a skin and in the layout layer (decisions 71 and 106).
+- A dark value. It wins over the light value while dark mode is active (decision 20), and it has the same four states (decision 109). Dark values exist in a skin and in the layout layer (decisions 71 and 106).
 
 **Explanation.** The skin gives the look for every tile, the tile skin gives the exceptions for one tile, and the instance gives the placement and the last overrides. A layout never holds a copy of the skin; it names one (decision 70). Its layout layer is not a copy either: it holds only the settings the layout changes for all its tiles (decision 106).
 
@@ -392,13 +392,14 @@ The only allowed names at the top level of `general`, in `states` and in `dark` 
 
 - States are `on`, `off`, `unavailable` and `pressed_down`. Any other state key is reported.
 - A state value wins over a base value at the same level (decision 3).
-- A dark value wins over a state value while dark mode is active (decision 20). A state value applies in light mode, and for settings that have no dark value.
+- A dark value wins over a light value while dark mode is active (decision 20). Inside one level the order is: dark state, dark base, light state, light base (decision 109).
+- Dark mode has the same four states as light mode: `on`, `off`, `unavailable` and `pressed_down`, each with a dark value (decision 109).
 - Dark values are set per level, following the same levels as section 2 (decision 4).
 - `background` has `color` (a colour), `image` (a file name), `fit` (`cover`, `contain`, `fill`) and `opacity` (a number from 0 to 1). Any other key is reported, and an `opacity` outside 0 to 1 is reported.
 
 ### 8.3 Dark-mode trigger
 
-The `dark-mode` block belongs to the skin. The layout layer of a layout may hold it too (decision 106). It has this shape:
+The `dark-mode` block belongs to the screen: the general skin, or the layout layer of a layout (decisions 106 and 110). It is not a tile setting, so a tile skin and an instance never hold it. It has this shape:
 
 - `mode`: `auto`, `dark` or `light`.
 - With `mode: auto`, `source` is `sun`, `time` or `entity`.
@@ -410,7 +411,7 @@ The `dark-mode` block belongs to the skin. The layout layer of a layout may hold
 
 ### 8.4 Layout
 
-A layout names its skin and its canvas. It holds the instances of its tiles. It does not hold a copy of the skin (decision 70). It may hold a layout layer for all its tiles (decision 106).
+A layout names its skin and its canvas. It holds the instances of its tiles. It does not hold a copy of the skin (decision 70). It may hold a layout layer for all its tiles (decision 106). That layer holds sections, states, dark values, `background`, `dark-mode` and `icons` (decisions 109 to 111).
 
 ```
 format: 2
@@ -535,6 +536,9 @@ below are decided.
 106. **Layout layer (owner, 12 December; changes decision 71 for `dark-mode` and `background`):** a layer between the tile skin and the instance, with the same keys as the skin for all tiles in one layout: `tile`, `text`, `state`, `icon`, `content`, `controls`, `states` and `dark`. Two keys are added: `dark-mode` and `background`. `style` stays out of the layout, and `size` presets are not used (decision 14). The cascade is system skin, general skin, tile skin, layout layer, instance. The instance wins over the layout layer, and the layout layer wins over the tile skin. The layout layer applies to all tiles of the layout and creates no overrides on single tiles. The key name is `layout`, and `dark-mode` and `background` sit at the same level as `tile` in it (confirmed by the owner, open points O16 and O17).
 107. **Writing rules for the layout layer (owner, 12 December):** the layout editor writes only to the layout layer. It never writes to the skin file, and it never writes an override on each tile for a layout-wide change. A change to a tile skin or to a skin does not change the layout layer, and a change to the layout layer does not change the skin.
 108. **Shape of the tiles in a layout (owner, 13 December):** every instance is nested: `tiles` is a list of `- tile: {skin, x, y, width, height, ...}` (decision 88, section 8.4). A flat form with a key `tile-skin` on the item is not part of this format. The editor writes the nested form, and the validator and loader read only that form.
+109. **Dark mode has the same states as light mode (owner, 14 December):** a dark block has the same sections and the same four states as the light level: `on`, `off`, `unavailable` and `pressed_down`. Inside one level the order is: dark state, dark base, light state, light base. A dark block may hold `states`, and a state holds sections, as in the light level.
+110. **Where the screen settings and the tile settings are (owner, 14 December):** the `dark-mode` block (mode, source) is set once per screen, in the general skin or in the layout layer. It is never in a tile skin or an instance. The dark values of a setting (colours, states) may be set in every level, including a tile skin. `background` may be set in the general skin, a tile skin, the layout layer and an instance (decisions 42 and 43).
+111. **Icons per level (owner, 14 December):** `icons` (icon name to SVG path) may be set in the general skin, in a tile skin and in the layout layer. An icon that a layout changes is kept in the layout layer, not in each tile. An instance holds only the icon name in the key `icon` (decision 96), never SVG data. The rule is the same at every level: a layer above can override what a layer below sets, and an icon is no exception.
 105. **System skin from the defaults (owner, 12 December):** the system skin is built from every default value in this document: the sizes (decisions 14, 44, 45 and 93), the zone defaults (decisions 16 to 18, 93 and 95), the Home Assistant state colours (section 14.4, decision 54), the icon set (decision 96) and the tile skins of the standard tiles. Every setting has a value in it (decision 11). The owner builds a skin in the app. That skin is the basis for the next revision of the system skin, and it is checked against these defaults before the revision is published.
 97. **Tap to open the popup (owner, 12 December):** there is no `popup` key on the instance. To stop a tap from opening the popup, the editor writes `tap-action.name: none` (decision 69). The editor shows the switch "Popup on tap" for every entity tile, the basic and the special tiles included. The same rule applies to every tile.
 98. **Hide the whole tile (owner, 12 December):** the flag `show.tile` on an instance is `true` or `false`, default `true`. With `false` the tile is not built and takes no space, the same as a zone set to `hidden`. Any other value is reported and ignored (decision 10). The editor writes it from the switch "Hide tile", which is stored inverted: switch on means `show.tile: false`. A visibility per state is not part of this decision and stays open as an open point.
@@ -625,6 +629,7 @@ below are decided.
 - ~~**O15. Slider operation.**~~ Closed by decision 104.
 - ~~**O16. Key name of the layout layer.**~~ Closed by decision 106: the key is `layout`.
 - ~~**O17. Placement of `dark-mode` and `background` in the layout layer.**~~ Closed by decision 106: both sit at the same level as `tile`.
+- **O18. Shape of the overrides on an instance.** Open: the loader reads the section overrides of an instance in a block `overrides`, but section 8.4 writes the instance keys directly (`name`, `entity`, `tap-action`). Choose one shape. Proposal: the sections directly on the instance, as in the layout layer, so the same keys work at every level.
 
 ### 14.3 Verification (not a format decision)
 
