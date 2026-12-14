@@ -60,8 +60,7 @@ backgrounds too.
   flag off is not built, whatever its lists say.
 - An element with its flag on that is in no `active` list is shown in `primary`, at its place
   in the `order` of `primary` (119).
-- The editor lists the active elements first, in their order. Switched-off elements follow in
-  the order icon, name, state, controls (118).
+- A switched-off element keeps its place in the `order` list of its zone (118).
 - Do not write `zone` or `order` on an element. The lists in the zone are the only place (117).
 
 ## 5. Behaviour
