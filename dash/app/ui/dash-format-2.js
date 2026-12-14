@@ -365,7 +365,7 @@
             out_z.active = [];
             zv.active.forEach(function (name) {
               if (ELEMENTS.indexOf(name) < 0) rep(zw, 'active', name, 'Use icon, text, state or controls.');
-              else if (seen[name]) rep(zw, 'active', name, 'An element is active in one zone only (decision 120).');
+              else if (seen[name]) rep(zw, 'active', name, 'An element is in one zone only (decision 121).');
               else { seen[name] = true; out_z.active.push(name); }
             });
           }
@@ -375,6 +375,15 @@
         });
         zo[z] = out_z;
       });
+      // When both zones give an active list, the two lists together hold every element once (decision 121).
+      if (zo.primary && zo.secondary && zo.primary.active && zo.secondary.active) {
+        ELEMENTS.forEach(function (name) {
+          if (!seen[name]) {
+            rep(where + '.zones', 'active', name, 'Missing from both active lists. It is placed in primary (decision 121).');
+            zo.primary.active.push(name);
+          }
+        });
+      }
       return zo;
     }
 

@@ -144,10 +144,11 @@ t('an incomplete order is reported and completed (decision 120)', () => {
   assert.deepStrictEqual(r.doc.tiles[0].zones.primary.order, ['icon', 'text', 'state', 'controls']);
 });
 
-t('an element in no active list is not reported: it is switched off or placed in primary (decisions 119 and 120)', () => {
+t('an element in no active list is reported and placed in primary (decision 121)', () => {
   const r = F.load({format: 2, tiles: [{kind: 'landscape', entity: 'light.a', zones: {
     primary: {active: ['icon']}, secondary: {active: ['text']}}}]}, 's.yaml');
-  assert.deepStrictEqual(r.reports, []);
+  assert.ok(r.reports.some(x => x.value === 'state'));
+  assert.deepStrictEqual(r.doc.tiles[0].zones.primary.active, ['icon', 'state', 'controls']);
 });
 
 t('title is no longer a show flag', () => {
