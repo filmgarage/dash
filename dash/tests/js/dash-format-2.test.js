@@ -167,7 +167,7 @@ t('controls element: unknown kind is reported', () => {
 t('controls element: direction that does not fit the edge falls back and is reported', () => {
   const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, controls: {kind: 'tool', place: 'tile', edge: 'top', direction: 'up'}}}]}, 'l.yaml');
   assert.ok(r.reports.some(x => x.property === 'direction'));
-  assert.strictEqual(r.doc.tiles[0].overrides.controls.direction, 'left');
+  assert.strictEqual(r.doc.tiles[0].controls.direction, 'left');
 });
 
 t('controls element: size is ignored with place tile, color with kind fill, both reported', () => {
@@ -409,6 +409,12 @@ t('a layout layer holds dark-mode, background and icons (decision 106)', () => {
 t('dark-mode and background outside the layout block are reported (decision 106)', () => {
   const r = F.loadLayout({format: 2, skin: 'default', 'dark-mode': {mode: 'dark'}, background: {color: '#222222ff'}, tiles: []}, 'layout.yaml');
   assert.strictEqual(r.reports.length, 2);
+});
+
+t('sections written on the instance are overrides and sit directly on the tile (decision 112)', () => {
+  const r = F.loadLayout({format: 2, skin: 'default', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, text: {color: '#ffffff'}}}]}, 'layout.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.tiles[0].text.color, '#ffffff');
 });
 
 console.log(`dash-format-2: ${n} tests passed`);

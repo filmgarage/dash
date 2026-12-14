@@ -535,8 +535,8 @@
       checked.reports.forEach(function (r) { r.section = r.section.replace('tiles[0]', path); reports.push(r); });
       if (checked.doc && checked.doc.tiles && checked.doc.tiles[0]) {
         var ov = checked.doc.tiles[0];
-        inst.overrides = {};
-        OVERRIDE_SECTIONS.forEach(function (sec) { if (ov[sec] !== undefined) inst.overrides[sec] = ov[sec]; });
+        // Overrides are the sections written directly on the instance, as in the layout layer (decision 112).
+        OVERRIDE_SECTIONS.forEach(function (sec) { if (ov[sec] !== undefined) inst[sec] = ov[sec]; });
       }
       out.tiles.push(inst);
     });
