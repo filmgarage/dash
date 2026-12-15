@@ -118,4 +118,33 @@ t('a state the table does not list uses the generic colours', () => {
   assert.strictEqual(S.stateColour('scene', 'scening'), '#44739e');
 });
 
+t('climate focus is current or target (decision 130)', () => {
+  assert.strictEqual(S.checkFieldValue('climate', 'focus', 'target'), null);
+  assert.ok(S.checkFieldValue('climate', 'focus', true));
+});
+
+t('removed fields: camera view-mode and haimage bg (decision 132)', () => {
+  assert.ok(S.checkFieldValue('camera', 'view-mode', 'live'));
+  assert.ok(S.checkFieldValue('haimage', 'bg', '#000'));
+});
+
+t('text-styles per part and icons per weather state (decision 129)', () => {
+  assert.strictEqual(S.checkFieldValue('climate', 'text-styles', {mode: {'font-size': '14px', color: '#fff'}}), null);
+  assert.ok(S.checkFieldValue('climate', 'text-styles', {cond: {}}));
+  assert.strictEqual(S.checkFieldValue('weather', 'icons', {sunny: 'mdi:weather-sunny'}), null);
+  assert.ok(S.checkFieldValue('weather', 'icons', {sunny: 'sun'}));
+  assert.ok(S.checkFieldValue('weather', 'icons', {stormy: 'mdi:x'}));
+});
+
+t('new fields: history chart and time-axis, gauge warning and critical, clock (decision 131)', () => {
+  assert.strictEqual(S.checkSensorField('history', 'chart', 'bar'), null);
+  assert.ok(S.checkSensorField('history', 'chart', 'pie'));
+  assert.strictEqual(S.checkSensorField('history', 'time-axis', true), null);
+  assert.strictEqual(S.checkSensorField('gauge', 'warning-from', 70), null);
+  assert.ok(S.checkSensorField('gauge', 'critical-from', 'high'));
+  assert.strictEqual(S.checkSensorField('clock', 'format', '12h'), null);
+  assert.strictEqual(S.checkSensorField('clock', 'seconds', false), null);
+  assert.ok(S.typeFields('clock').date);
+});
+
 console.log(`dash-special-2: ${n} tests passed`);

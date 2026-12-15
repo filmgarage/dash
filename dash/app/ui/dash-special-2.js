@@ -8,6 +8,10 @@
   // its size with `size` ("280px 280px"), and its fields as flat keys on the tile, in kebab-case.
   // A field with `attr` is read from that Home Assistant attribute and cannot be set in the file.
   // A field with `options`, `min` and `max` takes a value from the file within that range.
+  // Weather conditions that may have their own icon (decision 129).
+  var WEATHER_STATES = ['sunny', 'clear-night', 'partlycloudy', 'cloudy', 'fog', 'rainy', 'pouring', 'snowy', 'snowy-rainy',
+    'hail', 'lightning', 'lightning-rainy', 'windy', 'windy-variant', 'exceptional'];
+
   var SPECIAL = {
     climate: {
       domain: 'climate', size: [280, 280], min: [80, 80], max: [960, 960],
@@ -19,7 +23,8 @@
         'min-temp': {attr: 'min_temp', fallback: 7},
         'max-temp': {attr: 'max_temp', fallback: 30},
         'show-modes': {type: 'boolean'},
-        focus: {type: 'boolean'}
+        focus: {options: ['current', 'target'], def: 'current'},
+        'text-styles': {type: 'text-styles', parts: ['mode', 'small']}
       }
     },
     media: {
@@ -30,7 +35,8 @@
         artwork: {attr: 'entity_picture'},
         'show-artwork': {type: 'boolean'},
         'show-controls': {type: 'boolean'},
-        'show-volume': {type: 'boolean'}
+        'show-volume': {type: 'boolean'},
+        'text-styles': {type: 'text-styles', parts: ['artist']}
       }
     },
     camera: {
@@ -38,7 +44,7 @@
       fields: {
         refresh: {options: [5, 10, 30, 60], def: 10},
         image: {attr: 'entity_picture'},
-        'view-mode': {}
+        'text-styles': {type: 'text-styles', parts: ['badge']}
       }
     },
     weather: {
@@ -48,7 +54,9 @@
         humidity: {attr: 'humidity'},
         'forecast-type': {},
         'show-forecast': {type: 'boolean'},
-        'secondary-info': {}
+        'secondary-info': {},
+        'text-styles': {type: 'text-styles', parts: ['cond']},
+        icons: {type: 'icons', states: WEATHER_STATES}
       }
     },
     haimage: {
@@ -59,20 +67,21 @@
         fit: {},
         grayscale: {type: 'boolean'},
         'dark-invert': {type: 'boolean'},
-        alt: {},
-        bg: {}
+        alt: {}
       }
     }
   };
 
   // Static tiles: no domain and no background (decisions 32, 37).
-  var STATIC = {text: {background: false, popup: false}, image: {background: false}, clock: {background: false}};
+  var STATIC = {text: {background: false, popup: false}, image: {background: false},
+    clock: {background: false, fields: {format: {options: ['24h', '12h'], def: '24h'}, date: {type: 'boolean'}, seconds: {type: 'boolean'},
+      'text-styles': {type: 'text-styles', parts: ['date']}}}};
 
   // Sensor tile types (decisions 23 and 36 are superseded: gauge and history are two tile types, 56).
   // They take a sensor entity. Their fields are flat keys on the tile, as for special tiles.
   var SENSOR = {
-    gauge: {domain: 'sensor', fields: {min: {}, max: {}, 'fallback-min': {}, 'fallback-max': {}}},
-    history: {domain: 'sensor', fields: {hours: {def: 24, min: 1, max: 72}}}
+    gauge: {domain: 'sensor', fields: {min: {}, max: {}, 'fallback-min': {}, 'fallback-max': {}, 'warning-from': {type: 'number'}, 'critical-from': {type: 'number'}}},
+    history: {domain: 'sensor', fields: {hours: {def: 24, min: 1, max: 72}, chart: {options: ['line', 'bar'], def: 'line'}, 'time-axis': {type: 'boolean'}}}
   };
 
   // Default state colours, Home Assistant 2026.12 (section 14.4). 'on' is the state 'active' in Home Assistant.
@@ -128,6 +137,27 @@
   function checkField(spec, value) {
     if (spec.attr) return 'Comes from the entity. Do not set it in the file.';
     if (spec.type === 'boolean') return typeof value === 'boolean' ? null : 'Use true or false.';
+    if (spec.type === 'number') return typeof value === 'number' ? null : 'Use a number.';
+    if (spec.type === 'text-styles') {
+      // Text style of a text that is not Name or State: {<part>: {font-size, font-weight, color}} (decision 129).
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return 'Use a block per part: ' + spec.parts.join(', ') + '.';
+      for (var part in value) {
+        if (spec.parts.indexOf(part) < 0) return 'Not a text part of this tile. Use ' + spec.parts.join(', ') + '.';
+        var st = value[part];
+        if (!st || typeof st !== 'object') return 'Each part is a block with font-size, font-weight and color.';
+        for (var k in st) if (['font-size', 'font-weight', 'color'].indexOf(k) < 0) return 'Use font-size, font-weight or color.';
+      }
+      return null;
+    }
+    if (spec.type === 'icons') {
+      // An icon per state, as an icon name (decision 129).
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return 'Use a block of state: icon name.';
+      for (var stt in value) {
+        if (spec.states.indexOf(stt) < 0) return 'Not a state of this tile: ' + stt + '.';
+        if (!/^[a-z0-9-]+:[a-z0-9-]+$/.test(String(value[stt]))) return 'Use an icon name such as mdi:weather-sunny.';
+      }
+      return null;
+    }
     if (spec.options) return spec.options.indexOf(value) < 0 ? 'Use one of ' + spec.options.join(', ') + '.' : null;
     if (spec.min != null || spec.max != null) {
       if (typeof value !== 'number') return 'Use a number.';
@@ -150,12 +180,13 @@
   function typeFields(type) {
     if (SPECIAL[type]) return SPECIAL[type].fields;
     if (SENSOR[type]) return SENSOR[type].fields;
+    if (STATIC[type] && STATIC[type].fields) return STATIC[type].fields;
     return null;
   }
 
   // Checks a field of a sensor tile type, for example checkSensorField('history', 'hours', 24).
   function checkSensorField(type, field, value) {
-    var s = SENSOR[type];
+    var s = SENSOR[type] || (STATIC[type] && STATIC[type].fields ? STATIC[type] : null);
     if (!s) return 'Not a sensor tile.';
     if (!s.fields[field]) return 'Not a field of ' + type + '.';
     return checkField(s.fields[field], value);
@@ -177,7 +208,7 @@
     return null;
   }
 
-  var api = {SPECIAL: SPECIAL, STATIC: STATIC, SENSOR: SENSOR, GENERIC: GENERIC, DOMAIN_STATE: DOMAIN_STATE,
+  var api = {WEATHER_STATES: WEATHER_STATES, SPECIAL: SPECIAL, STATIC: STATIC, SENSOR: SENSOR, GENERIC: GENERIC, DOMAIN_STATE: DOMAIN_STATE,
     stateColour: stateColour, parseSize: parseSize, checkFieldValue: checkFieldValue, checkSensorField: checkSensorField, typeFields: typeFields,
     checkSpecialSize: checkSpecialSize, checkBasicSize: checkBasicSize};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

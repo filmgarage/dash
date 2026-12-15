@@ -65,7 +65,7 @@ backgrounds too.
 
 ## 5. Behaviour
 
-- An element in neither `activate` nor `popup` does nothing on a tap (123). This applies to every tile.
+- An element (`icon`, `name`, `state`) in neither `activate` nor `popup` does what `tile` does on a tap (126).
 
 ### Actions (decisions 69, 114, 123)
 
@@ -86,7 +86,7 @@ actions:
 
 - `enable` is the main switch. `false` turns off the tap, the popup and the feedback (124).
 - Elements are `tile`, `icon`, `name` and `state`. Each element is in one list only.
-- A list may be empty. An element in neither list does nothing on a tap.
+- A list may be empty. An element in neither list follows the tile; an element in a list wins for its own area (126).
 - Defaults: `activate: [icon]` and `popup: [name]`. In the system skin all feedback is `true`.
 - The section sits in the same layers as the other sections: general skin, tile skin, layout
   layer and instance. A lower layer is overridden by a higher one.

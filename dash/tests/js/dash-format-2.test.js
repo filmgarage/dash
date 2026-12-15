@@ -520,4 +520,26 @@ t('actions in the layout layer are the default for all tiles, a tile overrides t
   assert.deepStrictEqual(r.doc.tiles[0].tapAction, {popup: ['name', 'state']});
 });
 
+t('border-radius in px or % (decision 127)', () => {
+  const ok = F.load({format: 2, tile: {'border-radius': '50%'}}, 's.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  const n = F.load({format: 2, tile: {'border-radius': 12}}, 's.yaml');
+  assert.deepStrictEqual(n.reports, []);
+  const bad = F.load({format: 2, tile: {'border-radius': '1em'}}, 's.yaml');
+  assert.strictEqual(bad.reports[0].property, 'tile.border-radius');
+});
+
+t('controls.slider.drag is true or false (decision 128)', () => {
+  const r = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {slider: {place: 'zone', drag: true}}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.tiles[0].controls.slider.drag, true);
+  const b = F.load({format: 2, tiles: [{kind: 'button', entity: 'light.a', controls: {slider: {drag: 'yes'}}}]}, 'l.yaml');
+  assert.strictEqual(b.reports[0].property, 'drag');
+});
+
+t('clock fields go in special (decision 131)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'clock', special: {format: '12h', seconds: true}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

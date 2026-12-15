@@ -70,6 +70,8 @@
   }
 
   // Length in px only, for example "48px". Used for the icon size and the tile padding.
+  // A corner radius in px or % (decision 127). A number without unit is px.
+  function isRadius(v) { return typeof v === 'number' && v >= 0 || (typeof v === 'string' && /^\d+(\.\d+)?(px|%)$/.test(v.trim())); }
   function isPx(v) { return typeof v === 'number' || (typeof v === 'string' && /^\d+(\.\d+)?px$/.test(v.trim())); }
 
   // Padding: one to four values separated by spaces, each a whole number of px from 0 to 100, for example "8px 12px".
@@ -140,7 +142,8 @@
         if (!isObj(v)) { rep(cw, k, v, 'slider is a mapping with place: off, tile or zone.'); return; }
         var sl = {};
         Object.keys(v).forEach(function (p) {
-          if (p !== 'place') { rep(cw + '.slider', p, v[p], 'The slider has only place (decision 122).'); return; }
+          if (p === 'drag') { if (isBool(v[p])) sl.drag = v[p]; else rep(cw + '.slider', p, v[p], 'Use true or false (decision 128).'); return; }
+          if (p !== 'place') { rep(cw + '.slider', p, v[p], 'The slider has place and drag (decisions 122 and 128).'); return; }
           if (SLIDER_PLACES.indexOf(v[p]) < 0) { rep(cw + '.slider', p, v[p], 'Use off, tile or zone.'); return; }
           sl.place = v[p];
         });
@@ -296,6 +299,7 @@
       if (STYLE[sec].indexOf(p) < 0) { rep(where, path, v, 'Not a property of ' + sec + ' in format 2.'); return; }
       if (p === 'size' && sec === 'icon' && !isPx(v)) { rep(where, path, v, 'icon.size: use px only, for example 48px.'); return; }
       if (p === 'frame-size' && !(/^\d{1,3}%$/.test(String(v)))) { rep(where, path, v, 'Use a whole percentage, for example 120%.'); return; }
+      if (p === 'border-radius' && sec === 'tile' && !isRadius(v)) { rep(where, path, v, 'Use px or %, for example 12px or 50% (decision 127).'); return; }
       if (p === 'padding' && !isPadding(v)) { rep(where, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
       if (/colou?r$/.test(p) && !isColour(v)) { rep(where, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
     }
@@ -652,7 +656,7 @@
     return {doc: out, reports: reports};
   }
 
-  var api = {SLIDER_PROPERTIES: SLIDER_PROPERTIES, checkDarkMode: checkDarkMode, load: load, loadLayout: loadLayout, isColour: isColour, isPx: isPx, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
+  var api = {SLIDER_PROPERTIES: SLIDER_PROPERTIES, checkDarkMode: checkDarkMode, load: load, loadLayout: loadLayout, isColour: isColour, isPx: isPx, isRadius: isRadius, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashFormat2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
