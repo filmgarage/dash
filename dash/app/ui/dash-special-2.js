@@ -73,7 +73,10 @@
   };
 
   // Static tiles: no domain and no background (decisions 32, 37).
-  var STATIC = {text: {background: false, popup: false}, image: {background: false},
+  // Text and image tiles (decision 135). The image is a file name or a /dash/ path of an uploaded picture.
+  var STATIC = {
+    text: {background: false, popup: false, fields: {content: {type: 'text', max: 2000}, align: {options: ['left', 'center', 'right'], def: 'left'}}},
+    image: {background: false, fields: {image: {type: 'image'}, fit: {options: ['cover', 'contain', 'fill'], def: 'cover'}, grayscale: {type: 'boolean'}, alt: {type: 'text', max: 200}}},
     clock: {background: false, fields: {format: {options: ['24h', '12h'], def: '24h'}, date: {type: 'boolean'}, seconds: {type: 'boolean'},
       'text-styles': {type: 'text-styles', parts: ['date']}}}};
 
@@ -138,6 +141,8 @@
     if (spec.attr) return 'Comes from the entity. Do not set it in the file.';
     if (spec.type === 'boolean') return typeof value === 'boolean' ? null : 'Use true or false.';
     if (spec.type === 'number') return typeof value === 'number' ? null : 'Use a number.';
+    if (spec.type === 'text') return typeof value === 'string' && value.length <= spec.max ? null : 'Use a text of at most ' + spec.max + ' characters.';
+    if (spec.type === 'image') return typeof value === 'string' && /^(\/dash\/)?(?!.*\.\.)[\w\-. \/]{1,200}\.(png|jpe?g|gif|webp|svg)$/i.test(value) ? null : 'Use the file name of a picture (png, jpg, gif, webp or svg).';
     if (spec.type === 'text-styles') {
       // Text style of a text that is not Name or State: {<part>: {font-size, font-weight, color}} (decision 129).
       if (!value || typeof value !== 'object' || Array.isArray(value)) return 'Use a block per part: ' + spec.parts.join(', ') + '.';

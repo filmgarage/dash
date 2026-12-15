@@ -508,6 +508,8 @@
           else rep(tn, 'name', t.name, 'Use a text.');
         }
         if (t.actions != null) ot.tapAction = checkActions(tn, t.actions, rep);
+        // The icon name (decisions 96 and 134). The section icon holds the look of the icon.
+        if (t['icon-name'] != null) { if (typeof t['icon-name'] === 'string' && ICON_NAME.test(t['icon-name'])) ot.iconName = t['icon-name']; else rep(tn, 'icon-name', t['icon-name'], 'Use an icon name such as mdi:lightbulb.'); }
         if (t.zones != null) {
           if (ot.kind && !ot.type) ot.zones = checkZones(tn, t.zones);
           else rep(tn, 'zones', t.zones, 'This tile type has no zones (decision 30).');
@@ -548,13 +550,9 @@
         }
         out.tiles.push(ot);
                 Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions', 'icon-name'].indexOf(sec) >= 0) return;
           if (sec === 'show') { ot.show = checkShow(tn, t.show); return; }
-          // A string under icon is the icon name (decision 96). A mapping is the icon section.
-          if (sec === 'icon' && typeof t.icon === 'string') {
-            if (ICON_NAME.test(t.icon)) ot.iconName = t.icon; else rep(tn, 'icon', t.icon, 'Use an icon name such as mdi:lightbulb.');
-            return;
-          }
+          if (sec === 'icon' && typeof t.icon === 'string') { rep(tn, 'icon', t.icon, 'The icon name goes in icon-name; icon is the icon section (decision 134).'); return; }
           if (sec === 'states') {
             if (!isObj(t.states)) { rep(tn, 'states', t.states, 'states must be a mapping.'); return; }
             ot.states = {};
@@ -597,7 +595,7 @@
   // options.skinExists(name) and options.tileSkinExists(skin, name) report unknown skins (decision 86).
   // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
   var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout'];
-  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock', 'show'];
+  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock', 'show', 'icon-name'];
   var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'controls'];
   var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
 
@@ -700,9 +698,10 @@
         }
       }
       // An instance holds only the icon name, never SVG data (decision 111).
-      if (typeof t.icon === 'string') {
-        if (ICON_NAME.test(t.icon)) inst.iconName = t.icon; else rep(path, 'icon', t.icon, 'Use an icon name such as mdi:lightbulb.');
+      if (t['icon-name'] != null) {
+        if (typeof t['icon-name'] === 'string' && ICON_NAME.test(t['icon-name'])) inst.iconName = t['icon-name']; else rep(path, 'icon-name', t['icon-name'], 'Use an icon name such as mdi:lightbulb.');
       }
+      if (typeof t.icon === 'string') rep(path, 'icon', t.icon, 'The icon name goes in icon-name; icon is the icon section (decision 134).');
       // Overrides of the tile skin are checked with the rules of a tile in a skin.
       var probe = {format: 2, tiles: [{kind: 'button'}]};
       OVERRIDE_SECTIONS.forEach(function (sec) { if (t[sec] != null && !(sec === 'icon' && typeof t[sec] === 'string')) probe.tiles[0][sec] = t[sec]; });

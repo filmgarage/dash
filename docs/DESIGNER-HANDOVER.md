@@ -40,7 +40,7 @@ backgrounds too.
 - `tiles`: a list of nested instances, `- tile: {skin, x, y, width, height, name, entity, ...}` (108).
 - Overrides on an instance are direct keys, as in the layout layer (112).
 - Field values of a special tile sit in the block `special` on the instance or the tile skin (113).
-- Icon names sit in the key `icon` on the tile. The SVG paths sit in `icons` of the skin or
+- Icon names sit in the key `icon-name` on the tile (134). The SVG paths sit in `icons` of the skin or
   the layout layer (96, 111). Fallback: the entity icon, then `mdi:lightbulb`.
 
 ## 4. What the editor must write
@@ -111,6 +111,9 @@ actions:
   gauge `warning-from` and `critical-from`, clock `format`, `date`, `seconds` (131); camera
   `view-mode`, history refresh, the text template and haimage `bg` are removed (132).
 - A file that is not format 2 is legacy. The editor and the viewer do not open or convert it (133).
+- The icon name is stored in `icon-name`. `icon` is always the icon section (134).
+- Text tile: `special.content` and `special.align`. Image tile: `special.image`, `fit`, `grayscale`, `alt` (135).
+- Dark mode: a skin that sets light colours must also set dark colours. The cascade does not mix them.
 
 ## 7. Format 2 functions for the editor
 
@@ -141,8 +144,5 @@ entities of a format 2 layout from the tile blocks, so a screen may use them.
 
 - O13: a fallback icon per Home Assistant domain, before `mdi:lightbulb`.
 - Visibility per state: not defined. The viewer builds nothing for it (98).
-- The key `icon` on a tile or instance is both the icon section (a mapping) and the icon name
-  (a text). Both are read; one tile cannot hold both. To be decided.
-- Text and image tiles: no keys yet for the text and the picture. The viewer shows the name as text.
 - Climate HVAC modes and media show-controls: meaning to confirm.
 - The store still accepts the App's older layout shape next to format 2, until the editor saves format 2 only.

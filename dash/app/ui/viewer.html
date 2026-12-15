@@ -1,4 +1,4 @@
-<!-- DASH viewer 43 -->
+<!-- DASH viewer 44 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -132,7 +132,10 @@ button { font: inherit; color: inherit; outline: none; }
   };
 
   // Static tiles: no domain and no background (decisions 32, 37).
-  var STATIC = {text: {background: false, popup: false}, image: {background: false},
+  // Text and image tiles (decision 135). The image is a file name or a /dash/ path of an uploaded picture.
+  var STATIC = {
+    text: {background: false, popup: false, fields: {content: {type: 'text', max: 2000}, align: {options: ['left', 'center', 'right'], def: 'left'}}},
+    image: {background: false, fields: {image: {type: 'image'}, fit: {options: ['cover', 'contain', 'fill'], def: 'cover'}, grayscale: {type: 'boolean'}, alt: {type: 'text', max: 200}}},
     clock: {background: false, fields: {format: {options: ['24h', '12h'], def: '24h'}, date: {type: 'boolean'}, seconds: {type: 'boolean'},
       'text-styles': {type: 'text-styles', parts: ['date']}}}};
 
@@ -197,6 +200,8 @@ button { font: inherit; color: inherit; outline: none; }
     if (spec.attr) return 'Comes from the entity. Do not set it in the file.';
     if (spec.type === 'boolean') return typeof value === 'boolean' ? null : 'Use true or false.';
     if (spec.type === 'number') return typeof value === 'number' ? null : 'Use a number.';
+    if (spec.type === 'text') return typeof value === 'string' && value.length <= spec.max ? null : 'Use a text of at most ' + spec.max + ' characters.';
+    if (spec.type === 'image') return typeof value === 'string' && /^(\/dash\/)?(?!.*\.\.)[\w\-. \/]{1,200}\.(png|jpe?g|gif|webp|svg)$/i.test(value) ? null : 'Use the file name of a picture (png, jpg, gif, webp or svg).';
     if (spec.type === 'text-styles') {
       // Text style of a text that is not Name or State: {<part>: {font-size, font-weight, color}} (decision 129).
       if (!value || typeof value !== 'object' || Array.isArray(value)) return 'Use a block per part: ' + spec.parts.join(', ') + '.';
@@ -785,6 +790,8 @@ button { font: inherit; color: inherit; outline: none; }
           else rep(tn, 'name', t.name, 'Use a text.');
         }
         if (t.actions != null) ot.tapAction = checkActions(tn, t.actions, rep);
+        // The icon name (decisions 96 and 134). The section icon holds the look of the icon.
+        if (t['icon-name'] != null) { if (typeof t['icon-name'] === 'string' && ICON_NAME.test(t['icon-name'])) ot.iconName = t['icon-name']; else rep(tn, 'icon-name', t['icon-name'], 'Use an icon name such as mdi:lightbulb.'); }
         if (t.zones != null) {
           if (ot.kind && !ot.type) ot.zones = checkZones(tn, t.zones);
           else rep(tn, 'zones', t.zones, 'This tile type has no zones (decision 30).');
@@ -825,13 +832,9 @@ button { font: inherit; color: inherit; outline: none; }
         }
         out.tiles.push(ot);
                 Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions', 'icon-name'].indexOf(sec) >= 0) return;
           if (sec === 'show') { ot.show = checkShow(tn, t.show); return; }
-          // A string under icon is the icon name (decision 96). A mapping is the icon section.
-          if (sec === 'icon' && typeof t.icon === 'string') {
-            if (ICON_NAME.test(t.icon)) ot.iconName = t.icon; else rep(tn, 'icon', t.icon, 'Use an icon name such as mdi:lightbulb.');
-            return;
-          }
+          if (sec === 'icon' && typeof t.icon === 'string') { rep(tn, 'icon', t.icon, 'The icon name goes in icon-name; icon is the icon section (decision 134).'); return; }
           if (sec === 'states') {
             if (!isObj(t.states)) { rep(tn, 'states', t.states, 'states must be a mapping.'); return; }
             ot.states = {};
@@ -874,7 +877,7 @@ button { font: inherit; color: inherit; outline: none; }
   // options.skinExists(name) and options.tileSkinExists(skin, name) report unknown skins (decision 86).
   // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
   var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout'];
-  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock', 'show'];
+  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock', 'show', 'icon-name'];
   var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'controls'];
   var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
 
@@ -977,9 +980,10 @@ button { font: inherit; color: inherit; outline: none; }
         }
       }
       // An instance holds only the icon name, never SVG data (decision 111).
-      if (typeof t.icon === 'string') {
-        if (ICON_NAME.test(t.icon)) inst.iconName = t.icon; else rep(path, 'icon', t.icon, 'Use an icon name such as mdi:lightbulb.');
+      if (t['icon-name'] != null) {
+        if (typeof t['icon-name'] === 'string' && ICON_NAME.test(t['icon-name'])) inst.iconName = t['icon-name']; else rep(path, 'icon-name', t['icon-name'], 'Use an icon name such as mdi:lightbulb.');
       }
+      if (typeof t.icon === 'string') rep(path, 'icon', t.icon, 'The icon name goes in icon-name; icon is the icon section (decision 134).');
       // Overrides of the tile skin are checked with the rules of a tile in a skin.
       var probe = {format: 2, tiles: [{kind: 'button'}]};
       OVERRIDE_SECTIONS.forEach(function (sec) { if (t[sec] != null && !(sec === 'icon' && typeof t[sec] === 'string')) probe.tiles[0][sec] = t[sec]; });
@@ -1584,6 +1588,7 @@ function skinFile(n) {
 function defaultSkin() { return skinFile('_default').then(function (p) { if (!p || !p.skin) throw 0; return skinFile(p.skin); }); }
 function report(rs) { rs.forEach(function (r) { REPORTS.push(r); console.warn('DASH ' + r.file + ' ' + r.section + ' ' + r.property + ': ' + r.fix); }); }
 function loadSkinFor(name) {
+  REPORTS = [];
   var want = SKIN || name;
   return (want ? skinFile(want) : Promise.reject(0)).catch(function () { return defaultSkin(); }).then(function (raw) {
     var r = F.loadSkin(raw, 'skin ' + (want || 'default'));
@@ -1600,7 +1605,7 @@ function loadLayout(first) {
     if (!first && key === RAW) return;
     if (raw.format !== 2) { RAW = key; LD = null; tiles = []; root.innerHTML = ''; say('Layout "' + LAY + '" is in a legacy format. It is not shown (decision 133). Save it again in the editor.', true); return; }
     return loadSkinFor(raw.skin).then(function (sk) {
-      SK = sk; REPORTS = [];
+      SK = sk;
       var l = F.loadLayout(raw, 'layout ' + LAY, {tileTypeOf: tileTypeOf, tileSkinExists: tileSkinExists});
       report(l.reports);
       if (!l.doc) { say('Layout "' + LAY + '" cannot be read.', true); return; }
@@ -1813,13 +1818,18 @@ function special(x, r, iw, ih, pad) {
       break;
     }
     case 'text':
-      h = '<div class="grow" style="' + textCss(r.text) + 'white-space:pre-wrap;overflow:hidden">' + esc(nm) + '</div>';
+      h = '<div class="grow" style="' + textCss(r.text) + 'white-space:pre-wrap;overflow:hidden;text-align:' + esc(f.align || 'left') + '">' + esc(f.content != null ? f.content : nm) + '</div>';
+      break;
+    case 'image':
+      h = f.image ? '<div class="grow"><img alt="' + esc(f.alt || '') + '" src="' + esc(picUrl(f.image)) + '" style="object-fit:' + esc(f.fit || 'cover') + ';filter:' + (f.grayscale ? 'grayscale(1)' : 'none') + '"></div>' : '';
       break;
     default:
       h = '';
   }
   return '<div class="sp" style="' + box + '">' + h + '</div>';
 }
+// A picture of an image tile (decision 135): a /dash/ path or a file name in the published folder.
+function picUrl(v) { var m = /^\/?dash\/(.*)$/.exec(String(v)), rel = m ? m[1] : String(v).replace(/^\/+/, ''); return SCR ? P + rel.split('/').map(encodeURIComponent).join('/') : 'api/file?path=' + encodeURIComponent(rel); }
 function camShow(x) { var im = x.el.querySelector('img.cam'); if (im && x.camUrl) { im.src = x.camUrl; im.style.visibility = ''; } else camLoad(x); }
 function imgShow(x) { var im = x.el.querySelector('img.him'), s = live[x.it.entity]; if (!im) return; if (x.imgUrl && x.imgFor === (s && s.last_changed)) { im.src = x.imgUrl; im.style.visibility = ''; return; } blobInto(x, url('image', {entity: x.it.entity, v: (s && s.last_changed) || ''}), 'imgUrl', function () { x.imgFor = s && s.last_changed; x.key = ''; later(); }); }
 function artShow(x) { var im = x.el.querySelector('.art img'), a = attrs(x.it.entity); if (!im || !a.entity_picture) return; if (x.artUrl && x.artFor === a.entity_picture) { im.src = x.artUrl; im.style.visibility = ''; return; } blobInto(x, url('image', {entity: x.it.entity, v: a.entity_picture}), 'artUrl', function () { x.artFor = a.entity_picture; x.key = ''; later(); }); }

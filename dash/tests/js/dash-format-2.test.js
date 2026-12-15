@@ -632,8 +632,8 @@ t('loadText reads a layout or a skin and gives the line of a YAML error', () => 
   assert.strictEqual(e.reports[0].line, 2);
 });
 
-t('instance show and icon name (decisions 96, 98, 111)', () => {
-  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, show: {tile: false}, icon: 'mdi:fan'}}]}, 'l.yaml');
+t('instance show and icon-name (decisions 96, 98, 111, 134)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, show: {tile: false}, 'icon-name': 'mdi:fan'}}]}, 'l.yaml');
   assert.deepStrictEqual(r.reports, []);
   assert.deepStrictEqual(r.doc.tiles[0].show, {tile: false});
   assert.strictEqual(r.doc.tiles[0].iconName, 'mdi:fan');
@@ -643,6 +643,22 @@ t('helpers: equal, copyName, skinFile and skinBody', () => {
   assert.ok(F.equal({a: 1, b: {c: 2}}, {b: {c: 2}, a: 1}));
   assert.strictEqual(F.copyName('modernist', ['modernist-2']), 'modernist-3');
   assert.deepStrictEqual(F.skinBody(F.skinFile('m', {general: {}})), {general: {}});
+});
+
+t('icon as text is reported: the name goes in icon-name (decision 134)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, icon: 'mdi:fan'}}]}, 'l.yaml');
+  assert.ok(r.reports.some(x => x.property === 'icon'));
+  const k = F.loadSkin({format: 2, general: {}, 'tile-skins': {std_btn: {'icon-name': 'mdi:fan', icon: {size: '40px'}}, std_ld: {}, std_pt: {}}}, 's');
+  assert.deepStrictEqual(k.reports, []);
+  assert.strictEqual(k.doc.tileSkins.std_btn.iconName, 'mdi:fan');
+  assert.strictEqual(k.doc.tileSkins.std_btn.icon.size, '40px');
+});
+
+t('text and image tile keys (decision 135)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'text', special: {content: 'Welcome home', align: 'center'}}, {type: 'image', special: {image: 'garden.jpg', fit: 'contain', grayscale: true, alt: 'Garden'}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  const b = F.load({format: 2, tiles: [{type: 'image', special: {image: '../x.jpg'}}]}, 'l.yaml');
+  assert.strictEqual(b.reports[0].property, 'special.image');
 });
 
 console.log(`dash-format-2: ${n} tests passed`);
