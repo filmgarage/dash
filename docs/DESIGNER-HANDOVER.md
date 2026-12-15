@@ -100,11 +100,49 @@ actions:
   Landscape: `secondary` holds name 1, state 2, slider 3. Portrait: `secondary` holds name 1, state 2.
   The `order` of each zone always holds all four elements. A missing element is added in the order icon, text, state, slider.
 
-## 6. Open
+## 6. Decisions 126 to 133 (15 December)
+
+- An element (`icon`, `name`, `state`) in neither `activate` nor `popup` follows the tile (126).
+- `tile.border-radius` in px or %. 100% rounds to the middle of the shortest side (127).
+- `controls.slider.drag` true/false: drag on the bar, the fill or the whole tile sets brightness
+  or position (128). This changes decision 102.
+- Special tiles: `special.text-styles.<part>` and `special.icons.<condition>` (129); kebab-case
+  field names, climate `focus` is `current` or `target` (130); history `chart` and `time-axis`,
+  gauge `warning-from` and `critical-from`, clock `format`, `date`, `seconds` (131); camera
+  `view-mode`, history refresh, the text template and haimage `bg` are removed (132).
+- A file that is not format 2 is legacy. The editor and the viewer do not open or convert it (133).
+
+## 7. Format 2 functions for the editor
+
+`dash/app/ui/dash-format-2.js` (window.DashFormat2) now has what the editor took from format 1:
+
+| Need | Function |
+|---|---|
+| Sections and keys with types | `SECTIONS`, `SEC_KEYS`, `STATES`, `SHOW_KEYS`, `ELEMENTS` |
+| Check and convert a value | `valueOk(section, key, value)`, `coerce(section, key, value)` |
+| Cascade with the level of each value | `cascade({skin, layout, instance, tileSkin, state, dark})` |
+| Resolved tile (sections, zones, show, slider, actions, icons, special) | `resolve(...)`, `zoneElements(r)`, `tapOf(r, element)`, `iconName(r, entityIcon)` |
+| Dark mode | `trigger(general, layoutLayer)`, `darkActive(block, states, now)`, `hiddenStates(lower, higher)` |
+| Shape from width and height | `shapeOf(w, h)`: `button`, `landscape` or `portrait` |
+| YAML with line numbers | `parse`, `stringify`, `lineOf`, `loadText(text, file, options)` |
+| Skin files | `loadSkin(doc)` (general and tile-skins), `skinFile`, `skinBody`, `copyName`, `equal` |
+| System skin | `SYSTEM` (general and the standard tile skins) |
+
+The editor loads `dash-special-2.js` before `dash-format-2.js`. The values in `SYSTEM` that the spec
+does not set are placeholders until the owner's skin replaces them (decision 105).
+
+## 8. Viewer
+
+Viewer 43 on alpha reads format 2 only. It embeds `dash-special-2.js` and `dash-format-2.js`
+(`python3 dash/tools/embed_viewer.py` after a change; a test checks the copies). The store reads the
+entities of a format 2 layout from the tile blocks, so a screen may use them.
+
+## 9. Open
 
 - O13: a fallback icon per Home Assistant domain, before `mdi:lightbulb`.
 - Visibility per state: not defined. The viewer builds nothing for it (98).
-- Fields still missing: camera view-mode, weather forecast-type and secondary-info, haimage
-  fit, alt and bg. Climate HVAC modes. Media show-controls. Text, image and clock keys inside `special`.
-- The viewer still reads format 1. The viewer must move to format 2 and call the validator
-  with `tileTypeOf` so special field values are checked.
+- The key `icon` on a tile or instance is both the icon section (a mapping) and the icon name
+  (a text). Both are read; one tile cannot hold both. To be decided.
+- Text and image tiles: no keys yet for the text and the picture. The viewer shows the name as text.
+- Climate HVAC modes and media show-controls: meaning to confirm.
+- The store still accepts the App's older layout shape next to format 2, until the editor saves format 2 only.

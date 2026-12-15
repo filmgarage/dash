@@ -96,4 +96,4 @@ The chip for the controls element is renamed `slider`. The drawers show `icon`, 
   (for example `icon.orders.primary`). It must move to `order` and `assigned` per zone.
 - The drawers, drag and drop and the canvas order must follow the two lists.
 - The SLIDERS section of the right column is created but not added to the section list.
-- The viewer still reads format 1. The viewer uses `controls.slider.place` and the bar placement.
+- The viewer reads format 2 (viewer 43), with `controls.slider.place`, `drag` and the bar placement.
