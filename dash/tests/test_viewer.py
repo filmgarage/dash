@@ -32,6 +32,25 @@ class ViewerTests(unittest.TestCase):
         self.assertNotIn("images()", text)
         self.assertNotIn("setInterval(images", text)
 
+    def test_viewer_embeds_the_current_format2_modules(self):
+        # The viewer is one file (contract 6.1). tools/embed_viewer.py copies the modules into it.
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(VIEWER_FILE), "..", "..", "tools"))
+        import embed_viewer
+        with open(VIEWER_FILE, encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(embed_viewer.embed(text), text, "run python3 dash/tools/embed_viewer.py")
+
+    def test_viewer_reads_format2_only(self):
+        # Format 1 is legacy and is not read (decision 133).
+        with open(VIEWER_FILE, encoding="utf-8") as f:
+            text = f.read()
+        self.assertNotIn("window.DashFormat ", text)
+        self.assertNotIn("DashFormat.", text)
+        self.assertNotIn("format-version", text)
+        self.assertNotIn("dash-layout", text)
+        self.assertIn("DashFormat2", text)
+
     def test_viewer_first_line_names_its_label(self):
         # Labels count up per delivery: "<!-- DASH viewer 41 -->" (designer, editor 37 / viewer 41).
         with open(VIEWER_FILE, encoding="utf-8") as f:

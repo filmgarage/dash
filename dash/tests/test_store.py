@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
 from errors import ApiError  # noqa: E402
+import store  # noqa: E402
 from store import Store, clean_image_base, parse_path  # noqa: E402
 
 PNG = "data:image/png;base64," + base64.b64encode(b"png-bytes").decode()
@@ -152,6 +153,21 @@ class StoreTests(unittest.TestCase):
         self.store.upload_image(("layout", ["kitchen", "morning"]), "a.png", PNG)
         kinds = [(p["type"], p["path"]) for p in self.store.publish_list()]
         self.assertEqual(kinds, [("html", "kitchen/morning"), ("json", "skins/night")])
+
+
+class Format2LayoutTests(unittest.TestCase):
+    """Format 2 layouts keep each instance in a tile block (spec decision 108)."""
+
+    def test_entities_of_a_format2_layout(self):
+        body = {"format": 2, "skin": "m", "tiles": [{"tile": {"skin": "std_btn", "entity": "light.kitchen", "x": 0, "y": 0, "width": 160, "height": 160}},
+                                                    {"tile": {"skin": "clk", "x": 0, "y": 0, "width": 160, "height": 160}}]}
+        self.assertEqual(store.layout_entities(body), {"light.kitchen"})
+        self.assertIsNone(store.validate_layout(body))
+
+    def test_format2_layout_checks(self):
+        self.assertIn("tile block", store.validate_layout({"format": 2, "tiles": [{"skin": "std_btn"}]}))
+        self.assertIn("invalid entity", store.validate_layout({"format": 2, "tiles": [{"tile": {"entity": "Light.X"}}]}))
+        self.assertIn("width", store.validate_layout({"format": 2, "tiles": [{"tile": {"width": "160"}}]}))
 
 
 if __name__ == "__main__":

@@ -49,7 +49,40 @@ def skin_parts(parts):
     return parts
 
 
+def layout_entities(body):
+    """The entity ids of a layout. Format 2 keeps each instance in a tile block (spec decision 108)."""
+    tiles = body.get("tiles") if isinstance(body, dict) else None
+    if not isinstance(tiles, list):
+        return set()
+    if body.get("format") == 2:
+        tiles = [t.get("tile") for t in tiles if isinstance(t, dict)]
+    return {t["entity"] for t in tiles if isinstance(t, dict) and isinstance(t.get("entity"), str) and t.get("entity")}
+
+
+def validate_format2(body):
+    """Format 2 layout: a list of tile blocks with an entity id, x, y, width and height (spec section 8.4)."""
+    tiles = body.get("tiles")
+    if not isinstance(tiles, list) or len(tiles) > MAX_TILES:
+        return f"tiles must be a list (maximum {MAX_TILES})"
+    for item in tiles:
+        tile = item.get("tile") if isinstance(item, dict) else None
+        if not isinstance(tile, dict):
+            return "each item in tiles must be a tile block"
+        entity = tile.get("entity")
+        if entity is not None and (not isinstance(entity, str) or not ENTITY_RE.match(entity)):
+            return f"invalid entity: {entity}"
+        for key in ("x", "y", "width", "height"):
+            value = tile.get(key, 0)
+            if isinstance(value, bool) or not isinstance(value, int):
+                return f"{key} must be an integer"
+    if len(layout_entities(body)) > MAX_ENTITIES:
+        return f"a layout may use at most {MAX_ENTITIES} different entities"
+    return None
+
+
 def validate_layout(body):
+    if isinstance(body, dict) and body.get("format") == 2:
+        return validate_format2(body)
     tiles = body.get("tiles")
     if not isinstance(tiles, list) or len(tiles) > MAX_TILES:
         return f"tiles must be a list (maximum {MAX_TILES})"
@@ -210,10 +243,9 @@ class Store:
         if not parts or not os.path.isfile(self.published_file(parts)):
             return set()
         try:
-            tiles = read_json(self.published_file(parts)).get("tiles", [])
+            return layout_entities(read_json(self.published_file(parts)))
         except (OSError, ValueError, AttributeError):
             return set()
-        return {t["entity"] for t in tiles if isinstance(t, dict) and t.get("entity")}
 
     def snapshot_layout(self, parts):
         """Stores a copy of the current layout as its published version. Returns its saved value."""
