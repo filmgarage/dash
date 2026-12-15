@@ -1,6 +1,6 @@
 // DASH file format 2: shared validation for the editor and the viewer.
 // Pure functions, no DOM. The spec is docs/FILE-FORMAT.md.
-// Exported as window.DashFormat2 in the browser. window.DashFormat is the format 1 module and must not be replaced.
+// Exported as window.DashFormat2 in the browser. Format 1 is legacy and is not read (decision 133).
 // The viewer never stops loading because of a value: each invalid value is reported and ignored.
 (function (root) {
   'use strict';
@@ -11,7 +11,7 @@
   var ZONE_NAMES = ['primary', 'secondary'];
   var ALIGN_X = ['left', 'center', 'right'];
   var ALIGN_Y = ['top', 'center', 'bottom'];
-  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame'];
+  var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame', 'tile'];
   var TILE_KEYS = ['background-color', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
   var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing'];
   var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color'];
@@ -249,7 +249,9 @@
     return kept;
   }
 
-  function load(doc, file) {
+  // opts.tileSkin: the tiles are tile skins, so an entity is not needed (the instance names it).
+  function load(doc, file, opts) {
+    opts = opts || {};
     var reports = [];
     var name = file || 'file';
     function rep(section, property, value, fix) {
@@ -316,41 +318,62 @@
       return kept;
     }
     // A skin's style: sections at the top, per state, and in dark mode.
+    // Returns the sections that passed the check.
     function checkStyle(where, block) {
-      if (!isObj(block)) { rep(where, '', block, 'A style block must be a mapping.'); return; }
+      var kept = {};
+      if (!isObj(block)) { rep(where, '', block, 'A style block must be a mapping.'); return kept; }
       Object.keys(block).forEach(function (sec) {
         if (!STYLE[sec]) { rep(where, sec, block[sec], 'Not a section in format 2.'); return; }
-        checkSection(where, sec, block[sec]);
+        var k = checkSection(where, sec, block[sec]);
+        if (Object.keys(k).length) kept[sec] = k;
       });
+      return kept;
+    }
+    // Show flags of a level (section 9, decisions 98 and 115). Returns the kept flags.
+    function checkShow(where, block) {
+      var kept = {};
+      if (!isObj(block)) { rep(where, 'show', block, 'show must be a mapping of flags.'); return kept; }
+      Object.keys(block).forEach(function (k) {
+        if (SHOW_KEYS.indexOf(k) < 0) rep(where + '.show', k, block[k], 'Not a show flag in format 2.');
+        else if (!isBool(block[k])) rep(where + '.show', k, block[k], 'Use true or false.');
+        else kept[k] = block[k];
+      });
+      return kept;
     }
     var STYLE = {tile: TILE_KEYS, text: TEXT_KEYS, state: TEXT_KEYS, icon: ICON_KEYS, content: CONTENT_KEYS, controls: CONTROLS_EL_KEYS};
     var STATE_NAMES = ['on', 'off', 'unavailable', 'pressed_down'];
     var BG_KEYS = ['color', 'image', 'fit', 'opacity'];
     var base = {};
     Object.keys(STYLE).forEach(function (sec) { if (doc[sec] != null) base[sec] = doc[sec]; });
-    if (Object.keys(base).length) checkStyle('skin', base);
+    if (Object.keys(base).length) { var kb = checkStyle('skin', base); Object.keys(kb).forEach(function (sec) { out[sec] = kb[sec]; }); }
     if (doc.states != null) {
       if (!isObj(doc.states)) rep('document', 'states', doc.states, 'states must be a mapping.');
-      else Object.keys(doc.states).forEach(function (st) {
-        if (STATE_NAMES.indexOf(st) < 0) { rep('states', st, doc.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
-        checkStyle('states.' + st, doc.states[st]);
-      });
+      else {
+        out.states = {};
+        Object.keys(doc.states).forEach(function (st) {
+          if (STATE_NAMES.indexOf(st) < 0) { rep('states', st, doc.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
+          out.states[st] = checkStyle('states.' + st, doc.states[st]);
+        });
+      }
     }
     // A dark block has the same sections and the same four states as the light level (decision 109).
     function checkStateBlock(where, block) {
-      if (!isObj(block)) { rep(where, '', block, 'A dark block must be a mapping.'); return; }
+      var kept = {};
+      if (!isObj(block)) { rep(where, '', block, 'A dark block must be a mapping.'); return kept; }
       Object.keys(block).forEach(function (k) {
         if (k === 'states') {
           if (!isObj(block.states)) { rep(where, 'states', block.states, 'states must be a mapping.'); return; }
+          kept.states = {};
           Object.keys(block.states).forEach(function (st) {
             if (STATE_NAMES.indexOf(st) < 0) { rep(where + '.states', st, block.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
-            checkStyle(where + '.states.' + st, block.states[st]);
+            kept.states[st] = checkStyle(where + '.states.' + st, block.states[st]);
           });
-        } else if (STYLE[k]) checkSection(where, k, block[k]);
+        } else if (STYLE[k]) { var ks = checkSection(where, k, block[k]); if (Object.keys(ks).length) kept[k] = ks; }
         else rep(where, k, block[k], 'Not a section in format 2.');
       });
+      return kept;
     }
-    if (doc.dark != null) checkStateBlock('dark', doc.dark);
+    if (doc.dark != null) out.dark = checkStateBlock('dark', doc.dark);
     // Icons: name to SVG path, in the general skin, a tile skin or the layout layer (decisions 96 and 111).
     if (doc.actions != null) { var acx = checkActions('document', doc.actions, rep, true); if (acx) out.actions = acx; }
     if (doc.icons != null) {
@@ -363,12 +386,17 @@
     }
     if (doc.background != null) {
       if (!isObj(doc.background)) rep('document', 'background', doc.background, 'background must be a mapping.');
-      else Object.keys(doc.background).forEach(function (k) {
-        var v = doc.background[k];
-        if (BG_KEYS.indexOf(k) < 0) { rep('background', k, v, 'Use color, image, fit or opacity.'); return; }
-        if (k === 'color' && !isColour(v)) rep('background', k, v, 'Use #rrggbbaa, rgba() or a named colour.');
-        if (k === 'opacity' && !(typeof v === 'number' && v >= 0 && v <= 1)) rep('background', k, v, 'Use a number from 0 to 1.');
-      });
+      else {
+        out.background = {};
+        Object.keys(doc.background).forEach(function (k) {
+          var v = doc.background[k];
+          if (BG_KEYS.indexOf(k) < 0) { rep('background', k, v, 'Use color, image, fit or opacity.'); return; }
+          if (k === 'color' && !isColour(v)) { rep('background', k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
+          if (k === 'opacity' && !(typeof v === 'number' && v >= 0 && v <= 1)) { rep('background', k, v, 'Use a number from 0 to 1.'); return; }
+          if (k === 'fit' && ['cover', 'contain', 'fill'].indexOf(v) < 0) { rep('background', k, v, 'Use cover, contain or fill.'); return; }
+          out.background[k] = v;
+        });
+      }
     }
 
     // Zone settings of one tile (decisions 19, 30, 41, 58). Returns the checked block.
@@ -488,7 +516,7 @@
           if (SP.SPECIAL[t.type] || SP.SENSOR[t.type]) {
             var need = (SP.SPECIAL[t.type] || SP.SENSOR[t.type]).domain;
             ot.type = t.type;
-            if (!ot.entity) rep(tn, 'entity', null, 'A ' + t.type + ' tile needs an entity of domain ' + need + '.');
+            if (!ot.entity) { if (!opts.tileSkin) rep(tn, 'entity', null, 'A ' + t.type + ' tile needs an entity of domain ' + need + '.'); }
             else if (ot.entity.split('.')[0] !== need) rep(tn, 'entity', ot.entity, 'A ' + t.type + ' tile needs a ' + need + ' entity.');
           } else if (SP.STATIC[t.type]) {
             ot.type = t.type;
@@ -520,7 +548,24 @@
         }
         out.tiles.push(ot);
                 Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'show', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions'].indexOf(sec) >= 0) return;
+          if (sec === 'show') { ot.show = checkShow(tn, t.show); return; }
+          // A string under icon is the icon name (decision 96). A mapping is the icon section.
+          if (sec === 'icon' && typeof t.icon === 'string') {
+            if (ICON_NAME.test(t.icon)) ot.iconName = t.icon; else rep(tn, 'icon', t.icon, 'Use an icon name such as mdi:lightbulb.');
+            return;
+          }
+          if (sec === 'states') {
+            if (!isObj(t.states)) { rep(tn, 'states', t.states, 'states must be a mapping.'); return; }
+            ot.states = {};
+            Object.keys(t.states).forEach(function (st) {
+              if (STATE_NAMES.indexOf(st) < 0) { rep(tn + '.states', st, t.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
+              ot.states[st] = checkStyle(tn + '.states.' + st, t.states[st]);
+            });
+            return;
+          }
+          if (sec === 'dark') { ot.dark = checkStateBlock(tn + '.dark', t.dark); return; }
+          if (sec === 'icons') { var ic = checkIcons(tn, t.icons, rep); if (ic) ot.icons = ic; return; }
           // The fields of a special or sensor tile are grouped in the block special (decision 113).
           var tf = ot.type ? SP.typeFields(ot.type) : null;
           if (tf && tf[sec] !== undefined) { rep(tn, sec, t[sec], 'Put this field in the block special (decision 113).'); return; }
@@ -552,7 +597,7 @@
   // options.skinExists(name) and options.tileSkinExists(skin, name) report unknown skins (decision 86).
   // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
   var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout'];
-  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock'];
+  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock', 'show'];
   var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'controls'];
   var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
 
@@ -641,9 +686,26 @@
       if (t.entity != null) { if (typeof t.entity === 'string' && ENTITY_ID.test(t.entity)) inst.entity = t.entity; else rep(path, 'entity', t.entity, 'Use a Home Assistant entity id, for example light.kitchen.'); }
       if (t['ratio-lock'] != null) { if (isBool(t['ratio-lock'])) inst['ratio-lock'] = t['ratio-lock']; else rep(path, 'ratio-lock', t['ratio-lock'], 'Use true or false.'); }
       if (t.actions != null) inst.tapAction = checkActions(path, t.actions, rep);
+      // Show flags on the instance, including show.tile (decisions 98 and 115).
+      if (t.show != null) {
+        if (!isObj(t.show)) rep(path, 'show', t.show, 'show must be a mapping of flags.');
+        else {
+          var sh = {};
+          Object.keys(t.show).forEach(function (k) {
+            if (SHOW_KEYS.indexOf(k) < 0) rep(path + '.show', k, t.show[k], 'Not a show flag in format 2.');
+            else if (!isBool(t.show[k])) rep(path + '.show', k, t.show[k], 'Use true or false. It is ignored (decision 98).');
+            else sh[k] = t.show[k];
+          });
+          inst.show = sh;
+        }
+      }
+      // An instance holds only the icon name, never SVG data (decision 111).
+      if (typeof t.icon === 'string') {
+        if (ICON_NAME.test(t.icon)) inst.iconName = t.icon; else rep(path, 'icon', t.icon, 'Use an icon name such as mdi:lightbulb.');
+      }
       // Overrides of the tile skin are checked with the rules of a tile in a skin.
       var probe = {format: 2, tiles: [{kind: 'button'}]};
-      OVERRIDE_SECTIONS.forEach(function (sec) { if (t[sec] != null) probe.tiles[0][sec] = t[sec]; });
+      OVERRIDE_SECTIONS.forEach(function (sec) { if (t[sec] != null && !(sec === 'icon' && typeof t[sec] === 'string')) probe.tiles[0][sec] = t[sec]; });
       var checked = load(probe, name);
       checked.reports.forEach(function (r) { r.section = r.section.replace('tiles[0]', path); reports.push(r); });
       if (checked.doc && checked.doc.tiles && checked.doc.tiles[0]) {
@@ -656,7 +718,488 @@
     return {doc: out, reports: reports};
   }
 
-  var api = {SLIDER_PROPERTIES: SLIDER_PROPERTIES, checkDarkMode: checkDarkMode, load: load, loadLayout: loadLayout, isColour: isColour, isPx: isPx, isRadius: isRadius, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS};
+
+  // ---------- Skin file (spec section 8.1, decision 87) ----------
+  // A skin file has `general` (the settings for all tiles) and `tile-skins` (a block per tile skin).
+  // Returns {doc: {format, name, general, tileSkins}, reports}.
+  function loadSkin(doc, file) {
+    var name = file || 'skin', reports = [];
+    function rep(section, property, value, fix) { reports.push({file: name, section: section, property: property, value: value, fix: fix}); }
+    if (!isObj(doc)) { rep('document', '', doc, 'The file must hold a mapping.'); return {doc: null, reports: reports}; }
+    if (doc.format !== 2) { rep('document', 'format', doc.format, 'Legacy format. It is not opened or converted (decision 133).'); return {doc: null, reports: reports}; }
+    var out = {format: 2, general: {}, tileSkins: {}};
+    if (doc.name != null) out.name = String(doc.name);
+    Object.keys(doc).forEach(function (k) {
+      if (['format', 'name', 'general', 'tile-skins'].indexOf(k) < 0) rep('document', k, doc[k], 'A skin holds general and tile-skins (decision 87).');
+    });
+    if (doc.general != null) {
+      if (!isObj(doc.general)) rep('document', 'general', doc.general, 'general must be a mapping.');
+      else {
+        if (doc.general.tiles != null) rep('general', 'tiles', doc.general.tiles, 'Tile skins go in tile-skins.');
+        var g = {}; Object.keys(doc.general).forEach(function (k) { if (k !== 'tiles') g[k] = doc.general[k]; });
+        g.format = 2;
+        var gr = load(g, name);
+        gr.reports.forEach(function (r) { r.section = 'general.' + r.section; reports.push(r); });
+        if (gr.doc) Object.keys(gr.doc).forEach(function (k) { if (k !== 'format') out.general[k] = gr.doc[k]; });
+      }
+    }
+    var ts = doc['tile-skins'];
+    if (ts != null && !isObj(ts)) rep('document', 'tile-skins', ts, 'tile-skins must be a mapping of name to tile skin.');
+    else if (ts != null) Object.keys(ts).forEach(function (n) {
+      var b = ts[n], where = 'tile-skins.' + n;
+      if (!/^[A-Za-z0-9_\-]{1,60}$/.test(n)) { rep('tile-skins', n, b, 'Use letters, digits, - and _ in a tile skin name.'); return; }
+      if (!isObj(b)) { rep(where, '', b, 'A tile skin must be a mapping.'); return; }
+      var probe = {};
+      Object.keys(b).forEach(function (k) { probe[k] = b[k]; });
+      if (STANDARD[n]) {
+        if (probe.kind != null && probe.kind !== STANDARD[n].kind) rep(where, 'kind', probe.kind, n + ' is always ' + STANDARD[n].kind + '.');
+        delete probe.kind; probe.standard = n;
+      }
+      var r = load({format: 2, tiles: [probe]}, name, {tileSkin: true});
+      r.reports.forEach(function (x) { x.section = x.section.replace('tiles[0]', where); reports.push(x); });
+      if (r.doc && r.doc.tiles && r.doc.tiles[0]) {
+        var t = r.doc.tiles[0];
+        if (STANDARD[n]) { t.kind = STANDARD[n].kind; delete t.standard; }
+        delete t.visual;
+        out.tileSkins[n] = t;
+      }
+    });
+    // The standard tile skins are always in a skin (decision 77). A missing one falls back to the system skin.
+    Object.keys(STANDARD).forEach(function (n) { if (!out.tileSkins[n]) rep('tile-skins', n, null, 'Missing. The system skin is used for ' + n + ' (decision 77).'); });
+    return {doc: out, reports: reports};
+  }
+
+  // ---------- System skin (level 1, decisions 82 and 105) ----------
+  // Holds a value for every setting. Values that the spec sets are marked with their decision.
+  // The other values are placeholders until the owner's own skin replaces them (decision 105).
+  var SYSTEM = {
+    general: {
+      tile: {'background-color': '#ffffff', 'border-width': '0px', 'border-color': 'transparent', 'border-radius': '12px', padding: '12px', opacity: 1, overflow: 'hidden', 'box-shadow': 'none'},
+      text: {'font-family': 'Roboto', 'font-size': '16px', 'font-weight': 500, color: '#212121', 'line-height': 1.2, 'letter-spacing': '0px'},
+      state: {'font-family': 'Roboto', 'font-size': '14px', 'font-weight': 400, color: '#616161', 'line-height': 1.2, 'letter-spacing': '0px'},
+      icon: {size: '48px', color: '#44739e', 'background-color': 'transparent', 'frame-show': false, 'frame-shape': 'round', 'frame-size': '120%', 'frame-color': '#0000001a', 'frame-corners': '12px'},
+      // Decisions 39, 89 to 92, 122 and 128.
+      controls: {kind: 'tool', slider: {place: 'off', drag: false}, edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center'},
+      states: {on: {icon: {color: '#ffc107'}}, unavailable: {text: {color: '#9e9e9e'}, state: {color: '#9e9e9e'}, icon: {color: '#bdbdbd'}}},
+      dark: {tile: {'background-color': '#1c1c1e'}, text: {color: '#f5f5f5'}, state: {color: '#bdbdbd'}, icon: {color: '#90a4ae'}},
+      background: {color: '#fafafa'},
+      show: {icon: true, text: true, state: true, 'switch': false, extras: true, frame: false, tile: true},
+      // Decisions 69, 123 to 125.
+      actions: {enable: true, activate: ['icon'], popup: ['name'], feedback: {haptic: true, audio: true, visual: {enable: true, pressed: '#80808050'}}},
+      'dark-mode': {mode: 'light'}
+    },
+    // Decisions 16 to 18, 93, 95, 120 and 121.
+    tileSkins: {
+      std_btn: {kind: 'button', show: {text: false, state: false},
+        zones: {primary: {'align-x': 'center', 'align-y': 'center', order: ['icon', 'text', 'state', 'slider'], assigned: ['icon', 'text', 'state', 'slider']}}},
+      std_ld: {kind: 'landscape',
+        zones: {primary: {split: 38.1, 'align-x': 'center', 'align-y': 'center', order: ['icon', 'text', 'state', 'slider'], assigned: ['icon']},
+          secondary: {'align-x': 'left', 'align-y': 'center', order: ['text', 'state', 'slider', 'icon'], assigned: ['text', 'state', 'slider']}}},
+      std_pt: {kind: 'portrait', show: {},
+        zones: {primary: {split: 50, 'align-x': 'center', 'align-y': 'center', order: ['icon', 'text', 'state', 'slider'], assigned: ['icon']},
+          secondary: {'align-x': 'center', 'align-y': 'bottom', order: ['text', 'state', 'slider', 'icon'], assigned: ['text', 'state', 'slider']}}}
+    }
+  };
+  // The tile skin a special type falls back to: a special tile has no zones (decision 30).
+  var KIND_STANDARD = {button: 'std_btn', landscape: 'std_ld', portrait: 'std_pt'};
+
+  // ---------- Shape (section 3) ----------
+  // The kind that fits a width and height: landscape from 1.5 times as wide, portrait from 1.5 times as high.
+  function shapeOf(w, h) {
+    w = +w || 0; h = +h || 0;
+    if (w > 0 && h > 0 && w >= h * 1.5) return 'landscape';
+    if (w > 0 && h > 0 && h >= w * 1.5) return 'portrait';
+    return 'button';
+  }
+
+  // ---------- Sections and values (section 5) ----------
+  var T_COLOUR = 'colour', T_PX = 'px', T_RADIUS = 'radius', T_PAD = 'padding', T_OPACITY = 'opacity', T_BOOL = 'boolean', T_NUM = 'number', T_INT = 'int', T_FONT = 'font', T_WEIGHT = 'weight', T_PCT = 'percent';
+  var TEXT_TYPES = {'font-family': T_FONT, 'font-size': T_PX, 'font-weight': T_WEIGHT, color: T_COLOUR, 'line-height': T_NUM, 'letter-spacing': T_PX};
+  var SECTIONS = {
+    tile: {'background-color': T_COLOUR, 'border-width': T_PX, 'border-color': T_COLOUR, 'border-radius': T_RADIUS, padding: T_PAD, opacity: T_OPACITY, overflow: ['visible', 'hidden'], 'box-shadow': ['none', 'sm', 'md', 'lg']},
+    text: TEXT_TYPES,
+    state: TEXT_TYPES,
+    icon: {size: T_PX, color: T_COLOUR, 'background-color': T_COLOUR, 'frame-show': T_BOOL, 'frame-shape': ['none', 'square', 'round', 'icon'], 'frame-size': T_PCT, 'frame-color': T_COLOUR, 'frame-corners': T_RADIUS},
+    controls: {kind: CONTROLS_KINDS, edge: CONTROLS_EDGES, direction: CONTROLS_DIRECTIONS, size: T_INT, width: T_INT, autoscale: T_BOOL, color: T_COLOUR, 'align-x': ALIGN_X, 'align-y': ALIGN_Y}
+  };
+  var SEC_KEYS = ['tile', 'text', 'state', 'icon', 'controls'];
+  var STATES = ['on', 'off', 'unavailable', 'pressed_down'];
+
+  // Turns text from an input field into the value the file stores (a number, a boolean or trimmed text).
+  function coerce(sec, p, v) {
+    if (typeof v !== 'string') return v;
+    var t = SECTIONS[sec] && SECTIONS[sec][p], s = v.trim();
+    if ((t === T_OPACITY || t === T_NUM) && /^-?\d*\.?\d+$/.test(s)) return +s;
+    if (t === T_INT && /^-?\d+$/.test(s)) return parseInt(s, 10);
+    if (t === T_WEIGHT && /^[1-9]00$/.test(s)) return +s;
+    if (t === T_BOOL && (s === 'true' || s === 'false')) return s === 'true';
+    if (t === T_RADIUS && /^\d+(\.\d+)?$/.test(s)) return s + 'px';
+    return s;
+  }
+  // True when a value fits its property (section 5). The value is coerced first.
+  function valueOk(sec, p, v) {
+    var t = SECTIONS[sec] && SECTIONS[sec][p];
+    if (!t) return false;
+    v = coerce(sec, p, v);
+    if (Array.isArray(t)) return t.indexOf(v) >= 0;
+    switch (t) {
+      case T_COLOUR: return isColour(v);
+      case T_PX: return isPx(v);
+      case T_RADIUS: return isRadius(v);
+      case T_PAD: return isPadding(v);
+      case T_OPACITY: return typeof v === 'number' && v >= 0 && v <= 1;
+      case T_BOOL: return isBool(v);
+      case T_NUM: return typeof v === 'number' && v >= 0;
+      case T_INT: return isWhole(v) && v > 0;
+      case T_FONT: return typeof v === 'string' && /^[A-Za-z0-9 ,'"\-]{1,120}$/.test(v);
+      case T_WEIGHT: return v === 'normal' || v === 'bold' || (isWhole(v) && v >= 100 && v <= 900 && v % 100 === 0);
+      case T_PCT: return typeof v === 'string' && /^\d{1,3}%$/.test(v);
+    }
+    return false;
+  }
+
+  // ---------- Cascade (section 2, decisions 76, 79, 109, 112) ----------
+  function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function mergeInto(dst, src) {
+    if (!isObj(src)) return dst;
+    Object.keys(src).forEach(function (k) {
+      var v = src[k];
+      if (isObj(v) && isObj(dst[k])) mergeInto(dst[k], v);
+      else dst[k] = clone(v);
+    });
+    return dst;
+  }
+  // The layers of one tile, lowest first: system general, system tile skin, general skin, tile skin, layout layer, instance.
+  // o = {skin: loadSkin doc, layout: layout layer, instance, tileSkin: name}
+  function layersOf(o) {
+    var sk = o.skin || {}, tsName = o.tileSkin || (o.instance && o.instance.skin) || 'std_btn';
+    var own = sk.tileSkins && sk.tileSkins[tsName];
+    var kind = (own && own.kind) || (SYSTEM.tileSkins[tsName] && SYSTEM.tileSkins[tsName].kind) || null;
+    var sysTs = SYSTEM.tileSkins[tsName] || (kind && SYSTEM.tileSkins[KIND_STANDARD[kind]]) || null;
+    return [
+      {level: 1, from: 'system', body: SYSTEM.general},
+      {level: 1, from: 'system', body: sysTs},
+      {level: 2, from: 'general', body: sk.general},
+      {level: 3, from: 'tile-skin', body: own},
+      {level: 4, from: 'layout', body: o.layout},
+      {level: 5, from: 'instance', body: o.instance}
+    ].filter(function (l) { return isObj(l.body); });
+  }
+  // The section values of one tile with the layer each value comes from: {tile: {prop: {value, level, from}}, ...}.
+  // Inside a layer: light base, light state, dark base, dark state (decision 109).
+  function cascade(o) {
+    var out = {}, st = STATES.indexOf(o.state) >= 0 ? o.state : null;
+    SEC_KEYS.forEach(function (s) { out[s] = {}; });
+    function put(b, level, from) {
+      if (!isObj(b)) return;
+      SEC_KEYS.forEach(function (s) {
+        if (!isObj(b[s])) return;
+        Object.keys(b[s]).forEach(function (p) {
+          if (s === 'controls' && p === 'slider') return;
+          out[s][p] = {value: b[s][p], level: level, from: from};
+        });
+      });
+    }
+    layersOf(o).forEach(function (l) {
+      var b = l.body;
+      put(b, l.level, l.from);
+      if (st && isObj(b.states)) put(b.states[st], l.level, l.from + ':' + st);
+      if (o.dark && isObj(b.dark)) {
+        put(b.dark, l.level, l.from + ':dark');
+        if (st && isObj(b.dark.states)) put(b.dark.states[st], l.level, l.from + ':dark:' + st);
+      }
+    });
+    return out;
+  }
+  // The resolved tile: plain section values plus zones, show flags, the slider, actions, the icon and the special fields.
+  function resolve(o) {
+    var c = cascade(o), r = {}, layers = layersOf(o);
+    SEC_KEYS.forEach(function (s) { r[s] = {}; Object.keys(c[s]).forEach(function (p) { r[s][p] = c[s][p].value; }); });
+    r.zones = {}; r.show = {}; r.slider = {}; r.actions = {}; r.icons = {}; r.special = {};
+    layers.forEach(function (l) {
+      var b = l.body;
+      if (b.kind) r.kind = b.kind;
+      if (b.type) r.type = b.type;
+      if (isObj(b.zones)) Object.keys(b.zones).forEach(function (z) {
+        r.zones[z] = r.zones[z] || {};
+        Object.keys(b.zones[z]).forEach(function (k) { r.zones[z][k] = clone(b.zones[z][k]); });
+      });
+      if (isObj(b.show)) mergeInto(r.show, b.show);
+      if (isObj(b.controls) && isObj(b.controls.slider)) mergeInto(r.slider, b.controls.slider);
+      var ac = b.actions || b.tapAction;
+      if (isObj(ac)) mergeInto(r.actions, ac);
+      if (isObj(b.icons)) mergeInto(r.icons, b.icons);
+      if (b.iconName) r.iconName = b.iconName;
+      if (isObj(b.fields)) mergeInto(r.special, b.fields);
+      if (isObj(b.special)) mergeInto(r.special, b.special);
+      if (isObj(b['dark-mode'])) r['dark-mode'] = clone(b['dark-mode']);
+      if (isObj(b.background)) mergeInto(r.background = r.background || {}, b.background);
+    });
+    if (o.dark) layers.forEach(function (l) { if (isObj(l.body.dark) && isObj(l.body.dark.background)) mergeInto(r.background = r.background || {}, l.body.dark.background); });
+    return r;
+  }
+  // The elements shown per zone, in order (decisions 115, 120, 121, 122). A button has one zone.
+  function zoneElements(r) {
+    var z = r.zones || {}, kind = r.kind || 'button', shown = {primary: [], secondary: []}, where = {};
+    ['primary', 'secondary'].forEach(function (n) { ((z[n] && z[n].assigned) || []).forEach(function (e) { if (!where[e]) where[e] = n; }); });
+    ELEMENTS.forEach(function (e) { if (!where[e]) where[e] = 'primary'; });
+    if (kind === 'button') ELEMENTS.forEach(function (e) { where[e] = 'primary'; });
+    function on(e) {
+      if (e === 'slider') return (r.slider && r.slider.place) === 'zone';
+      return !r.show || r.show[e] !== false;
+    }
+    ['primary', 'secondary'].forEach(function (n) {
+      var order = (z[n] && z[n].order) || ELEMENTS;
+      var list = order.filter(function (e) { return ELEMENTS.indexOf(e) >= 0; });
+      ELEMENTS.forEach(function (e) { if (list.indexOf(e) < 0) list.push(e); });
+      shown[n] = list.filter(function (e) { return where[e] === n && on(e); });
+    });
+    return shown;
+  }
+  // The icon of a tile: its own name, then the entity icon, then mdi:lightbulb (decision 96).
+  function iconName(r, entityIcon) {
+    return r.iconName || (typeof entityIcon === 'string' && ICON_NAME.test(entityIcon) ? entityIcon : 'mdi:lightbulb');
+  }
+  // What a tap on an element does (decisions 123, 124 and 126): 'activate', 'popup' or null.
+  function tapOf(r, element) {
+    var a = r.actions || {};
+    if (a.enable === false) return null;
+    function inList(e) { return (a.activate || []).indexOf(e) >= 0 ? 'activate' : (a.popup || []).indexOf(e) >= 0 ? 'popup' : null; }
+    var own = element === 'tile' ? null : inList(element);
+    return own || inList('tile');
+  }
+
+  // ---------- Dark mode (section 8.3) ----------
+  // The dark-mode block that applies: the layout layer wins over the general skin (decisions 106 and 110).
+  function trigger(general, layoutLayer) {
+    var m = (isObj(layoutLayer) && isObj(layoutLayer['dark-mode']) && layoutLayer['dark-mode']) || (isObj(general) && isObj(general['dark-mode']) && general['dark-mode']) || null;
+    return m ? clone(m) : null;
+  }
+  // True when dark mode is on. states holds the Home Assistant states (sun.sun or the trigger entity); now is a Date.
+  function darkActive(m, states, now) {
+    if (!m || m.mode === 'light') return false;
+    if (m.mode === 'dark') return true;
+    states = states || {}; now = now || new Date();
+    if (m.source === 'entity') { var e = states[m.entity]; return !!e && /^(on|true|home|open|below_horizon|dark)$/i.test(String(e.state)); }
+    var mins = now.getHours() * 60 + now.getMinutes();
+    if (m.source === 'time') {
+      var hm = function (x) { var a = String(x).split(':'); return (+a[0]) * 60 + (+a[1]); }, f = hm(m.from), u = hm(m.until);
+      return u < f ? (mins >= f || mins < u) : (mins >= f && mins < u);
+    }
+    var s = states['sun.sun']; if (!s) return false;
+    var a = s.attributes || {}, off = (+m.offset || 0) * 60000, t = now.getTime();
+    if (s.state === 'below_horizon') { var nr = Date.parse(a.next_rising); return !(nr && t >= nr - off); }
+    var ns = Date.parse(a.next_setting); return !!ns && t >= ns + off;
+  }
+  // State values of a lower block that a higher body hides, because the higher level sets the base value.
+  function hiddenStates(lower, higher) {
+    var out = [];
+    if (!isObj(lower) || !isObj(lower.states) || !isObj(higher)) return out;
+    Object.keys(lower.states).forEach(function (st) {
+      SEC_KEYS.forEach(function (s) {
+        var a = lower.states[st] && lower.states[st][s];
+        if (!isObj(a) || !isObj(higher[s])) return;
+        Object.keys(a).forEach(function (p) { if (higher[s][p] != null) out.push({state: st, section: s, property: p}); });
+      });
+    });
+    return out;
+  }
+
+  // ---------- YAML subset (block and flow mappings and lists, scalars, comments) ----------
+  var LINES = typeof Symbol === 'function' ? Symbol('lines') : '__lines';
+  function setLines(o, m) { try { Object.defineProperty(o, LINES, {value: m, enumerable: false}); } catch (e) {} return o; }
+  function lineOf(o, k) { return (o && o[LINES] && o[LINES][k]) || 0; }
+  function yamlError(msg, line) { var e = new Error(msg + (line ? ' (line ' + line + ')' : '')); e.detail = msg; e.line = line || 0; return e; }
+  function cut(s) {
+    var q = null;
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (q) { if (c === '\\' && q === '"') { i++; continue; } if (c === q) q = null; continue; }
+      if (c === '"' || c === "'") q = c;
+      else if (c === '#' && (i === 0 || /\s/.test(s[i - 1]))) return s.slice(0, i);
+    }
+    return s;
+  }
+  function scalar(s, ln) {
+    s = s.trim();
+    if (s === '' || s === '~' || s === 'null') return null;
+    if (/^[&*!]/.test(s)) throw yamlError('Anchors, aliases and tags are not supported', ln);
+    if (/^[|>][+-]?$/.test(s)) throw yamlError('Multi-line strings are not supported', ln);
+    if (s[0] === '"') { if (s.length < 2 || s[s.length - 1] !== '"') throw yamlError('Unclosed quote', ln); return s.slice(1, -1).replace(/\\(["\\nt\/])/g, function (m, c) { return c === 'n' ? '\n' : c === 't' ? '\t' : c; }); }
+    if (s[0] === "'") { if (s.length < 2 || s[s.length - 1] !== "'") throw yamlError('Unclosed quote', ln); return s.slice(1, -1).replace(/''/g, "'"); }
+    if (s === 'true') return true;
+    if (s === 'false') return false;
+    if (/^-?\d+$/.test(s)) return parseInt(s, 10);
+    if (/^-?\d*\.\d+$/.test(s)) return parseFloat(s);
+    return s;
+  }
+  function flow(s, ln) {
+    var i = 0;
+    function ws() { while (i < s.length && /\s/.test(s[i])) i++; }
+    function token(stops) {
+      ws(); var st = i;
+      if (s[i] === '"' || s[i] === "'") { var q = s[i++]; while (i < s.length && s[i] !== q) { if (s[i] === '\\' && q === '"') i++; i++; } if (i >= s.length) throw yamlError('Unclosed quote', ln); i++; return s.slice(st, i); }
+      while (i < s.length && stops.indexOf(s[i]) < 0) i++;
+      return s.slice(st, i);
+    }
+    function val() { ws(); if (s[i] === '{') return map(); if (s[i] === '[') return seq(); return scalar(token(',}]'), ln); }
+    function map() {
+      var o = {}, m = {}; i++; ws();
+      if (s[i] === '}') { i++; return setLines(o, m); }
+      for (;;) {
+        var k = scalar(token(':,}'), ln); ws();
+        if (s[i] !== ':') throw yamlError('Expected "key: value"', ln);
+        i++;
+        if (Object.prototype.hasOwnProperty.call(o, k)) throw yamlError('Duplicate key "' + k + '"', ln);
+        o[k] = val(); m[k] = ln; ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === '}') { i++; return setLines(o, m); }
+        throw yamlError('Unclosed "{"', ln);
+      }
+    }
+    function seq() {
+      var a = [], m = {}; i++; ws();
+      if (s[i] === ']') { i++; return setLines(a, m); }
+      for (;;) {
+        m[a.length] = ln; a.push(val()); ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === ']') { i++; return setLines(a, m); }
+        throw yamlError('Unclosed "["', ln);
+      }
+    }
+    var r = val(); ws();
+    if (i < s.length) throw yamlError('Expected "key: value"', ln);
+    return r;
+  }
+  // Splits "key: value" at the first colon outside quotes that is followed by a space or the end.
+  function splitKey(t) {
+    var q = null;
+    for (var i = 0; i < t.length; i++) {
+      var c = t[i];
+      if (q) { if (c === q) q = null; continue; }
+      if ((c === '"' || c === "'") && i === 0) { q = c; continue; }
+      if (c === ':' && (i === t.length - 1 || t[i + 1] === ' ')) return [t.slice(0, i), t.slice(i + 1)];
+    }
+    return null;
+  }
+  function parse(text) {
+    var raw = String(text).replace(/\r\n?/g, '\n').split('\n'), lines = [];
+    raw.forEach(function (r, n) {
+      var lead = /^[ \t]*/.exec(r)[0], body = cut(r).replace(/\s+$/, '');
+      if (lead.indexOf('\t') >= 0 && body.trim()) throw yamlError('Tabs are not allowed for indentation', n + 1);
+      if (!body.trim() || body.trim() === '---') return;
+      lines.push({ind: lead.length, t: body.slice(lead.length), ln: n + 1});
+    });
+    var p = 0;
+    function isItem(t) { return t === '-' || t.indexOf('- ') === 0; }
+    function value(t, ln, ind) {
+      t = t.trim();
+      if (t === '') {
+        if (p < lines.length && lines[p].ind > ind) return block(lines[p].ind);
+        if (p < lines.length && lines[p].ind === ind && isItem(lines[p].t)) return block(ind);
+        return null;
+      }
+      if (t[0] === '{' || t[0] === '[') return flow(t, ln);
+      return scalar(t, ln);
+    }
+    function block(ind) {
+      var seq = isItem(lines[p].t), o = seq ? [] : {}, m = {};
+      while (p < lines.length) {
+        var c = lines[p];
+        if (c.ind < ind) break;
+        if (c.ind > ind) throw yamlError('Unexpected indentation', c.ln);
+        if (seq) {
+          if (!isItem(c.t)) break;
+          var rest = c.t === '-' ? '' : c.t.slice(2), off = c.t.length - c.t.replace(/^-\s*/, '').length;
+          m[o.length] = c.ln;
+          var rt = rest.trim();
+          if (rt === '') { p++; o.push(p < lines.length && lines[p].ind > ind ? block(lines[p].ind) : null); }
+          else if (splitKey(rt) && rt[0] !== '{' && rt[0] !== '[' && rt[0] !== '"' && rt[0] !== "'") { lines[p] = {ind: ind + off, t: rt, ln: c.ln}; o.push(block(ind + off)); }
+          else { p++; o.push(value(rest, c.ln, ind)); }
+        } else {
+          if (isItem(c.t)) throw yamlError('Unexpected list item', c.ln);
+          var kv = splitKey(c.t);
+          if (!kv) throw yamlError('Expected "key: value"', c.ln);
+          var k = scalar(kv[0], c.ln); k = k == null ? 'null' : String(k);
+          if (Object.prototype.hasOwnProperty.call(o, k)) throw yamlError('Duplicate key "' + k + '"', c.ln);
+          p++; m[k] = c.ln; o[k] = value(kv[1], c.ln, ind);
+        }
+      }
+      return setLines(o, m);
+    }
+    if (!lines.length) return {};
+    var out = block(lines[0].ind);
+    if (p < lines.length) throw yamlError('Unexpected indentation', lines[p].ln);
+    return out;
+  }
+  function quote(s) {
+    s = String(s);
+    if (s === '' || /^\s|\s$/.test(s) || /^[-?:,\[\]{}#&*!|>'"%@`~]/.test(s) || /: |\s#|[\n\t]/.test(s) || /^(true|false|null|~|-?[\d.]+)$/.test(s) || /:$/.test(s))
+      return '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\t/g, '\\t') + '"';
+    return s;
+  }
+  function stringify(v, ind) {
+    ind = ind || 0;
+    var pad = new Array(ind + 1).join(' '), out = [];
+    function sc(x) { return x == null ? 'null' : typeof x === 'string' ? quote(x) : String(x); }
+    function inline(x) { return isObj(x) ? '{}' : Array.isArray(x) ? '[]' : sc(x); }
+    if (Array.isArray(v)) {
+      if (!v.length) return pad + '[]\n';
+      v.forEach(function (x) {
+        if (isObj(x) && Object.keys(x).length) { var s2 = stringify(x, ind + 2); out.push(pad + '- ' + s2.slice(ind + 2)); }
+        else if (Array.isArray(x) && x.length) out.push(pad + '-\n' + stringify(x, ind + 2));
+        else out.push(pad + '- ' + inline(x) + '\n');
+      });
+      return out.join('');
+    }
+    Object.keys(v || {}).forEach(function (k) {
+      var x = v[k];
+      if (x === undefined) return;
+      if ((isObj(x) && Object.keys(x).length) || (Array.isArray(x) && x.length)) {
+        // Short lists of plain values stay on one line, for example order: [icon, text, state, slider].
+        if (Array.isArray(x) && x.every(function (y) { return !isObj(y) && !Array.isArray(y); })) out.push(pad + quote(k) + ': [' + x.map(sc).join(', ') + ']\n');
+        else out.push(pad + quote(k) + ':\n' + stringify(x, ind + 2));
+      } else out.push(pad + quote(k) + ': ' + inline(x) + '\n');
+    });
+    return out.join('');
+  }
+  function plain(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  // Reads a skin or layout from YAML text. A layout names its skin; a skin has general or tile-skins.
+  // Returns {doc, reports, kind}. A YAML error is one report with its line.
+  function loadText(text, file, options) {
+    var doc;
+    try { doc = parse(text); } catch (e) { return {doc: null, kind: null, reports: [{file: file || 'file', section: 'document', property: '', value: null, fix: e.detail || e.message, line: e.line}]}; }
+    var kind = isObj(doc) && (doc.general != null || doc['tile-skins'] != null) ? 'skin' : 'layout';
+    var r = kind === 'skin' ? loadSkin(plain(doc), file) : loadLayout(plain(doc), file, options);
+    r.reports.forEach(function (x) { if (!x.line) x.line = lineOf(doc, String(x.property).split('.')[0]) || lineOf(doc, String(x.section).split(/[.\[]/)[0]); });
+    r.kind = kind;
+    return r;
+  }
+
+  // ---------- Skin helpers ----------
+  function sortKeys(v) {
+    if (Array.isArray(v)) return v.map(sortKeys);
+    if (isObj(v)) { var o = {}; Object.keys(v).sort().forEach(function (k) { o[k] = sortKeys(v[k]); }); return o; }
+    return v;
+  }
+  function equal(a, b) { return JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b)); }
+  // The body of a skin file: everything but format and name.
+  function skinBody(file) { var o = {}; Object.keys(file || {}).forEach(function (k) { if (k !== 'format' && k !== 'name') o[k] = file[k]; }); return o; }
+  // A skin file from a name and a body.
+  function skinFile(name, body) { var o = {format: 2, name: name}; Object.keys(body || {}).forEach(function (k) { if (k !== 'format' && k !== 'name') o[k] = body[k]; }); return o; }
+  // A free copy name: modernist, then modernist-2, modernist-3 ...
+  function copyName(name, taken) {
+    var b = String(name).replace(/[^A-Za-z0-9_\-\/]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'skin', n = 2;
+    while ((taken || []).indexOf(b + '-' + n) >= 0) n++;
+    return b + '-' + n;
+  }
+
+  var api = {SLIDER_PROPERTIES: SLIDER_PROPERTIES, checkDarkMode: checkDarkMode, load: load, loadLayout: loadLayout, loadSkin: loadSkin, loadText: loadText,
+    isColour: isColour, isPx: isPx, isRadius: isRadius, isPadding: isPadding, STANDARD: STANDARD, DOMAIN_VISUAL: DOMAIN_VISUAL, KINDS: KINDS,
+    ELEMENTS: ELEMENTS, SYSTEM: SYSTEM, SECTIONS: SECTIONS, SEC_KEYS: SEC_KEYS, STATES: STATES, SHOW_KEYS: SHOW_KEYS, coerce: coerce, valueOk: valueOk,
+    shapeOf: shapeOf, cascade: cascade, resolve: resolve, zoneElements: zoneElements, iconName: iconName, tapOf: tapOf,
+    trigger: trigger, darkActive: darkActive, hiddenStates: hiddenStates,
+    parse: parse, stringify: stringify, lineOf: lineOf, equal: equal, skinBody: skinBody, skinFile: skinFile, copyName: copyName};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DashFormat2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

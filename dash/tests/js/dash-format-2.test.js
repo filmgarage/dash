@@ -542,4 +542,107 @@ t('clock fields go in special (decision 131)', () => {
   assert.deepStrictEqual(r.reports, []);
 });
 
+t('loadSkin reads general and tile-skins (decision 87)', () => {
+  const r = F.loadSkin({format: 2, name: 'm', general: {tile: {'background-color': '#123456'}, states: {on: {icon: {color: '#ff0'}}}, dark: {tile: {'background-color': '#000'}}},
+    'tile-skins': {std_btn: {zones: {primary: {'align-x': 'left'}}}, std_ld: {}, std_pt: {}, thermo: {type: 'climate', special: {step: 1}}}}, 's.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.general.tile['background-color'], '#123456');
+  assert.strictEqual(r.doc.general.states.on.icon.color, '#ff0');
+  assert.strictEqual(r.doc.general.dark.tile['background-color'], '#000');
+  assert.strictEqual(r.doc.tileSkins.std_btn.kind, 'button');
+  assert.strictEqual(r.doc.tileSkins.thermo.type, 'climate');
+  assert.deepStrictEqual(r.doc.tileSkins.thermo.fields, {step: 1});
+});
+
+t('loadSkin reports a legacy file and a missing standard tile skin (decisions 77 and 133)', () => {
+  assert.strictEqual(F.loadSkin({format: 'dash-skin'}, 's').doc, null);
+  const r = F.loadSkin({format: 2, general: {}, 'tile-skins': {std_btn: {}}}, 's');
+  assert.ok(r.reports.some(x => x.property === 'std_ld'));
+});
+
+t('cascade: instance over layout over tile skin over general over system, dark and state inside a layer (decisions 76, 109)', () => {
+  const skin = F.loadSkin({format: 2, general: {text: {color: '#111'}, states: {on: {text: {color: '#222'}}}, dark: {text: {color: '#333'}}},
+    'tile-skins': {std_btn: {text: {'font-size': '20px'}}, std_ld: {}, std_pt: {}}}, 's').doc;
+  let c = F.cascade({skin, tileSkin: 'std_btn'});
+  assert.strictEqual(c.text.color.value, '#111'); assert.strictEqual(c.text.color.level, 2);
+  assert.strictEqual(c.text['font-size'].level, 3);
+  assert.strictEqual(c.tile.padding.level, 1);
+  c = F.cascade({skin, tileSkin: 'std_btn', state: 'on'});
+  assert.strictEqual(c.text.color.value, '#222');
+  c = F.cascade({skin, tileSkin: 'std_btn', state: 'on', dark: true});
+  assert.strictEqual(c.text.color.value, '#333');
+  c = F.cascade({skin, tileSkin: 'std_btn', layout: {text: {color: '#444'}}, instance: {skin: 'std_btn', text: {color: '#555'}}});
+  assert.strictEqual(c.text.color.value, '#555'); assert.strictEqual(c.text.color.level, 5);
+});
+
+t('resolve and zoneElements follow assigned, order, show and slider place (decisions 115 to 122)', () => {
+  let r = F.resolve({skin: {}, tileSkin: 'std_ld'});
+  assert.strictEqual(r.kind, 'landscape');
+  assert.deepStrictEqual(F.zoneElements(r), {primary: ['icon'], secondary: ['text', 'state']});
+  r = F.resolve({skin: {}, tileSkin: 'std_ld', instance: {skin: 'std_ld', controls: {slider: {place: 'zone'}}, show: {state: false}}});
+  assert.deepStrictEqual(F.zoneElements(r), {primary: ['icon'], secondary: ['text', 'slider']});
+  r = F.resolve({skin: {}, tileSkin: 'std_btn'});
+  assert.deepStrictEqual(F.zoneElements(r), {primary: ['icon'], secondary: []});
+});
+
+t('tapOf: an element without a list follows the tile; enable false stops all (decisions 124 and 126)', () => {
+  assert.strictEqual(F.tapOf({actions: {activate: ['icon'], popup: ['name']}}, 'icon'), 'activate');
+  assert.strictEqual(F.tapOf({actions: {activate: ['icon'], popup: ['tile']}}, 'state'), 'popup');
+  assert.strictEqual(F.tapOf({actions: {activate: ['icon']}}, 'state'), null);
+  assert.strictEqual(F.tapOf({actions: {enable: false, activate: ['tile']}}, 'icon'), null);
+});
+
+t('shapeOf, valueOk and coerce (sections 3 and 5)', () => {
+  assert.strictEqual(F.shapeOf(420, 160), 'landscape');
+  assert.strictEqual(F.shapeOf(160, 320), 'portrait');
+  assert.strictEqual(F.shapeOf(160, 160), 'button');
+  assert.ok(F.valueOk('tile', 'border-radius', '50%'));
+  assert.ok(F.valueOk('tile', 'opacity', '0.5'));
+  assert.ok(!F.valueOk('tile', 'opacity', '2'));
+  assert.ok(F.valueOk('controls', 'autoscale', 'true'));
+  assert.strictEqual(F.coerce('tile', 'border-radius', '12'), '12px');
+  assert.ok(!F.valueOk('tile', 'nope', 1));
+});
+
+t('trigger and darkActive (section 8.3)', () => {
+  assert.deepStrictEqual(F.trigger({'dark-mode': {mode: 'light'}}, {'dark-mode': {mode: 'dark'}}), {mode: 'dark'});
+  assert.strictEqual(F.darkActive({mode: 'dark'}), true);
+  assert.strictEqual(F.darkActive({mode: 'auto', source: 'time', from: '22:00', until: '07:00'}, {}, new Date(2026, 0, 1, 23, 0)), true);
+  assert.strictEqual(F.darkActive({mode: 'auto', source: 'time', from: '22:00', until: '07:00'}, {}, new Date(2026, 0, 1, 12, 0)), false);
+  assert.strictEqual(F.darkActive({mode: 'auto', source: 'entity', entity: 'input_boolean.n'}, {'input_boolean.n': {state: 'on'}}), true);
+});
+
+t('YAML: parse, lineOf and stringify round trip', () => {
+  const text = 'format: 2\nskin: modernist # comment\ncanvas: {width: 1920, height: 1080}\ntiles:\n  - tile:\n      skin: std_btn\n      x: 0\n      name: "A: b"\n';
+  const d = F.parse(text);
+  assert.strictEqual(d.skin, 'modernist');
+  assert.strictEqual(d.canvas.width, 1920);
+  assert.strictEqual(d.tiles[0].tile.name, 'A: b');
+  assert.strictEqual(F.lineOf(d, 'tiles'), 4);
+  assert.deepStrictEqual(F.parse(F.stringify(d)), JSON.parse(JSON.stringify(d)));
+  assert.throws(() => F.parse('a: 1\na: 2'), /Duplicate key/);
+});
+
+t('loadText reads a layout or a skin and gives the line of a YAML error', () => {
+  const r = F.loadText('format: 2\nskin: m\ncanvas: {width: 100, height: 100}\ntiles: []\n', 'l.yaml');
+  assert.strictEqual(r.kind, 'layout'); assert.deepStrictEqual(r.reports, []);
+  const s = F.loadText('format: 2\ngeneral: {}\ntile-skins: {std_btn: {}, std_ld: {}, std_pt: {}}\n', 's.yaml');
+  assert.strictEqual(s.kind, 'skin'); assert.deepStrictEqual(s.reports, []);
+  const e = F.loadText('a: 1\n\tb: 2\n', 'x');
+  assert.strictEqual(e.reports[0].line, 2);
+});
+
+t('instance show and icon name (decisions 96, 98, 111)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, show: {tile: false}, icon: 'mdi:fan'}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.deepStrictEqual(r.doc.tiles[0].show, {tile: false});
+  assert.strictEqual(r.doc.tiles[0].iconName, 'mdi:fan');
+});
+
+t('helpers: equal, copyName, skinFile and skinBody', () => {
+  assert.ok(F.equal({a: 1, b: {c: 2}}, {b: {c: 2}, a: 1}));
+  assert.strictEqual(F.copyName('modernist', ['modernist-2']), 'modernist-3');
+  assert.deepStrictEqual(F.skinBody(F.skinFile('m', {general: {}})), {general: {}});
+});
+
 console.log(`dash-format-2: ${n} tests passed`);
