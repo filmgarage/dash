@@ -1,5 +1,5 @@
 name: DASH
-version: "2026.12.16.2"
+version: "2026.12.17.1"
 slug: dash
 description: Lightweight Home Assistant dashboards
 url: https://github.com/filmgarage/dash

@@ -1,14 +1,17 @@
 # DASH changelog
 
-## 2026.12.16.2 (alpha)
+## 2026.12.17.1 (alpha)
 
-Editor 41, viewer 49.
+Editor 42, viewer 49.
 
 ### Changed
-- Editor: editing a group of tiles in the layout layer is switched off for now.
+- Editor: the layout settings no longer show the sections Actions, Tile, Icon, Name and State; editing all
+  tiles of a layout at once is switched off for now.
+- Editor: new icons for some tiles in the element list and the properties header (Thermostat, Weather forecast).
 
-### Fixed
-- Editor: several icons repaired.
+## 2026.12.16.2 (alpha)
+
+Editor 41, viewer 49. Editor 41 is the same editor as editor 40 in 2026.12.16.1; only its number changed.
 
 ## 2026.12.16.1 (alpha)
 
