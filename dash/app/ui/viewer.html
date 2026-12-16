@@ -1,4 +1,4 @@
-<!-- DASH viewer 48 -->
+<!-- DASH viewer 49 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -1837,18 +1837,11 @@ function tileBarHtml(x, c, v, iw, ih, pad, primaryBg) {
 // ---------- special tiles (section 5.4, decisions 129 to 132) ----------
 // The name follows section text, the main value follows section state; other texts use text-styles.
 function partCss(r, part, base) { var ts = (r.special && r.special['text-styles'] && r.special['text-styles'][part]) || {}, o = {}, k; for (k in base || {}) o[k] = base[k]; for (k in ts) o[k] = ts[k]; return textCss(o); }
-// The main value of a special tile is large unless a skin level sets its font size.
-function mainCss(x, r, size) {
-  var c = F.cascade({skin: SK, layout: layoutLayer(), instance: x.it, tileSkin: x.it.skin, state: stateName(x.it.entity), dark: darkOn}), o = {}, k;
-  for (k in r.state) o[k] = r.state[k];
-  var own = function (p) { var v = c.state[p]; return v && v.level > 1 && !/:text$/.test(v.from); };
-  if (!own('font-size')) { o['font-size'] = Math.round(size) + 'px'; if (!own('font-weight')) o['font-weight'] = 700; }
-  return textCss(o);
-}
 var WXL = {'clear-night': 'Clear night', partlycloudy: 'Partly cloudy', 'snowy-rainy': 'Sleet', 'lightning-rainy': 'Thunderstorm', 'windy-variant': 'Windy', unavailable: 'Unavailable', unknown: 'Unknown'};
 function special(x, r, iw, ih, pad) {
   var it = x.it, en = it.entity, f = r.special || {}, a = attrs(en), s = live[en], nm = it.name != null ? it.name : (s && s.name) || '';
-  var big = function (v, size) { return '<span class="s" data-el="state" style="' + mainCss(x, r, size) + '">' + esc(v) + '</span>'; };
+  // The main value follows section state as the skin and layout set it; the viewer adds no size of its own.
+  var big = function (v) { return V(v); };
   var box = 'left:' + pad[3] + 'px;top:' + pad[0] + 'px;width:' + (iw - pad[1] - pad[3]) + 'px;height:' + (ih - pad[0] - pad[2]) + 'px;';
   var N = '<span class="n" data-el="name" style="' + textCss(r.text) + '">' + esc(nm) + '</span>', V = function (v) { return '<span class="s" data-el="state" style="' + textCss(r.state) + '">' + esc(v) + '</span>'; };
   var h = '';

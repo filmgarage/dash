@@ -2,7 +2,7 @@
 
 ## 2026.12.16.1 (alpha)
 
-DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Editor 39, viewer 48.
+DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Editor 39, viewer 49.
 
 ### New
 - Editor 39 works in format 2 only: it saves layouts and skins as format 2 (`general` and `tile-skins`), with
@@ -10,7 +10,7 @@ DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Edi
   tile fields are written in kebab-case in `special`.
 - Editor: a Light/Dark button above the properties column chooses the mode that is edited; the preview starts in
   the mode that the design gives at that moment.
-- Viewer 48 reads format 2: zones with `order` and `assigned` lists, show flags, the slider under `controls`
+- Viewer 49 reads format 2 and shows what the skin and the layout set; its system defaults apply only where no skin or layout level sets a value: zones with `order` and `assigned` lists, show flags, the slider under `controls`
   (`place` off, tile or zone, and `drag`), actions (`activate`, `popup`, `enable`, feedback), dark mode from the skin or
   the layout, corner radius in px or %, icons per state, and the special tiles climate, media, camera, weather, image,
   gauge, history, clock, text and picture.

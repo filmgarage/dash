@@ -51,6 +51,12 @@ class ViewerTests(unittest.TestCase):
         self.assertNotIn("dash-layout", text)
         self.assertIn("DashFormat2", text)
 
+    def test_viewer_adds_no_style_of_its_own(self):
+        # The viewer shows what the skin and the layout set; it does not prefer its own sizes.
+        with open(VIEWER_FILE, encoding="utf-8") as f:
+            text = f.read()
+        self.assertNotIn("mainCss", text)
+
     def test_viewer_first_line_names_its_label(self):
         # Labels count up per delivery: "<!-- DASH viewer 41 -->" (designer, editor 37 / viewer 41).
         with open(VIEWER_FILE, encoding="utf-8") as f:

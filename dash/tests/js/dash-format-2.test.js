@@ -746,4 +746,18 @@ t('a skin may carry the App save stamp', () => {
   assert.deepStrictEqual(r.reports, []);
 });
 
+t('skin and layout values always win over system defaults', () => {
+  const skin = F.loadSkin({format: 2, general: {show: {text: true, state: true}, actions: {feedback: {audio: false}}, controls: {slider: {place: 'tile'}}},
+    'tile-skins': {std_btn: {zones: {primary: {'align-x': 'left'}}}, std_ld: {}, std_pt: {}}}, 's').doc;
+  const r = F.resolve({skin, tileSkin: 'std_btn'});
+  assert.strictEqual(r.show.text, true);
+  assert.strictEqual(r.show.state, true);
+  assert.strictEqual(r.actions.feedback.audio, false);
+  assert.strictEqual(r.slider.place, 'tile');
+  assert.strictEqual(r.zones.primary['align-x'], 'left');
+  assert.deepStrictEqual(F.zoneElements(r).primary, ['icon', 'text', 'state']);
+  const l = F.resolve({skin, tileSkin: 'std_btn', layout: {show: {state: false}}});
+  assert.strictEqual(l.show.state, false);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);
