@@ -691,4 +691,13 @@ t('a skin without assigned lists uses the standard zone assignment (decisions 16
   assert.deepStrictEqual(F.zoneElements(r), {primary: ['icon'], secondary: ['text', 'state']});
 });
 
+t('tile background image and fit (decision 140)', () => {
+  const ok = F.load({format: 2, tile: {'background-image': 'garden.jpg', 'background-fit': 'contain'}}, 's.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  assert.strictEqual(ok.doc.tile['background-image'], 'garden.jpg');
+  const bad = F.load({format: 2, tile: {'background-image': '../x.jpg', 'background-fit': 'tile'}}, 's.yaml');
+  assert.strictEqual(bad.reports.length, 2);
+  assert.ok(F.valueOk('tile', 'background-fit', 'cover'));
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

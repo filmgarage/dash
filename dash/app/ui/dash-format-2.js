@@ -12,7 +12,9 @@
   var ALIGN_X = ['left', 'center', 'right'];
   var ALIGN_Y = ['top', 'center', 'bottom'];
   var SHOW_KEYS = ['icon', 'text', 'state', 'switch', 'extras', 'frame', 'tile'];
-  var TILE_KEYS = ['background-color', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
+  var TILE_KEYS = ['background-color', 'background-image', 'background-fit', 'border-width', 'border-color', 'border-radius', 'padding', 'opacity', 'overflow', 'box-shadow'];
+  // A picture: a file name or a /dash/ path, never .. (decisions 135 and 140).
+  function isPicture(v) { return typeof v === 'string' && /^(\/dash\/)?(?!.*\.\.)[\w\-. \/]{1,200}\.(png|jpe?g|gif|webp|svg)$/i.test(v); }
   var TEXT_KEYS = ['font-family', 'font-size', 'font-weight', 'color', 'line-height', 'letter-spacing'];
   var ICON_KEYS = ['size', 'color', 'background-color', 'frame-show', 'frame-shape', 'frame-corners', 'frame-size', 'frame-color'];
   var ELEMENTS = ['icon', 'text', 'state', 'slider'];
@@ -301,6 +303,8 @@
       if (STYLE[sec].indexOf(p) < 0) { rep(where, path, v, 'Not a property of ' + sec + ' in format 2.'); return; }
       if (p === 'size' && sec === 'icon' && !isPx(v)) { rep(where, path, v, 'icon.size: use px only, for example 48px.'); return; }
       if (p === 'frame-size' && !(/^\d{1,3}%$/.test(String(v)))) { rep(where, path, v, 'Use a whole percentage, for example 120%.'); return; }
+      if (p === 'background-image' && sec === 'tile' && !isPicture(v)) { rep(where, path, v, 'Use the file name of a picture (png, jpg, gif, webp or svg) (decision 140).'); return; }
+      if (p === 'background-fit' && sec === 'tile' && ['cover', 'contain', 'fill'].indexOf(v) < 0) { rep(where, path, v, 'Use cover, contain or fill (decision 140).'); return; }
       if (p === 'border-radius' && sec === 'tile' && !isRadius(v)) { rep(where, path, v, 'Use px or %, for example 12px or 50% (decision 127).'); return; }
       if (p === 'padding' && !isPadding(v)) { rep(where, path, v, 'Use one to four whole px values from 0 to 100, for example 8px 12px.'); return; }
       if (/colou?r$/.test(p) && !isColour(v)) { rep(where, path, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
@@ -821,7 +825,7 @@
   var T_COLOUR = 'colour', T_PX = 'px', T_RADIUS = 'radius', T_PAD = 'padding', T_OPACITY = 'opacity', T_BOOL = 'boolean', T_NUM = 'number', T_INT = 'int', T_FONT = 'font', T_WEIGHT = 'weight', T_PCT = 'percent';
   var TEXT_TYPES = {'font-family': T_FONT, 'font-size': T_PX, 'font-weight': T_WEIGHT, color: T_COLOUR, 'line-height': T_NUM, 'letter-spacing': T_PX};
   var SECTIONS = {
-    tile: {'background-color': T_COLOUR, 'border-width': T_PX, 'border-color': T_COLOUR, 'border-radius': T_RADIUS, padding: T_PAD, opacity: T_OPACITY, overflow: ['visible', 'hidden'], 'box-shadow': ['none', 'sm', 'md', 'lg']},
+    tile: {'background-color': T_COLOUR, 'background-image': 'picture', 'background-fit': ['cover', 'contain', 'fill'], 'border-width': T_PX, 'border-color': T_COLOUR, 'border-radius': T_RADIUS, padding: T_PAD, opacity: T_OPACITY, overflow: ['visible', 'hidden'], 'box-shadow': ['none', 'sm', 'md', 'lg']},
     text: TEXT_TYPES,
     state: TEXT_TYPES,
     icon: {size: T_PX, color: T_COLOUR, 'background-color': T_COLOUR, 'frame-show': T_BOOL, 'frame-shape': ['none', 'square', 'round', 'icon'], 'frame-size': T_PCT, 'frame-color': T_COLOUR, 'frame-corners': T_RADIUS},
@@ -859,6 +863,7 @@
       case T_FONT: return typeof v === 'string' && /^[A-Za-z0-9 ,'"\-]{1,120}$/.test(v);
       case T_WEIGHT: return v === 'normal' || v === 'bold' || (isWhole(v) && v >= 100 && v <= 900 && v % 100 === 0);
       case T_PCT: return typeof v === 'string' && /^\d{1,3}%$/.test(v);
+      case 'picture': return isPicture(v);
     }
     return false;
   }

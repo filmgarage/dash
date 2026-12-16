@@ -150,7 +150,7 @@ does not set are placeholders until the owner's skin replaces them (decision 105
 
 ## 8. Viewer
 
-Viewer 45 on alpha reads format 2 only. It embeds `dash-special-2.js` and `dash-format-2.js`
+Viewer 46 on alpha reads format 2 only. It embeds `dash-special-2.js` and `dash-format-2.js`
 (`python3 dash/tools/embed_viewer.py` after a change; a test checks the copies). The store reads the
 entities of a format 2 layout from the tile blocks, so a screen may use them.
 
