@@ -2,10 +2,10 @@
 
 ## 2026.12.16.1 (alpha)
 
-DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Editor 40, viewer 49.
+DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Editor 41, viewer 49.
 
 ### New
-- Editor 40 works in format 2 only: it saves layouts and skins as format 2 (`general` and `tile-skins`), with
+- Editor 41 works in format 2 only: it saves layouts and skins as format 2 (`general` and `tile-skins`), with
   the editor settings in a block `editor`, the icon name in `icon-name` and icons per state in `state-icons`. Special
   tile fields are written in kebab-case in `special`.
 - Editor: a Light/Dark button above the properties column chooses the mode that is edited; the preview starts in
@@ -24,6 +24,7 @@ DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Edi
 - App configuration follows the current App linter: options with default values are removed, and the
   obsolete `watchdog` is replaced by a Docker health check on `/health`.
 - Editor: built-in skins converted to format 2; the variants `classic_large` and `circles` are removed.
+- Editor: editing a group of tiles in the layout layer is switched off for now.
 - Editor: the Size section holds width, height, x, y, lock position and Show tile; the Visibility section is gone.
 - The system skin has a tile skin per special type, so `skin: clock` or `skin: climate` works with every skin.
 - The store reads the entities of a format 2 layout from its tile blocks, so a screen may use them.
@@ -31,6 +32,7 @@ DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Edi
 - Tile sizes: in a layout up to the canvas, in a skin up to 1920 × 1080 px.
 
 ### Fixed
+- Editor: several icons repaired.
 - The format 2 module read skins in a shape that the spec does not have; it now reads `general` and `tile-skins`.
 - The format 2 module dropped the section values, states, dark values and background of a skin after checking them.
 
