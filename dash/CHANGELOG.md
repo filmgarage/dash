@@ -2,10 +2,15 @@
 
 ## 2026.12.16.1 (alpha)
 
-DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 145). Viewer 47.
+DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Editor 39, viewer 48.
 
 ### New
-- Viewer 47 reads format 2: zones with `order` and `assigned` lists, show flags, the slider under `controls`
+- Editor 39 works in format 2 only: it saves layouts and skins as format 2 (`general` and `tile-skins`), with
+  the editor settings in a block `editor`, the icon name in `icon-name` and icons per state in `state-icons`. Special
+  tile fields are written in kebab-case in `special`.
+- Editor: a Light/Dark button above the properties column chooses the mode that is edited; the preview starts in
+  the mode that the design gives at that moment.
+- Viewer 48 reads format 2: zones with `order` and `assigned` lists, show flags, the slider under `controls`
   (`place` off, tile or zone, and `drag`), actions (`activate`, `popup`, `enable`, feedback), dark mode from the skin or
   the layout, corner radius in px or %, icons per state, and the special tiles climate, media, camera, weather, image,
   gauge, history, clock, text and picture.
@@ -16,6 +21,9 @@ DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 145). Vie
 - `tools/embed_viewer.py` copies the format 2 modules into the viewer, which stays one file. A test checks the copies.
 
 ### Changed
+- Editor: built-in skins converted to format 2; the variants `classic_large` and `circles` are removed.
+- Editor: the Size section holds width, height, x, y, lock position and Show tile; the Visibility section is gone.
+- The system skin has a tile skin per special type, so `skin: clock` or `skin: climate` works with every skin.
 - The store reads the entities of a format 2 layout from its tile blocks, so a screen may use them.
 - A format 2 layout is checked on save with the format 2 rules: tile blocks, entity ids, whole px values.
 - Tile sizes: in a layout up to the canvas, in a skin up to 1920 × 1080 px.
@@ -27,6 +35,8 @@ DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 145). Vie
 ### Breaking
 - Format 1 is legacy. The viewer does not show a layout or skin that is not format 2, and does not convert it.
   Save each layout again in the editor in format 2.
+- The editor no longer imports or opens files that are not format 2. Capitals and text alignment are removed
+  from the editor.
 - Removed keys: zone `hidden`, `order` and `zone` per element, the `sliders` section, `show.controls`, `tap-action`,
   camera `view-mode`, haimage `bg` and the tile types `sensor` and `binary`.
 

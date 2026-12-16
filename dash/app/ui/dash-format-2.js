@@ -626,6 +626,10 @@
 
   function loadLayout(doc, file, options) {
     options = options || {};
+    // The system skin has the standard tile skins and one per special type (decisions 77 and 146).
+    var ownExists = options.tileSkinExists, ownType = options.tileTypeOf;
+    if (ownExists) options = Object.assign({}, options, {tileSkinExists: function (sk, n) { return !!SYSTEM.tileSkins[n] || ownExists(sk, n); }});
+    options = Object.assign({}, options, {tileTypeOf: function (sk, n) { var t = ownType ? ownType(sk, n) : null; return t || (SYSTEM.tileSkins[n] && SYSTEM.tileSkins[n].type) || null; }});
     var reports = [];
     var name = file || 'layout';
     function rep(section, property, value, fix) {
@@ -792,7 +796,8 @@
     var out = {format: 2, general: {}, tileSkins: {}};
     if (doc.name != null) out.name = String(doc.name);
     Object.keys(doc).forEach(function (k) {
-      if (['format', 'name', 'general', 'tile-skins'].indexOf(k) < 0) rep('document', k, doc[k], 'A skin holds general and tile-skins (decision 87).');
+      // saved is the App's save stamp, not a skin setting.
+      if (['format', 'name', 'saved', 'general', 'tile-skins'].indexOf(k) < 0) rep('document', k, doc[k], 'A skin holds general and tile-skins (decision 87).');
     });
     if (doc.general != null) {
       if (!isObj(doc.general)) rep('document', 'general', doc.general, 'general must be a mapping.');
@@ -862,6 +867,8 @@
           secondary: {'align-x': 'center', 'align-y': 'bottom', order: ['text', 'state', 'slider', 'icon'], assigned: ['text', 'state', 'slider']}}}
     }
   };
+  // A tile skin per special type, named after the type (decision 146). A skin may set its own; this one is the fallback.
+  ['climate', 'media', 'camera', 'weather', 'haimage', 'gauge', 'history', 'text', 'image', 'clock'].forEach(function (t) { SYSTEM.tileSkins[t] = {type: t}; });
   // The tile skin a special type falls back to: a special tile has no zones (decision 30).
   var KIND_STANDARD = {button: 'std_btn', landscape: 'std_ld', portrait: 'std_pt'};
 

@@ -734,4 +734,16 @@ t('sizes: a layout tile up to the canvas, a skin tile up to 1920 x 1080 (decisio
   assert.strictEqual(sk.reports.length, 1);
 });
 
+t('the system skin has a tile skin per special type (decision 146)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', canvas: {width: 1920, height: 1080}, tiles: [{tile: {skin: 'clock', x: 0, y: 0, width: 300, height: 160}}, {tile: {skin: 'climate', x: 0, y: 200, width: 280, height: 280, entity: 'climate.a'}}]}, 'l.yaml',
+    {tileSkinExists: () => false, tileTypeOf: () => null});
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(F.resolve({skin: {}, tileSkin: 'clock'}).type, 'clock');
+});
+
+t('a skin may carry the App save stamp', () => {
+  const r = F.loadSkin({format: 2, saved: 1797416098059, general: {}, 'tile-skins': {std_btn: {}, std_ld: {}, std_pt: {}}}, 's');
+  assert.deepStrictEqual(r.reports, []);
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

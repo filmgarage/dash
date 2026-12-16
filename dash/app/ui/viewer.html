@@ -1,4 +1,4 @@
-<!-- DASH viewer 47 -->
+<!-- DASH viewer 48 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -909,6 +909,10 @@ button { font: inherit; color: inherit; outline: none; }
 
   function loadLayout(doc, file, options) {
     options = options || {};
+    // The system skin has the standard tile skins and one per special type (decisions 77 and 146).
+    var ownExists = options.tileSkinExists, ownType = options.tileTypeOf;
+    if (ownExists) options = Object.assign({}, options, {tileSkinExists: function (sk, n) { return !!SYSTEM.tileSkins[n] || ownExists(sk, n); }});
+    options = Object.assign({}, options, {tileTypeOf: function (sk, n) { var t = ownType ? ownType(sk, n) : null; return t || (SYSTEM.tileSkins[n] && SYSTEM.tileSkins[n].type) || null; }});
     var reports = [];
     var name = file || 'layout';
     function rep(section, property, value, fix) {
@@ -1075,7 +1079,8 @@ button { font: inherit; color: inherit; outline: none; }
     var out = {format: 2, general: {}, tileSkins: {}};
     if (doc.name != null) out.name = String(doc.name);
     Object.keys(doc).forEach(function (k) {
-      if (['format', 'name', 'general', 'tile-skins'].indexOf(k) < 0) rep('document', k, doc[k], 'A skin holds general and tile-skins (decision 87).');
+      // saved is the App's save stamp, not a skin setting.
+      if (['format', 'name', 'saved', 'general', 'tile-skins'].indexOf(k) < 0) rep('document', k, doc[k], 'A skin holds general and tile-skins (decision 87).');
     });
     if (doc.general != null) {
       if (!isObj(doc.general)) rep('document', 'general', doc.general, 'general must be a mapping.');
@@ -1145,6 +1150,8 @@ button { font: inherit; color: inherit; outline: none; }
           secondary: {'align-x': 'center', 'align-y': 'bottom', order: ['text', 'state', 'slider', 'icon'], assigned: ['text', 'state', 'slider']}}}
     }
   };
+  // A tile skin per special type, named after the type (decision 146). A skin may set its own; this one is the fallback.
+  ['climate', 'media', 'camera', 'weather', 'haimage', 'gauge', 'history', 'text', 'image', 'clock'].forEach(function (t) { SYSTEM.tileSkins[t] = {type: t}; });
   // The tile skin a special type falls back to: a special tile has no zones (decision 30).
   var KIND_STANDARD = {button: 'std_btn', landscape: 'std_ld', portrait: 'std_pt'};
 
@@ -1678,7 +1685,7 @@ function loadSkinFor(name) {
     return r.doc;
   }, function () { say('Skin "' + (want || '') + '" not found. The system skin is used (decision 86).'); return null; });
 }
-function tileTypeOf(skinName, ts) { var t = SK && SK.tileSkins && SK.tileSkins[ts]; return t && t.type || null; }
+function tileTypeOf(skinName, ts) { var t = SK && SK.tileSkins && SK.tileSkins[ts]; return (t && t.type) || (F.SYSTEM.tileSkins[ts] && F.SYSTEM.tileSkins[ts].type) || null; }
 function tileSkinExists(skinName, ts) { return !!((SK && SK.tileSkins && SK.tileSkins[ts]) || F.SYSTEM.tileSkins[ts]); }
 function loadLayout(first) {
   return get(SCR ? 'layout_load' : 'published_layout', {path: LAY}).then(function (r) {
