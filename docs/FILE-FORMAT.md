@@ -90,9 +90,9 @@ Every skin holds three standard tile skins, one per basic tile. They are the fir
 
 | Standard tile skin | `kind` | Default size | Limits |
 |---|---|---|---|
-| `std_btn` | `button` | 160 × 160 px | 20 × 20 to 640 × 640 px |
-| `std_ld` | `landscape` | 420 × 160 px | 20 × 20 to 640 × 640 px |
-| `std_pt` | `portrait` | 160 × 320 px | 20 × 20 to 640 × 640 px |
+| `std_btn` | `button` | 160 × 160 px | 20 × 20 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 |
+| `std_ld` | `landscape` | 420 × 160 px | 20 × 20 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 |
+| `std_pt` | `portrait` | 160 × 320 px | 20 × 20 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 |
 
 The default sizes live in the system skin (decisions 14 and 45). The user places a basic tile first and then chooses an entity (decision 26). A basic tile shows the icon, the name and the state of its entity (decision 38). It has sliders only for the properties listed in section 5.4.
 
@@ -134,13 +134,13 @@ A special tile is chosen by the user as a type, after the basic tile or in its p
 
 | Type | Domain | Default size | Limits | Background |
 |---|---|---|---|---|
-| `climate` | `climate.*` | 280 × 280 px | 80 × 80 to 960 × 960 px | yes |
-| `media` | `media_player.*` | 480 × 140 px | 80 × 80 to 960 × 960 px | yes |
-| `camera` | `camera.*` | 480 × 280 px | 80 × 80 to 960 × 960 px | yes |
-| `weather` | `weather.*` | 400 × 280 px | 80 × 80 to 960 × 960 px | yes |
-| `haimage` | `image.*` | 200 × 200 px | 80 × 80 to 960 × 960 px | yes |
-| `gauge` | `sensor.*` | the size is set by the user | 80 × 80 to 960 × 960 px | yes |
-| `history` | `sensor.*` | the size is set by the user | 80 × 80 to 960 × 960 px | yes |
+| `climate` | `climate.*` | 280 × 280 px | 80 × 80 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 | yes |
+| `media` | `media_player.*` | 480 × 140 px | 80 × 80 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 | yes |
+| `camera` | `camera.*` | 480 × 280 px | 80 × 80 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 | yes |
+| `weather` | `weather.*` | 400 × 280 px | 80 × 80 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 | yes |
+| `haimage` | `image.*` | 200 × 200 px | 80 × 80 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 | yes |
+| `gauge` | `sensor.*` | the size is set by the user | 80 × 80 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 | yes |
+| `history` | `sensor.*` | the size is set by the user | 80 × 80 px to the canvas (layout) or 1920 × 1080 px (skin), decision 145 | yes |
 | `text` | none (static) | the size is set by the user | none | no |
 | `image` | none (static) | the size is set by the user | none | yes |
 | `clock` | none (static) | the size is set by the user | none | no |
@@ -259,9 +259,9 @@ A slider is usable when the entity carries that attribute, and the attribute's v
 | `haimage` | `fit`, `grayscale`, `dark-invert`, `alt`. There is no `bg`: the tile uses the background of the tile section. |
 | `gauge` | `fallback-min`, `fallback-max`, `warning-from`, `critical-from` (numbers) |
 | `history` | `hours` 1 to 72 (default 24), `chart` `line` or `bar` (default `line`), `time-axis` true/false. There is no refresh: the App refreshes every 5 minutes. |
-| `clock` | `format` `24h` or `12h` (default `24h`), `date`, `seconds` true/false, `text-styles` with part `date` |
+| `clock` | `format` `24h` or `12h` (default `24h`), `date`, `seconds` true/false, `align` `left`, `center` or `right` (default `center`), `text-styles` with part `date` |
 | `text` | `content` (the text, at most 2000 characters; without it the tile shows its `name`), `align` `left`, `center` or `right` (default `left`). No template field: Jinja templates are not built. |
-| `image` | `image` (the file name of a picture, png, jpg, gif, webp or svg, or a `/dash/` path), `fit` `cover`, `contain` or `fill` (default `cover`), `grayscale` true/false, `alt` (text) |
+| `image` | `image` (the file name of a picture, png, jpg, gif, webp or svg, or a `/dash/` path), `fit` `cover`, `contain` or `fill` (default `cover`), `grayscale` and `dark-invert` true/false, `alt` (text) |
 
 `text-styles` is a block per part: `{<part>: {font-size, font-weight, color}}`. It styles a text of a special tile that is neither Name nor State. `icons` is a block of condition to icon name, for the weather conditions `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`, `rainy`, `pouring`, `snowy`, `snowy-rainy`, `hail`, `lightning`, `lightning-rainy`, `windy`, `windy-variant` and `exceptional` (decision 129).
 
@@ -565,6 +565,10 @@ below are decided.
 113. **Fields of special tiles are grouped in `special` (owner, 14 December):** the fields of a special tile (climate, media, camera, weather, haimage, text, image, clock, gauge and history) are grouped in one block `special` on the tile, not as flat keys. The key `type` stays a flat key on the tile (decisions 55 and 100). Inside `special` the keys are the field names of decisions 47, 48, 52 and 53, in kebab-case. This supersedes the flat-key rule of decision 55 and the wording of decision 100. A text tile names its text in `special`, so the key `text` does not clash with the section `text` (5.3). Gauge min and max are kept in `special` too (decision 53).
 115. **Show is the only source for on and off (owner, 14 December):** the flags of `show` (`icon`, `text`, `state`, `switch`, `extras`, `frame`, `tile`) decide whether an element is part of the tile. The zone value is `primary` or `secondary` only; the value `hidden` is removed from every zone key (sections 4.1, 5.2, 5.3, 5.5, 6.2 and 9). The zone of an element is kept when it is switched off, so a list of elements (in the editor) shows the active elements in their zone, and the zone a switched-off element last had. Decisions 16 to 18, 93 and 95 keep their zone content, read with this rule: a `hidden` placement there is a switched-off element. The slider has no show flag; its place is set by `controls.slider.place` (decision 122).
 117. **Zone order lists (owner, 14 December):** the element keys `zone` and `order` are removed. The order of an element is its place in the `order` list of its zone (section 6.2). The zone of an element is set by the `assigned` lists, which decision 120 adds. This decision is changed by decision 120 for the zone of an element. Decisions 94 and 95 are read with this: the default order is the default list of each zone. Decision 118 is withdrawn.
+145. **Tile sizes (owner, 16 December):** in a layout a tile is at least 20 × 20 px (a special tile 80 × 80) and at most the canvas of that layout. In a skin a tile skin size is at least the same minimum and at most 1920 × 1080 px. This replaces the maximums of decisions 44 (960 × 960) and 45 (640 × 640); the minimums and default sizes stay.
+144. **Special fields kept and dropped (owner, 16 December):** the clock tile gets `align` (`left`, `center`, `right`, default `center`) and the image tile gets `dark-invert` (true/false). Not part of format 2: climate min and max temperature and media on and volume (these are entity attributes), camera view mode, haimage `bg`, history refresh (decision 132), text tile font size, weight, line height (section `text`), capitals (decision 141) and template (decision 132), clock font size (section `state`).
+143. **Icon per state (owner, 16 December):** a tile skin or an instance may hold `state-icons`, a mapping of Home Assistant state name to icon name, for example `state-icons: {on: mdi:lightbulb-on, off: mdi:lightbulb-off, open: mdi:door-open}`. The icon of the current state wins over `icon-name`; without one, `icon-name`, then the entity icon, then `mdi:lightbulb` (decisions 96 and 134). A higher level replaces a state's icon per state name.
+142. **Editor settings (owner, 16 December):** settings that only the editor uses are in a block `editor`. On an instance: `editor: {lock, hidden, group}` (lock position and hidden in the editor are true/false, group is a name of at most 60 characters). On a layout: `editor: {grid: {columns, rows, size, squares, module}}` (whole numbers above 0, `squares` true/false). The viewer ignores the block. With these keys the editor stores layouts as format 2.
 141. **No capitals key (owner, 16 December):** format 2 has no key for capitals (`text-transform`) in `text` or `state`. Text is shown as written.
 140. **Tile background picture (owner, 16 December):** section `tile` has `background-image` (a picture file name or a `/dash/` path) and `background-fit` (`cover`, `contain`, `fill`, default `cover`). The picture lies on `background-color`. Like other tile values it may be set on every level and in states and dark.
 139. **Dark page background (owner, 16 December):** `dark.background` is allowed on every level that has `dark`, with the same keys as `background` (`color`, `image`, `fit`, `opacity`). It is used while dark mode is on (decisions 42, 43 and 110).

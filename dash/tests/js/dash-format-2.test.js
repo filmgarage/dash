@@ -337,8 +337,8 @@ t('an unknown special type is reported', () => {
   assert.ok(r.reports.some((x) => x.property === 'type'));
 });
 
-t('a size outside the limits is reported', () => {
-  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', width: 1000, height: 900}, {kind: 'button', entity: 'light.a', width: 700, height: 100}]}, 'l.yaml');
+t('a size outside the limits is reported (decision 145)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'climate', entity: 'climate.a', width: 1000, height: 1100}, {kind: 'button', entity: 'light.a', width: 1930, height: 100}]}, 'l.yaml');
   assert.strictEqual(r.doc.tiles[0].size, undefined);
   assert.strictEqual(r.doc.tiles[1].size, undefined);
   assert.strictEqual(r.reports.length, 2);
@@ -698,6 +698,40 @@ t('tile background image and fit (decision 140)', () => {
   const bad = F.load({format: 2, tile: {'background-image': '../x.jpg', 'background-fit': 'tile'}}, 's.yaml');
   assert.strictEqual(bad.reports.length, 2);
   assert.ok(F.valueOk('tile', 'background-fit', 'cover'));
+});
+
+t('editor block on instance and layout (decision 142)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', canvas: {width: 1920, height: 1080}, editor: {grid: {columns: 12, rows: 8, size: 20, squares: true, module: 4}},
+    tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, editor: {lock: true, hidden: false, group: 'kitchen'}}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  assert.deepStrictEqual(r.doc.editor.grid, {columns: 12, rows: 8, size: 20, squares: true, module: 4});
+  assert.deepStrictEqual(r.doc.tiles[0].editor, {lock: true, hidden: false, group: 'kitchen'});
+  const b = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, editor: {pinned: true}}}]}, 'l.yaml');
+  assert.strictEqual(b.reports[0].property, 'pinned');
+});
+
+t('state-icons per Home Assistant state win over icon-name (decision 143)', () => {
+  const r = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, 'icon-name': 'mdi:lightbulb', 'state-icons': {on: 'mdi:lightbulb-on', open: 'mdi:door-open'}}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+  const res = F.resolve({skin: {}, tileSkin: 'std_btn', instance: r.doc.tiles[0]});
+  assert.strictEqual(F.iconName(res, null, 'on'), 'mdi:lightbulb-on');
+  assert.strictEqual(F.iconName(res, null, 'off'), 'mdi:lightbulb');
+  const b = F.loadLayout({format: 2, skin: 's', tiles: [{tile: {skin: 'std_btn', x: 0, y: 0, width: 160, height: 160, 'state-icons': {On: 'mdi:x'}}}]}, 'l.yaml');
+  assert.ok(b.reports.some(x => x.property === 'On'));
+});
+
+t('clock align and image dark-invert (decision 144)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'clock', special: {align: 'left'}}, {type: 'image', special: {'dark-invert': true}}]}, 'l.yaml');
+  assert.deepStrictEqual(r.reports, []);
+});
+
+t('sizes: a layout tile up to the canvas, a skin tile up to 1920 x 1080 (decision 145)', () => {
+  const ok = F.loadLayout({format: 2, skin: 's', canvas: {width: 1920, height: 1080}, tiles: [{tile: {skin: 'hist', x: 0, y: 0, width: 1020, height: 300}}]}, 'l.yaml');
+  assert.deepStrictEqual(ok.reports, []);
+  const big = F.loadLayout({format: 2, skin: 's', canvas: {width: 1280, height: 800}, tiles: [{tile: {skin: 'hist', x: 0, y: 0, width: 1300, height: 300}}]}, 'l.yaml');
+  assert.strictEqual(big.reports[0].property, 'width');
+  const sk = F.loadSkin({format: 2, general: {}, 'tile-skins': {std_btn: {width: 1920, height: 1080}, std_ld: {width: 1921, height: 100}, std_pt: {}}}, 's');
+  assert.strictEqual(sk.reports.length, 1);
 });
 
 console.log(`dash-format-2: ${n} tests passed`);

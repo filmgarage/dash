@@ -239,6 +239,17 @@
 
   // An icon name like mdi:lightbulb, with its SVG path as text (decision 96).
   var ICON_NAME = /^[a-z0-9-]+:[a-z0-9-]+$/;
+  // An icon per Home Assistant state, for example {on: mdi:lightbulb-on, off: mdi:lightbulb-off} (decision 143).
+  function checkStateIcons(where, block, rep) {
+    if (!isObj(block)) { rep(where, 'state-icons', block, 'state-icons is a mapping of state to icon name.'); return null; }
+    var kept = {};
+    Object.keys(block).forEach(function (st) {
+      if (!/^[a-z0-9_]{1,40}$/.test(st)) { rep(where + '.state-icons', st, block[st], 'Use the Home Assistant state name, for example on, off, open or locked.'); return; }
+      if (typeof block[st] !== 'string' || !ICON_NAME.test(block[st])) { rep(where + '.state-icons', st, block[st], 'Use an icon name such as mdi:lightbulb-on.'); return; }
+      kept[st] = block[st];
+    });
+    return kept;
+  }
   function checkIcons(where, block, rep) {
     if (!isObj(block)) { rep(where, 'icons', block, 'icons must be a mapping of icon name to SVG path.'); return null; }
     var kept = {};
@@ -519,6 +530,7 @@
         if (t.actions != null) ot.tapAction = checkActions(tn, t.actions, rep);
         // The icon name (decisions 96 and 134). The section icon holds the look of the icon.
         if (t['icon-name'] != null) { if (typeof t['icon-name'] === 'string' && ICON_NAME.test(t['icon-name'])) ot.iconName = t['icon-name']; else rep(tn, 'icon-name', t['icon-name'], 'Use an icon name such as mdi:lightbulb.'); }
+        if (t['state-icons'] != null) { var sti = checkStateIcons(tn, t['state-icons'], rep); if (sti) ot.stateIcons = sti; }
         if (t.zones != null) {
           if (ot.kind && !ot.type) ot.zones = checkZones(tn, t.zones);
           else rep(tn, 'zones', t.zones, 'This tile type has no zones (decision 30).');
@@ -543,7 +555,7 @@
           var w = t.width, h = t.height;
           if (t.width == null || t.height == null) rep(tn, 'width', w, 'Set both width and height in px.');
           else if (!isWhole(w) || !isWhole(h)) rep(tn, 'width', w, 'Use whole px values for width and height.');
-          else if (ot.type && (SP.STATIC[ot.type] || SP.SENSOR[ot.type])) ot.size = [w, h];
+          else if (ot.type && (SP.STATIC[ot.type] || SP.SENSOR[ot.type])) { var wy = SP.checkBasicSize(w, h); if (wy) rep(tn, 'width', w, wy); else ot.size = [w, h]; }
           else {
             var why = ot.type ? SP.checkSpecialSize(ot.type, w, h) : SP.checkBasicSize(w, h);
             if (why) rep(tn, 'width', w, why);
@@ -560,7 +572,7 @@
         }
         out.tiles.push(ot);
                 Object.keys(t).forEach(function (sec) {
-          if (['kind', 'standard', 'entity', 'id', 'popup', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions', 'icon-name'].indexOf(sec) >= 0) return;
+          if (['kind', 'standard', 'entity', 'id', 'popup', 'zones', 'visual', 'type', 'size', 'width', 'height', 'x', 'y', 'ratio-lock', 'name', 'actions', 'icon-name', 'state-icons'].indexOf(sec) >= 0) return;
           if (sec === 'show') { ot.show = checkShow(tn, t.show); return; }
           if (sec === 'icon' && typeof t.icon === 'string') { rep(tn, 'icon', t.icon, 'The icon name goes in icon-name; icon is the icon section (decision 134).'); return; }
           if (sec === 'states') {
@@ -604,8 +616,11 @@
   // A layout file (spec section 8.4, decisions 70, 71, 74, 86 and 88). Returns {doc, reports}.
   // options.skinExists(name) and options.tileSkinExists(skin, name) report unknown skins (decision 86).
   // An instance with no skin, or with an unknown tile skin, is reported and skipped; the rest of the layout loads.
-  var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout'];
-  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock', 'show', 'icon-name'];
+  var LAYOUT_KEYS = ['format', 'name', 'skin', 'canvas', 'tiles', 'layout', 'editor'];
+  // Settings that only the editor uses (decision 142). The viewer ignores them.
+  var GRID_KEYS = ['columns', 'rows', 'size', 'squares', 'module'];
+  var EDITOR_TILE_KEYS = ['lock', 'hidden', 'group'];
+  var INSTANCE_KEYS = ['skin', 'x', 'y', 'width', 'height', 'name', 'entity', 'actions', 'ratio-lock', 'show', 'icon-name', 'state-icons', 'editor'];
   var OVERRIDE_SECTIONS = ['tile', 'text', 'state', 'icon', 'zones', 'controls'];
   var INSTANCE_FORBIDDEN = {kind: 'Set in the tile skin, not on the instance (decision 88).', standard: 'Set in the tile skin, not on the instance (decision 88).', type: 'Set in the tile skin, not on the instance (decision 88).', visual: 'Removed (decision 56).', size: 'Use width and height (decision 68).', position: 'Use x and y (decision 74).'};
 
@@ -636,6 +651,26 @@
       var cv = doc.canvas;
       if (!isObj(cv) || !isWhole(cv.width) || !isWhole(cv.height) || cv.width <= 0 || cv.height <= 0) rep('document', 'canvas', cv, 'Use width and height in whole px, for example 1920 and 1080.');
       else out.canvas = {width: cv.width, height: cv.height};
+    }
+    if (doc.editor != null) {
+      if (!isObj(doc.editor)) rep('document', 'editor', doc.editor, 'editor is a mapping with grid (decision 142).');
+      else {
+        out.editor = {};
+        Object.keys(doc.editor).forEach(function (k) {
+          var v = doc.editor[k];
+          if (k !== 'grid') { rep('editor', k, v, 'Use grid (decision 142).'); return; }
+          if (!isObj(v)) { rep('editor', 'grid', v, 'grid is a mapping with columns, rows, size, squares and module.'); return; }
+          var g = {};
+          Object.keys(v).forEach(function (gk) {
+            var gv = v[gk];
+            if (GRID_KEYS.indexOf(gk) < 0) rep('editor.grid', gk, gv, 'Use columns, rows, size, squares or module.');
+            else if (gk === 'squares') { if (isBool(gv)) g.squares = gv; else rep('editor.grid', gk, gv, 'Use true or false.'); }
+            else if (isWhole(gv) && gv > 0) g[gk] = gv;
+            else rep('editor.grid', gk, gv, 'Use a whole number above 0.');
+          });
+          out.editor.grid = g;
+        });
+      }
     }
     // The layout layer: the settings for all tiles of this layout (decision 106). It uses the same rules as a skin.
     if (doc.layout != null) {
@@ -685,12 +720,30 @@
           if (Object.keys(spKept).length) inst.special = spKept;
         }
       }
+      var tType = t.skin && options.tileTypeOf ? options.tileTypeOf(out.skin, t.skin) : null;
+      var minSize = tType && (SP.SPECIAL[tType] || SP.SENSOR[tType]) ? 80 : 20, maxW = out.canvas ? out.canvas.width : 1920, maxH = out.canvas ? out.canvas.height : 1080;
       if (!isWhole(t.x) || !isWhole(t.y) || t.x < 0 || t.y < 0) rep(path, 'x', t.x, 'Use whole px values from 0 for x and y.');
       else { inst.x = t.x; inst.y = t.y; }
       if (t.width == null || t.height == null) rep(path, 'width', t.width, 'width and height are written when the tile is placed (decision 88).');
-      else if (!isWhole(t.width) || !isWhole(t.height) || t.width < 20 || t.height < 20 || t.width > 960 || t.height > 960) rep(path, 'width', t.width, 'Use whole px values from 20 to 960 for width and height.');
+      // A tile is at least 20 px (a special tile 80 px) and at most the canvas (decision 145).
+      else if (!isWhole(t.width) || !isWhole(t.height) || t.width < minSize || t.height < minSize || t.width > maxW || t.height > maxH) rep(path, 'width', t.width, 'Use whole px values from ' + minSize + ' up to the canvas, ' + maxW + ' x ' + maxH + ', for width and height (decision 145).');
       else { inst.width = t.width; inst.height = t.height; }
       if (t.name != null) { if (typeof t.name === 'string') inst.name = t.name; else rep(path, 'name', t.name, 'Use a text.'); }
+      if (t['state-icons'] != null) { var si = checkStateIcons(path, t['state-icons'], rep); if (si) inst.stateIcons = si; }
+      if (t.editor != null) {
+        if (!isObj(t.editor)) rep(path, 'editor', t.editor, 'editor is a mapping with lock, hidden and group (decision 142).');
+        else {
+          var ed = {};
+          Object.keys(t.editor).forEach(function (k) {
+            var v = t.editor[k];
+            if (EDITOR_TILE_KEYS.indexOf(k) < 0) rep(path + '.editor', k, v, 'Use lock, hidden or group (decision 142).');
+            else if (k === 'group') { if (typeof v === 'string' && v.length <= 60) ed.group = v; else rep(path + '.editor', k, v, 'Use a group name of at most 60 characters.'); }
+            else if (!isBool(v)) rep(path + '.editor', k, v, 'Use true or false.');
+            else ed[k] = v;
+          });
+          inst.editor = ed;
+        }
+      }
       if (t.entity != null) { if (typeof t.entity === 'string' && ENTITY_ID.test(t.entity)) inst.entity = t.entity; else rep(path, 'entity', t.entity, 'Use a Home Assistant entity id, for example light.kitchen.'); }
       if (t['ratio-lock'] != null) { if (isBool(t['ratio-lock'])) inst['ratio-lock'] = t['ratio-lock']; else rep(path, 'ratio-lock', t['ratio-lock'], 'Use true or false.'); }
       if (t.actions != null) inst.tapAction = checkActions(path, t.actions, rep);
@@ -951,6 +1004,7 @@
       if (isObj(ac)) mergeInto(r.actions, ac);
       if (isObj(b.icons)) mergeInto(r.icons, b.icons);
       if (b.iconName) r.iconName = b.iconName;
+      if (isObj(b.stateIcons)) mergeInto(r.stateIcons = r.stateIcons || {}, b.stateIcons);
       if (isObj(b.fields)) mergeInto(r.special, b.fields);
       if (isObj(b.special)) mergeInto(r.special, b.special);
       if (isObj(b['dark-mode'])) r['dark-mode'] = clone(b['dark-mode']);
@@ -978,7 +1032,9 @@
     return shown;
   }
   // The icon of a tile: its own name, then the entity icon, then mdi:lightbulb (decision 96).
-  function iconName(r, entityIcon) {
+  // state is the Home Assistant state, for example on or open. state-icons wins over icon-name (decision 143).
+  function iconName(r, entityIcon, state) {
+    if (state != null && r.stateIcons && r.stateIcons[String(state)]) return r.stateIcons[String(state)];
     return r.iconName || (typeof entityIcon === 'string' && ICON_NAME.test(entityIcon) ? entityIcon : 'mdi:lightbulb');
   }
   // What a tap on an element does (decisions 123, 124 and 126): 'activate', 'popup' or null.

@@ -76,8 +76,8 @@
   // Text and image tiles (decision 135). The image is a file name or a /dash/ path of an uploaded picture.
   var STATIC = {
     text: {background: false, popup: false, fields: {content: {type: 'text', max: 2000}, align: {options: ['left', 'center', 'right'], def: 'left'}}},
-    image: {background: false, fields: {image: {type: 'image'}, fit: {options: ['cover', 'contain', 'fill'], def: 'cover'}, grayscale: {type: 'boolean'}, alt: {type: 'text', max: 200}}},
-    clock: {background: false, fields: {format: {options: ['24h', '12h'], def: '24h'}, date: {type: 'boolean'}, seconds: {type: 'boolean'},
+    image: {background: false, fields: {image: {type: 'image'}, fit: {options: ['cover', 'contain', 'fill'], def: 'cover'}, grayscale: {type: 'boolean'}, 'dark-invert': {type: 'boolean'}, alt: {type: 'text', max: 200}}},
+    clock: {background: false, fields: {format: {options: ['24h', '12h'], def: '24h'}, date: {type: 'boolean'}, seconds: {type: 'boolean'}, align: {options: ['left', 'center', 'right'], def: 'center'},
       'text-styles': {type: 'text-styles', parts: ['date']}}}};
 
   // Sensor tile types (decisions 23 and 36 are superseded: gauge and history are two tile types, 56).
@@ -202,14 +202,15 @@
     var s = SPECIAL[tile];
     if (!s) return 'Not a special tile.';
     if (w < s.min[0] || h < s.min[1]) return 'Smaller than the minimum of ' + s.min.join(' x ') + ' px.';
-    if (w > s.max[0] || h > s.max[1]) return 'Larger than the maximum of ' + s.max.join(' x ') + ' px.';
+    // In a skin every tile is at most 1920 x 1080 px; in a layout the canvas is the limit (decision 145).
+    if (w > 1920 || h > 1080) return 'Larger than the maximum of 1920 x 1080 px (decision 145).';
     return null;
   }
 
-  // A basic tile size is valid between 20 x 20 and 640 x 640 px (decision 45).
+  // A basic tile size in a skin is valid from 20 x 20 to 1920 x 1080 px (decisions 45 and 145).
   function checkBasicSize(w, h) {
     if (w < 20 || h < 20) return 'Smaller than the minimum of 20 x 20 px.';
-    if (w > 640 || h > 640) return 'Larger than the maximum of 640 x 640 px.';
+    if (w > 1920 || h > 1080) return 'Larger than the maximum of 1920 x 1080 px (decision 145).';
     return null;
   }
 

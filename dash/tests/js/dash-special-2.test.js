@@ -21,17 +21,17 @@ t('special tile sizes match the designer answers (decision 44)', () => {
   assert.deepStrictEqual(S.SPECIAL.haimage.size, [200, 200]);
 });
 
-t('special tile size below 80 or above 960 is reported', () => {
+t('special tile size below 80 or above 1920 x 1080 is reported (decision 145)', () => {
   assert.notStrictEqual(S.checkSpecialSize('climate', 79, 280), null);
-  assert.notStrictEqual(S.checkSpecialSize('climate', 280, 961), null);
-  assert.strictEqual(S.checkSpecialSize('climate', 80, 960), null);
+  assert.notStrictEqual(S.checkSpecialSize('climate', 280, 1081), null);
+  assert.strictEqual(S.checkSpecialSize('climate', 1920, 1080), null);
 });
 
-t('basic tile size between 20 and 640 is valid (decision 45)', () => {
+t('basic tile size in a skin from 20 x 20 to 1920 x 1080 is valid (decisions 45 and 145)', () => {
   assert.strictEqual(S.checkBasicSize(20, 20), null);
-  assert.strictEqual(S.checkBasicSize(640, 640), null);
+  assert.strictEqual(S.checkBasicSize(1920, 1080), null);
   assert.notStrictEqual(S.checkBasicSize(19, 160), null);
-  assert.notStrictEqual(S.checkBasicSize(160, 641), null);
+  assert.notStrictEqual(S.checkBasicSize(160, 1081), null);
 });
 
 t('climate target is 7 to 30 degrees', () => {
