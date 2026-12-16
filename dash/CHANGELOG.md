@@ -1,5 +1,35 @@
 # DASH changelog
 
+## 2026.12.16.1 (alpha)
+
+DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 145). Viewer 47.
+
+### New
+- Viewer 47 reads format 2: zones with `order` and `assigned` lists, show flags, the slider under `controls`
+  (`place` off, tile or zone, and `drag`), actions (`activate`, `popup`, `enable`, feedback), dark mode from the skin or
+  the layout, corner radius in px or %, icons per state, and the special tiles climate, media, camera, weather, image,
+  gauge, history, clock, text and picture.
+- Format 2 module (`app/ui/dash-format-2.js`): skin and layout loading with reports, the system skin, the cascade,
+  value checks, YAML with line numbers and the skin helpers. The editor and the viewer use the same module.
+- Tile background picture (`tile.background-image`, `tile.background-fit`); editor settings in a block `editor`
+  (lock, hidden, group, grid).
+- `tools/embed_viewer.py` copies the format 2 modules into the viewer, which stays one file. A test checks the copies.
+
+### Changed
+- The store reads the entities of a format 2 layout from its tile blocks, so a screen may use them.
+- A format 2 layout is checked on save with the format 2 rules: tile blocks, entity ids, whole px values.
+- Tile sizes: in a layout up to the canvas, in a skin up to 1920 × 1080 px.
+
+### Fixed
+- The format 2 module read skins in a shape that the spec does not have; it now reads `general` and `tile-skins`.
+- The format 2 module dropped the section values, states, dark values and background of a skin after checking them.
+
+### Breaking
+- Format 1 is legacy. The viewer does not show a layout or skin that is not format 2, and does not convert it.
+  Save each layout again in the editor in format 2.
+- Removed keys: zone `hidden`, `order` and `zone` per element, the `sliders` section, `show.controls`, `tap-action`,
+  camera `view-mode`, haimage `bg` and the tile types `sensor` and `binary`.
+
 ## 2026.12.11.1
 
 ### Fixed
