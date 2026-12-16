@@ -7,16 +7,10 @@ stage: experimental
 arch:
   - amd64
   - aarch64
-  - armv7
 init: false
-startup: application
-boot: auto
 ingress: true
-ingress_port: 8099
-watchdog: "http://[HOST]:[PORT:8092]/health"
 panel_icon: mdi:view-dashboard-edit-outline
 panel_title: DASH
-panel_admin: true
 homeassistant_api: true
 ports:
   8092/tcp: 8092

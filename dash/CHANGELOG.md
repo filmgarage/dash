@@ -21,6 +21,8 @@ DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Edi
 - `tools/embed_viewer.py` copies the format 2 modules into the viewer, which stays one file. A test checks the copies.
 
 ### Changed
+- App configuration follows the current App linter: options with default values are removed, and the
+  obsolete `watchdog` is replaced by a Docker health check on `/health`.
 - Editor: built-in skins converted to format 2; the variants `classic_large` and `circles` are removed.
 - Editor: the Size section holds width, height, x, y, lock position and Show tile; the Visibility section is gone.
 - The system skin has a tile skin per special type, so `skin: clock` or `skin: climate` works with every skin.
@@ -33,6 +35,7 @@ DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Edi
 - The format 2 module dropped the section values, states, dark values and background of a skin after checking them.
 
 ### Breaking
+- The App is no longer built for armv7; Home Assistant ended support for it in 2025.12.
 - Format 1 is legacy. The viewer does not show a layout or skin that is not format 2, and does not convert it.
   Save each layout again in the editor in format 2.
 - The editor no longer imports or opens files that are not format 2. Capitals and text alignment are removed
