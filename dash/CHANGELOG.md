@@ -2,10 +2,10 @@
 
 ## 2026.12.16.1 (alpha)
 
-DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Editor 39, viewer 49.
+DASH file format 2. The spec is `docs/FILE-FORMAT.md` (decisions up to 146). Editor 40, viewer 49.
 
 ### New
-- Editor 39 works in format 2 only: it saves layouts and skins as format 2 (`general` and `tile-skins`), with
+- Editor 40 works in format 2 only: it saves layouts and skins as format 2 (`general` and `tile-skins`), with
   the editor settings in a block `editor`, the icon name in `icon-name` and icons per state in `state-icons`. Special
   tile fields are written in kebab-case in `special`.
 - Editor: a Light/Dark button above the properties column chooses the mode that is edited; the preview starts in
