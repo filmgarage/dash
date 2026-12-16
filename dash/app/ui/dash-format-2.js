@@ -172,7 +172,7 @@
       if (!ok) out.direction = horizontal ? 'left' : 'up';
     }
     if (sliderPlace === 'tile' && out.size != null) rep(where + '.controls', 'size', out.size, 'Ignored with slider place tile: the line runs over the full side.');
-    if (kind === 'fill' && out.color != null) rep(where + '.controls', 'color', out.color, 'Ignored with kind fill.');
+    // With kind fill the filled part takes this colour (decision 137).
     return out;
   }
 
@@ -357,6 +357,20 @@
       }
     }
     // A dark block has the same sections and the same four states as the light level (decision 109).
+    // The page background of a level, also inside dark (decisions 42, 43 and 139).
+    function checkBackground(where, block) {
+      var kept = {};
+      if (!isObj(block)) { rep(where, '', block, 'background must be a mapping.'); return kept; }
+      Object.keys(block).forEach(function (k) {
+        var v = block[k];
+        if (BG_KEYS.indexOf(k) < 0) { rep(where, k, v, 'Use color, image, fit or opacity.'); return; }
+        if (k === 'color' && !isColour(v)) { rep(where, k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
+        if (k === 'opacity' && !(typeof v === 'number' && v >= 0 && v <= 1)) { rep(where, k, v, 'Use a number from 0 to 1.'); return; }
+        if (k === 'fit' && ['cover', 'contain', 'fill'].indexOf(v) < 0) { rep(where, k, v, 'Use cover, contain or fill.'); return; }
+        kept[k] = v;
+      });
+      return kept;
+    }
     function checkStateBlock(where, block) {
       var kept = {};
       if (!isObj(block)) { rep(where, '', block, 'A dark block must be a mapping.'); return kept; }
@@ -368,7 +382,8 @@
             if (STATE_NAMES.indexOf(st) < 0) { rep(where + '.states', st, block.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
             kept.states[st] = checkStyle(where + '.states.' + st, block.states[st]);
           });
-        } else if (STYLE[k]) { var ks = checkSection(where, k, block[k]); if (Object.keys(ks).length) kept[k] = ks; }
+        } else if (k === 'background') kept.background = checkBackground(where + '.background', block.background);
+        else if (STYLE[k]) { var ks = checkSection(where, k, block[k]); if (Object.keys(ks).length) kept[k] = ks; }
         else rep(where, k, block[k], 'Not a section in format 2.');
       });
       return kept;
@@ -386,17 +401,7 @@
     }
     if (doc.background != null) {
       if (!isObj(doc.background)) rep('document', 'background', doc.background, 'background must be a mapping.');
-      else {
-        out.background = {};
-        Object.keys(doc.background).forEach(function (k) {
-          var v = doc.background[k];
-          if (BG_KEYS.indexOf(k) < 0) { rep('background', k, v, 'Use color, image, fit or opacity.'); return; }
-          if (k === 'color' && !isColour(v)) { rep('background', k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
-          if (k === 'opacity' && !(typeof v === 'number' && v >= 0 && v <= 1)) { rep('background', k, v, 'Use a number from 0 to 1.'); return; }
-          if (k === 'fit' && ['cover', 'contain', 'fill'].indexOf(v) < 0) { rep('background', k, v, 'Use cover, contain or fill.'); return; }
-          out.background[k] = v;
-        });
-      }
+      else out.background = checkBackground('background', doc.background);
     }
 
     // Zone settings of one tile (decisions 19, 30, 41, 58). Returns the checked block.
@@ -524,7 +529,8 @@
             ot.type = t.type;
             if (ot.entity) rep(tn, 'entity', ot.entity, 'A ' + t.type + ' tile is static and takes no entity.');
           } else {
-            rep(tn, 'type', t.type, 'Use climate, media, camera, weather, haimage, text, image or clock.');
+            if (t.type === 'sensor' || t.type === 'binary') rep(tn, 'type', t.type, 'There is no sensor tile. Use std_btn, std_ld or std_pt, or gauge or history for a sensor (decision 138).');
+            else rep(tn, 'type', t.type, 'Use climate, media, camera, weather, haimage, gauge, history, text, image or clock.');
           }
         }
         // Size and position are set on the tile, not in the skin (decision 66).
@@ -775,12 +781,12 @@
     general: {
       tile: {'background-color': '#ffffff', 'border-width': '0px', 'border-color': 'transparent', 'border-radius': '12px', padding: '12px', opacity: 1, overflow: 'hidden', 'box-shadow': 'none'},
       text: {'font-family': 'Roboto', 'font-size': '16px', 'font-weight': 500, color: '#212121', 'line-height': 1.2, 'letter-spacing': '0px'},
-      state: {'font-family': 'Roboto', 'font-size': '14px', 'font-weight': 400, color: '#616161', 'line-height': 1.2, 'letter-spacing': '0px'},
+      // No state section: a state value that no level sets follows the name (decision 136).
       icon: {size: '48px', color: '#44739e', 'background-color': 'transparent', 'frame-show': false, 'frame-shape': 'round', 'frame-size': '120%', 'frame-color': '#0000001a', 'frame-corners': '12px'},
       // Decisions 39, 89 to 92, 122 and 128.
       controls: {kind: 'tool', slider: {place: 'off', drag: false}, edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center'},
-      states: {on: {icon: {color: '#ffc107'}}, unavailable: {text: {color: '#9e9e9e'}, state: {color: '#9e9e9e'}, icon: {color: '#bdbdbd'}}},
-      dark: {tile: {'background-color': '#1c1c1e'}, text: {color: '#f5f5f5'}, state: {color: '#bdbdbd'}, icon: {color: '#90a4ae'}},
+      states: {on: {icon: {color: '#ffc107'}}, unavailable: {text: {color: '#9e9e9e'}, icon: {color: '#bdbdbd'}}},
+      dark: {tile: {'background-color': '#1c1c1e'}, text: {color: '#f5f5f5'}, icon: {color: '#90a4ae'}},
       background: {color: '#fafafa'},
       show: {icon: true, text: true, state: true, 'switch': false, extras: true, frame: false, tile: true},
       // Decisions 69, 123 to 125.
@@ -908,6 +914,17 @@
         if (st && isObj(b.dark.states)) put(b.dark.states[st], l.level, l.from + ':dark:' + st);
       }
     });
+    // A state value that no level sets follows the name: the same font, line height, letter spacing and colour,
+    // at 0.9 times the name size and normal weight (decision 136).
+    var tx = out.text;
+    ['font-family', 'line-height', 'letter-spacing', 'color'].forEach(function (p) {
+      if (!out.state[p] && tx[p]) out.state[p] = {value: tx[p].value, level: tx[p].level, from: tx[p].from + ':text'};
+    });
+    if (!out.state['font-size'] && tx['font-size']) {
+      var fs = parseFloat(tx['font-size'].value);
+      if (!isNaN(fs)) out.state['font-size'] = {value: (Math.round(fs * 0.9 * 10) / 10) + 'px', level: tx['font-size'].level, from: tx['font-size'].from + ':text'};
+    }
+    if (!out.state['font-weight']) out.state['font-weight'] = {value: 400, level: 1, from: 'system'};
     return out;
   }
   // The resolved tile: plain section values plus zones, show flags, the slider, actions, the icon and the special fields.

@@ -1,4 +1,4 @@
-<!-- DASH viewer 44 -->
+<!-- DASH viewer 45 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -454,7 +454,7 @@ button { font: inherit; color: inherit; outline: none; }
       if (!ok) out.direction = horizontal ? 'left' : 'up';
     }
     if (sliderPlace === 'tile' && out.size != null) rep(where + '.controls', 'size', out.size, 'Ignored with slider place tile: the line runs over the full side.');
-    if (kind === 'fill' && out.color != null) rep(where + '.controls', 'color', out.color, 'Ignored with kind fill.');
+    // With kind fill the filled part takes this colour (decision 137).
     return out;
   }
 
@@ -639,6 +639,20 @@ button { font: inherit; color: inherit; outline: none; }
       }
     }
     // A dark block has the same sections and the same four states as the light level (decision 109).
+    // The page background of a level, also inside dark (decisions 42, 43 and 139).
+    function checkBackground(where, block) {
+      var kept = {};
+      if (!isObj(block)) { rep(where, '', block, 'background must be a mapping.'); return kept; }
+      Object.keys(block).forEach(function (k) {
+        var v = block[k];
+        if (BG_KEYS.indexOf(k) < 0) { rep(where, k, v, 'Use color, image, fit or opacity.'); return; }
+        if (k === 'color' && !isColour(v)) { rep(where, k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
+        if (k === 'opacity' && !(typeof v === 'number' && v >= 0 && v <= 1)) { rep(where, k, v, 'Use a number from 0 to 1.'); return; }
+        if (k === 'fit' && ['cover', 'contain', 'fill'].indexOf(v) < 0) { rep(where, k, v, 'Use cover, contain or fill.'); return; }
+        kept[k] = v;
+      });
+      return kept;
+    }
     function checkStateBlock(where, block) {
       var kept = {};
       if (!isObj(block)) { rep(where, '', block, 'A dark block must be a mapping.'); return kept; }
@@ -650,7 +664,8 @@ button { font: inherit; color: inherit; outline: none; }
             if (STATE_NAMES.indexOf(st) < 0) { rep(where + '.states', st, block.states[st], 'Use on, off, unavailable or pressed_down.'); return; }
             kept.states[st] = checkStyle(where + '.states.' + st, block.states[st]);
           });
-        } else if (STYLE[k]) { var ks = checkSection(where, k, block[k]); if (Object.keys(ks).length) kept[k] = ks; }
+        } else if (k === 'background') kept.background = checkBackground(where + '.background', block.background);
+        else if (STYLE[k]) { var ks = checkSection(where, k, block[k]); if (Object.keys(ks).length) kept[k] = ks; }
         else rep(where, k, block[k], 'Not a section in format 2.');
       });
       return kept;
@@ -668,17 +683,7 @@ button { font: inherit; color: inherit; outline: none; }
     }
     if (doc.background != null) {
       if (!isObj(doc.background)) rep('document', 'background', doc.background, 'background must be a mapping.');
-      else {
-        out.background = {};
-        Object.keys(doc.background).forEach(function (k) {
-          var v = doc.background[k];
-          if (BG_KEYS.indexOf(k) < 0) { rep('background', k, v, 'Use color, image, fit or opacity.'); return; }
-          if (k === 'color' && !isColour(v)) { rep('background', k, v, 'Use #rrggbbaa, rgba() or a named colour.'); return; }
-          if (k === 'opacity' && !(typeof v === 'number' && v >= 0 && v <= 1)) { rep('background', k, v, 'Use a number from 0 to 1.'); return; }
-          if (k === 'fit' && ['cover', 'contain', 'fill'].indexOf(v) < 0) { rep('background', k, v, 'Use cover, contain or fill.'); return; }
-          out.background[k] = v;
-        });
-      }
+      else out.background = checkBackground('background', doc.background);
     }
 
     // Zone settings of one tile (decisions 19, 30, 41, 58). Returns the checked block.
@@ -806,7 +811,8 @@ button { font: inherit; color: inherit; outline: none; }
             ot.type = t.type;
             if (ot.entity) rep(tn, 'entity', ot.entity, 'A ' + t.type + ' tile is static and takes no entity.');
           } else {
-            rep(tn, 'type', t.type, 'Use climate, media, camera, weather, haimage, text, image or clock.');
+            if (t.type === 'sensor' || t.type === 'binary') rep(tn, 'type', t.type, 'There is no sensor tile. Use std_btn, std_ld or std_pt, or gauge or history for a sensor (decision 138).');
+            else rep(tn, 'type', t.type, 'Use climate, media, camera, weather, haimage, gauge, history, text, image or clock.');
           }
         }
         // Size and position are set on the tile, not in the skin (decision 66).
@@ -1057,12 +1063,12 @@ button { font: inherit; color: inherit; outline: none; }
     general: {
       tile: {'background-color': '#ffffff', 'border-width': '0px', 'border-color': 'transparent', 'border-radius': '12px', padding: '12px', opacity: 1, overflow: 'hidden', 'box-shadow': 'none'},
       text: {'font-family': 'Roboto', 'font-size': '16px', 'font-weight': 500, color: '#212121', 'line-height': 1.2, 'letter-spacing': '0px'},
-      state: {'font-family': 'Roboto', 'font-size': '14px', 'font-weight': 400, color: '#616161', 'line-height': 1.2, 'letter-spacing': '0px'},
+      // No state section: a state value that no level sets follows the name (decision 136).
       icon: {size: '48px', color: '#44739e', 'background-color': 'transparent', 'frame-show': false, 'frame-shape': 'round', 'frame-size': '120%', 'frame-color': '#0000001a', 'frame-corners': '12px'},
       // Decisions 39, 89 to 92, 122 and 128.
       controls: {kind: 'tool', slider: {place: 'off', drag: false}, edge: 'bottom', direction: 'right', size: 100, width: 4, autoscale: true, color: '#44739e', 'align-x': 'center', 'align-y': 'center'},
-      states: {on: {icon: {color: '#ffc107'}}, unavailable: {text: {color: '#9e9e9e'}, state: {color: '#9e9e9e'}, icon: {color: '#bdbdbd'}}},
-      dark: {tile: {'background-color': '#1c1c1e'}, text: {color: '#f5f5f5'}, state: {color: '#bdbdbd'}, icon: {color: '#90a4ae'}},
+      states: {on: {icon: {color: '#ffc107'}}, unavailable: {text: {color: '#9e9e9e'}, icon: {color: '#bdbdbd'}}},
+      dark: {tile: {'background-color': '#1c1c1e'}, text: {color: '#f5f5f5'}, icon: {color: '#90a4ae'}},
       background: {color: '#fafafa'},
       show: {icon: true, text: true, state: true, 'switch': false, extras: true, frame: false, tile: true},
       // Decisions 69, 123 to 125.
@@ -1190,6 +1196,17 @@ button { font: inherit; color: inherit; outline: none; }
         if (st && isObj(b.dark.states)) put(b.dark.states[st], l.level, l.from + ':dark:' + st);
       }
     });
+    // A state value that no level sets follows the name: the same font, line height, letter spacing and colour,
+    // at 0.9 times the name size and normal weight (decision 136).
+    var tx = out.text;
+    ['font-family', 'line-height', 'letter-spacing', 'color'].forEach(function (p) {
+      if (!out.state[p] && tx[p]) out.state[p] = {value: tx[p].value, level: tx[p].level, from: tx[p].from + ':text'};
+    });
+    if (!out.state['font-size'] && tx['font-size']) {
+      var fs = parseFloat(tx['font-size'].value);
+      if (!isNaN(fs)) out.state['font-size'] = {value: (Math.round(fs * 0.9 * 10) / 10) + 'px', level: tx['font-size'].level, from: tx['font-size'].from + ':text'};
+    }
+    if (!out.state['font-weight']) out.state['font-weight'] = {value: 400, level: 1, from: 'system'};
     return out;
   }
   // The resolved tile: plain section values plus zones, show flags, the slider, actions, the icon and the special fields.
@@ -1572,6 +1589,8 @@ function sliderValue(en) {
 function stateText(en) {
   var s = live[en]; if (!s) return 'Unavailable';
   var v = String(s.state), d = dom(en), a = s.attributes || {};
+  // A sensor without a value shows a dash (decision 138).
+  if ((d == 'sensor' || d == 'binary_sensor') && (v == 'unknown' || v == '')) return '—';
   if (v == 'unavailable' || v == 'unknown') return cap(v);
   if (d == 'light' && v == 'on' && a.brightness != null) return 'On · ' + Math.round(+a.brightness / 255 * 100) + '%';
   if (d == 'cover' && a.current_position != null && v != 'closed') return cap(v) + ' · ' + a.current_position + '%';
@@ -1689,7 +1708,8 @@ function basic(x, r, iw, ih, pad) {
     if (zc['background-color']) zs += 'background:' + esc(zc['background-color']) + ';';
     var inner = '', zw = R[2] - pad[1] - pad[3], zh = R[3] - pad[0] - pad[2];
     // A zone fill is drawn below the content (section 5.5, drawing order).
-    if (hasSlider && place == 'zone' && c.kind == 'fill' && els.indexOf('slider') >= 0) inner += fillHtml(sv, c.direction, zc['background-color'] || 'rgba(128,128,128,.3)', 'zf', 0, 0, R[2], R[3], x.drag);
+    // The filled part takes controls.color (decision 137).
+    if (hasSlider && place == 'zone' && c.kind == 'fill' && els.indexOf('slider') >= 0) inner += fillHtml(sv, c.direction, c.color || 'rgba(128,128,128,.3)', 'zf', 0, 0, R[2], R[3], x.drag);
     els.forEach(function (e) {
       if (e == 'icon') inner += iconHtml(x, r);
       else if (e == 'text') inner += '<span class="n" data-el="name" style="' + textCss(r.text) + '">' + esc(it.name != null ? it.name : (live[en] && live[en].name) || en || '') + '</span>';
@@ -1698,7 +1718,7 @@ function basic(x, r, iw, ih, pad) {
     });
     html += '<div class="z" style="' + zs + '">' + inner + '</div>';
   });
-  if (hasSlider && place == 'tile') html += tileBarHtml(x, c, sv, iw, ih, pad, (z.primary && z.primary['background-color']) || r.tile['background-color']);
+  if (hasSlider && place == 'tile') html += tileBarHtml(x, c, sv, iw, ih, pad, c.color);
   return html;
 }
 function iconHtml(x, r) {
@@ -1748,7 +1768,8 @@ function partCss(r, part, base) { var ts = (r.special && r.special['text-styles'
 function mainCss(x, r, size) {
   var c = F.cascade({skin: SK, layout: layoutLayer(), instance: x.it, tileSkin: x.it.skin, state: stateName(x.it.entity), dark: darkOn}), o = {}, k;
   for (k in r.state) o[k] = r.state[k];
-  if (!c.state['font-size'] || c.state['font-size'].level == 1) { o['font-size'] = Math.round(size) + 'px'; if (!c.state['font-weight'] || c.state['font-weight'].level == 1) o['font-weight'] = 700; }
+  var own = function (p) { var v = c.state[p]; return v && v.level > 1 && !/:text$/.test(v.from); };
+  if (!own('font-size')) { o['font-size'] = Math.round(size) + 'px'; if (!own('font-weight')) o['font-weight'] = 700; }
   return textCss(o);
 }
 var WXL = {'clear-night': 'Clear night', partlycloudy: 'Partly cloudy', 'snowy-rainy': 'Sleet', 'lightning-rainy': 'Thunderstorm', 'windy-variant': 'Windy', unavailable: 'Unavailable', unknown: 'Unknown'};

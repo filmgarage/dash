@@ -217,11 +217,11 @@ t('controls: direction that does not fit the edge falls back and is reported', (
   assert.strictEqual(r.doc.tiles[0].controls.direction, 'left');
 });
 
-t('controls: size is ignored with slider place tile, color with kind fill, both reported', () => {
+t('controls: size is ignored with slider place tile; color applies with kind fill (decision 137)', () => {
   const a = F.load({format: 2, tiles: [{kind: 'button', controls: {slider: {place: 'tile'}, size: 50}}]}, 'l.yaml');
   assert.ok(a.reports.some(x => x.property === 'size'));
   const b = F.load({format: 2, tiles: [{kind: 'button', controls: {kind: 'fill', color: '#ff0000'}}]}, 'l.yaml');
-  assert.ok(b.reports.some(x => x.property === 'color'));
+  assert.deepStrictEqual(b.reports, []);  // decision 137: the fill takes controls.color
 });
 
 t('layout: dark-mode and style are reported, not loaded', () => {
@@ -659,6 +659,36 @@ t('text and image tile keys (decision 135)', () => {
   assert.deepStrictEqual(r.reports, []);
   const b = F.load({format: 2, tiles: [{type: 'image', special: {image: '../x.jpg'}}]}, 'l.yaml');
   assert.strictEqual(b.reports[0].property, 'special.image');
+});
+
+t('state follows the name when no level sets it (decision 136)', () => {
+  const c = F.cascade({skin: {general: {text: {'font-size': '20px', color: '#123456'}}}, tileSkin: 'std_btn'});
+  assert.strictEqual(c.state['font-size'].value, '18px');
+  assert.strictEqual(c.state.color.value, '#123456');
+  assert.strictEqual(c.state['font-weight'].value, 400);
+  const d = F.cascade({skin: {general: {text: {color: '#123456'}, state: {color: '#ff0000'}}}, tileSkin: 'std_btn'});
+  assert.strictEqual(d.state.color.value, '#ff0000');
+});
+
+t('a tile skin value wins over a skin state value (decision 76)', () => {
+  const c = F.cascade({skin: {general: {states: {on: {icon: {'background-color': '#111111'}}}}, tileSkins: {std_btn: {icon: {'background-color': '#222222'}}}}, tileSkin: 'std_btn', state: 'on'});
+  assert.strictEqual(c.icon['background-color'].value, '#222222');
+});
+
+t('no sensor tile type (decision 138)', () => {
+  const r = F.load({format: 2, tiles: [{type: 'sensor', entity: 'sensor.a'}]}, 'l.yaml');
+  assert.ok(r.reports.some(x => x.property === 'type' && /no sensor tile/.test(x.fix)));
+});
+
+t('dark.background is kept (decision 139)', () => {
+  const r = F.loadSkin({format: 2, general: {dark: {background: {color: '#000000'}}}, 'tile-skins': {std_btn: {}, std_ld: {}, std_pt: {}}}, 's');
+  assert.deepStrictEqual(r.reports, []);
+  assert.strictEqual(r.doc.general.dark.background.color, '#000000');
+});
+
+t('a skin without assigned lists uses the standard zone assignment (decisions 16 to 18, 121)', () => {
+  const r = F.resolve({skin: {tileSkins: {std_ld: {kind: 'landscape', zones: {primary: {'align-x': 'left'}}}}}, tileSkin: 'std_ld'});
+  assert.deepStrictEqual(F.zoneElements(r), {primary: ['icon'], secondary: ['text', 'state']});
 });
 
 console.log(`dash-format-2: ${n} tests passed`);

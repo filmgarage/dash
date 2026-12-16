@@ -115,6 +115,20 @@ actions:
 - Text tile: `special.content` and `special.align`. Image tile: `special.image`, `fit`, `grayscale`, `alt` (135).
 - Dark mode: a skin that sets light colours must also set dark colours. The cascade does not mix them.
 
+## 6b. Decisions 136 to 139 (16 December)
+
+- The `state` section has no system values. Unset state values follow the name: same font, line
+  height, letter spacing and colour, 0.9 times the name size, weight 400 (136).
+- `controls.color` also colours the filled part with `kind: fill` (137).
+- No sensor tile: types `sensor` and `binary` are reported. A sensor goes in a basic tile, a gauge or a
+  history tile. A sensor without a value shows "—" (138).
+- `dark.background` is allowed wherever `dark` is (139).
+- Cascade order is unchanged: a tile skin value wins over a skin value in every state (76). A skin
+  without `assigned` lists uses the standard zone assignment.
+- Stored layouts: `layout_save` stores the body as sent and checks a format 2 body with the format 2
+  rules. The editor can save format 2 directly; `skinData` is not needed, because the viewer loads the
+  skin by name.
+
 ## 7. Format 2 functions for the editor
 
 `dash/app/ui/dash-format-2.js` (window.DashFormat2) now has what the editor took from format 1:
@@ -136,7 +150,7 @@ does not set are placeholders until the owner's skin replaces them (decision 105
 
 ## 8. Viewer
 
-Viewer 43 on alpha reads format 2 only. It embeds `dash-special-2.js` and `dash-format-2.js`
+Viewer 45 on alpha reads format 2 only. It embeds `dash-special-2.js` and `dash-format-2.js`
 (`python3 dash/tools/embed_viewer.py` after a change; a test checks the copies). The store reads the
 entities of a format 2 layout from the tile blocks, so a screen may use them.
 
