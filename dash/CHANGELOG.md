@@ -1,5 +1,21 @@
 # DASH changelog
 
+## 2026.12.18.1 (alpha)
+
+Editor 43, viewer 49.
+
+### Changed
+- Editor: a new layout is saved as format 2 straight away.
+
+### Fixed
+- Editor: opening a layout no longer carries settings over from the layout that was open before (layout style,
+  name, columns, rows, grid size). Every layout starts from the editor defaults; only the editor's own Snap and
+  grid overlay switches stay as they were.
+- Editor: a layout that names no skin opens with the default skin instead of the skin of the previous layout.
+
+### Breaking
+- None.
+
 ## 2026.12.17.1 (alpha)
 
 Editor 42, viewer 49.
