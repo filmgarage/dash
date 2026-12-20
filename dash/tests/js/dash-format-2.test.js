@@ -760,4 +760,12 @@ t('skin and layout values always win over system defaults', () => {
   assert.strictEqual(l.show.state, false);
 });
 
+t('system icon shadow is a square with 100% corners, which draws as round', () => {
+  const r = F.resolve({skin: {}, tileSkin: 'std_btn'});
+  assert.strictEqual(r.icon['frame-shape'], 'square');
+  assert.strictEqual(r.icon['frame-corners'], '100%');
+  assert.ok(F.valueOk('icon', 'frame-corners', '100%'));
+  assert.ok(F.valueOk('icon', 'frame-shape', 'round'));
+});
+
 console.log(`dash-format-2: ${n} tests passed`);

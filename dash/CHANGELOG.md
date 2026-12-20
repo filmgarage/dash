@@ -1,5 +1,29 @@
 # DASH changelog
 
+## 2026.12.20.1 (alpha)
+
+Editor 44, viewer 50.
+
+### Changed
+- Editor: the Round icon shadow is stored as `frame-shape: square` with `frame-corners: 100%`. The Round button
+  stays in the interface; a square with 100% corners shows as Round. `round` in existing files is still read and
+  drawn as a circle.
+- Format 2 system skin: the icon shadow default is square with 100% corners (was round with 12px).
+- Editor: the corners field of the icon shadow in the skin editor accepts 0 to 100%.
+- Editor: inherited colours are shown in light grey; colours set on the level itself keep the normal text colour.
+- Editor: fields without a value of their own show the value of the format 2 system skin. The icon shadow colour
+  and size defaults are #0000001a and 120%, as in the system skin.
+- Viewer 50 embeds the updated format 2 module.
+
+### Fixed
+- Editor: clicking Round on the icon shadow wrote nothing when Round was already the inherited value, so no shadow
+  was drawn.
+- Editor: in the Default column, colour fields showed the base colour while the preview showed a state colour (for
+  example the yellow On icon). They now show the colour the preview uses.
+
+### Breaking
+- None.
+
 ## 2026.12.18.1 (alpha)
 
 Editor 43, viewer 49.
